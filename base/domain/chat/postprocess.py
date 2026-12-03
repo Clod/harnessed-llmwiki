@@ -121,12 +121,12 @@ def _without_copy(answer: str, table: str) -> str:
 # wrote each part. The first sentence goes only when the prose has a digit.
 TABLE_NOTE = {
     "es": ("Las cifras del texto anterior las escribió el modelo, y el código no las verificó.",
-           "Las cifras de la tabla siguiente las calculó el código con los datos de su "
-           "columna «fuente»."),
+           "Las cifras de la tabla siguiente las calculó el código con los datos que la "
+           "tabla cita."),
     "en": ("The figures in the text above were written by the model, and the code did "
            "not check them.",
-           "The figures in the table below were computed by the code from the data of "
-           "its «fuente» column."),
+           "The figures in the table below were computed by the code from the data the "
+           "table cites."),
 }
 
 

@@ -167,7 +167,7 @@ Cada wiki tiene nueve pestañas:
 | Pestaña | Qué hacés ahí |
 | --- | --- |
 | **Leer** | Recorrés las páginas generadas con el índice de páginas, leés una página, verificás cada una de sus oraciones contra sus fuentes, la editás en un editor Markdown con vista previa en vivo, o la borrás. En la misma pestaña, **conversás** sobre tus documentos: el agente lee primero las páginas curadas, consulta los conjuntos de datos para las cifras y recurre a los fragmentos de las fuentes, citando cada dato. Bajo cada respuesta, una línea da su modo y sus tokens, y **Criterio**, **Fuentes** y **Respuesta** abren la página de auditoría. **Guardar** convierte la conversación en una página de la wiki después de que revisás el borrador. La conversación sobrevive a la navegación, al editor y a una recarga. |
-| **Ingestar** | Agregás archivos PDF, de oficina (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, de texto o, cuando la wiki no ignora las imágenes, de imagen, o los copiás a `sources/` y hacés clic en **Escanear sources/**. El proceso extrae el texto, escribe o actualiza las páginas de resumen y de conceptos, el catálogo, el panorama general y la cronología, y hace commit del resultado en el repo git de la wiki. La pestaña también lista y borra fuentes. [Agregar documentos](docs/adding_documents.md) explica qué cambia el escaneo. |
+| **Ingestar** | Agregás archivos PDF, de oficina (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, de texto o, cuando la wiki no ignora las imágenes, de imagen, o los copiás a `sources/` y hacés clic en **Escanear sources/**. El proceso extrae el texto, escribe o actualiza las páginas de resumen y de conceptos, el catálogo, el panorama general y la cronología, y hace commit del resultado en el repo git de la wiki. La pestaña también lista y borra fuentes. [Agregar documentos](docs/user_manual/03_adding_documents.md) explica qué cambia el escaneo. |
 | **Mantener** | Regenerás las páginas de resumen, verificás cada página contra sus fuentes, corrés el lint y la reparación, borrás páginas desactualizadas, describís las imágenes con un modelo de visión, instalás el verificador local de oraciones y reconstruís el índice de búsqueda sin llamar al modelo. |
 | **Ver relaciones** | El grafo de páginas y fuentes, con búsqueda de páginas, botones de zoom y el grafo de una página y sus vecinas. |
 | **Vocabulario** | Los nombres que la wiki cubre (solo lectura, con campo de búsqueda), sus alias, los alias rechazados y la lista negra de términos que el chat debe rechazar. Cada cambio es un punto del historial. |
@@ -211,6 +211,8 @@ El instalador copia las cinco wikis de ejemplo a la carpeta que elegiste, escrib
 Las wikis se pueden leer sin modelo; el chat necesita uno. La pestaña **Configuración** guarda los modelos en `.env`, compartidos por todas las wikis, y prueba cada uno. El selector de wikis también lista las **Wikis de ejemplo**: **Abrir una copia** pone una copia nueva junto a tus wikis.
 
 > **Instalaciones automatizadas.** `quickstart.py` (Python 3.12+ y un clon con git) pregunta el proveedor en la consola y escribe el `.env` completo; sus opciones permiten automatizarlo: `python3 quickstart.py --demo fairy-tales --provider ollama --yes --no-launch`. `python3 quickstart.py --help` lista las opciones.
+
+El [manual de usuario](docs/user_manual/README.md), en inglés, explica cada pestaña de la interfaz, paso a paso, con capturas.
 
 ¿Preferís armarlo vos? La instalación manual con `uv` está más abajo.
 
@@ -503,7 +505,8 @@ docs/
 │   └── apps.md                       # §7 §8 §9 §15 — apps, configuración, tests, conjuntos de datos
 ├── from_idea_to_product.md           # Diecisiete maneras en que la idea de la LLM Wiki hace agua, y qué hace este proyecto
 ├── sqlite_data_dictionary.md         # Cada tabla y columna de index.db
-├── adding_documents.md               # La carga y el escaneo de sources/, para usuarios
+├── adding_documents.md               # Puntero al capítulo 3 del manual de usuario
+├── user_manual/                      # El manual de usuario, en inglés: un capítulo por tarea, con capturas
 ├── ingestion_walkthrough.md          # Un corpus, de punta a punta — la vista narrativa
 ├── ingestion_walkthrough_appendix.md # Su inventario de artefactos (generado, regenerable)
 ├── query_walkthrough.md              # Preguntas a las wikis de ejemplo, en los tres modos del chat

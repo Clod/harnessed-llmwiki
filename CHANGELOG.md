@@ -13,6 +13,16 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **A user manual** (`docs/user_manual/`). A user who opened the web interface found
+  nine tabs and no guide to them: the only user document covered the upload and the
+  scan. Eleven chapters now say what a user does on each tab, step by step, with the
+  nutrition example wikis: asking questions, adding documents, data tables,
+  vocabulary, domain packages, maintenance, relations, history, settings and tracing.
+  `scripts/capture_user_manual.py` writes the screenshots, so one run follows a change
+  of the interface. `tests/unit/test_user_manual.py` checks that every screenshot a
+  chapter shows exists, and that every label a step names is a message of the English
+  catalog. `docs/adding_documents.md` became chapter 3 and now points to it.
+
 - **Nutrition calculations in the chat** (`base/domain/extensions/nutrition/`). The
   user asks «How much protein do 150 g of lentils and 200 g of skim milk give?», and
   the code computes 20.27 g and appends its table below the answer. Four tools add up
@@ -700,6 +710,23 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   one row: Q3, the blacklist, runs in the pre-retrieval input workflow only.
 
 ### Fixed
+
+- **The Data tab showed a food table as a sparse grid.** The table of
+  `datasets/legumes.md` had one set of columns per food, `energy · 172421`,
+  `energy · 173757`…, and a dash in every other cell, because the id of each food
+  (`fdc_id`) split the columns. A dimension with one value per key is now a column of
+  its own: one row per food, with the columns `energy`, `protein`, `fibre`, `iron` and
+  `fdc_id` (`base/services/vocabulary.py`, `_key_dimensions`).
+
+- **The Data tab showed the settings of a data file in Spanish.** A file that writes
+  `category: legumes` showed `categoria: legumes`. The tab now shows the keys as the
+  file writes them (`dataset_attributes`).
+
+- **The note above a calculation table named a column the table did not have.** The
+  answer of a nutrition tool said «computed by the code from the data of its «fuente»
+  column», and the table «Meal totals» has no such column. The note now says «from the
+  data the table cites», in both languages (`TABLE_NOTE`,
+  `base/domain/chat/postprocess.py`).
 
 - **`WIKI_HOME` and `WIKI_PATH` written in `.env` had no effect on the web interface.**
   Both were read only from the environment of the process, although `.env.example` and

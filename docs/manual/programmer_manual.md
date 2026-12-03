@@ -9,6 +9,9 @@
 > [`docs/manual/workflows.md`](workflows.md) — because it's the largest,
 > most cross-referenced section. Section numbers are global: a `§6.x` reference is
 > in `workflows.md`, every other `§N` is here. Everything else stays in this file.
+>
+> **For users:** the [user manual](../user_manual/README.md) describes the same
+> screens by task, with no routes nor templates.
 
 ## Table of Contents
 

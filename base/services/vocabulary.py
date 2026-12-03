@@ -28,6 +28,7 @@ from domain.chat.intent import KEYS as INTENT_KEYS
 from domain.chat.intent import SECTION as INTENT_SECTION
 from domain.chat.intent import base_lists
 from domain.chat.vocabulary import normalize
+from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.datasets.source import LocalMarkdownSource
 from domain.lint.checks import vocabulary_check
 from domain.tools.wiki_fs import topic_pages
@@ -273,19 +274,40 @@ def _number(value: float) -> str:
     return f"{value:.2f}".rstrip("0").rstrip(".") if value == value else ""   # NaN → ""
 
 
+def _key_dimensions(rows) -> tuple[str, ...]:
+    """The dimensions with one value per key, such as the id of each food: a property of
+    the key, shown as a column of its own. Splitting the metric columns by such a
+    dimension would give each key its own columns, and every other cell a dash."""
+    values: dict[str, dict[str, set[str]]] = {}
+    for r in rows:
+        for dim, value in r.dims.items():
+            values.setdefault(dim, {}).setdefault(r.clave, set()).add(str(value))
+    multi_row = len(rows) > len({r.clave for r in rows})
+    return tuple(dim for dim, by_key in values.items()
+                 if multi_row and all(len(v) == 1 for v in by_key.values()))
+
+
 def _table(source: LocalMarkdownSource, category: str, marked: str = "") -> DatasetTable:
     rows = source.query(category)
     metrics = tuple(dict.fromkeys(r.metrica for r in rows))
+    per_key = _key_dimensions(rows)
+    split = lambda r: tuple(sorted((d, v) for d, v in r.dims.items() if d not in per_key))  # noqa: E731
     columns: dict[tuple, str] = {}
     for r in rows:
-        combo = (r.metrica, tuple(sorted(r.dims.items())))
+        combo = (r.metrica, split(r))
         if combo not in columns:
             dims = " · ".join(v for _, v in combo[1])
             label = " · ".join(p for p in ((r.metrica if len(metrics) > 1 else ""), dims) if p)
             columns[combo] = label or r.metrica
+    for dim in per_key:
+        columns[("", ((dim, ""),))] = dim
     cells: dict[str, dict[tuple, str]] = {}
     for r in rows:
-        cells.setdefault(r.clave, {})[(r.metrica, tuple(sorted(r.dims.items())))] = _number(r.valor)
+        by_combo = cells.setdefault(r.clave, {})
+        by_combo[(r.metrica, split(r))] = _number(r.valor)
+        for dim in per_key:
+            if dim in r.dims:
+                by_combo[("", ((dim, ""),))] = str(r.dims[dim])
     join = lambda values: " · ".join(dict.fromkeys(str(v) for v in values if v))  # noqa: E731
     return DatasetTable(
         category=category, path=f"datasets/{category}.md", metrics=metrics, unit=join(r.unidad for r in rows),
@@ -320,5 +342,12 @@ def dataset_categories(wiki: Wiki) -> tuple[str, ...]:
 
 def dataset_attributes(wiki: Wiki, category: str) -> dict[str, object]:
     """The front-matter of `datasets/<category>.md` as the file carries it. Empty when
-    the file does not exist or its front-matter does not parse."""
-    return dict(LocalMarkdownSource(Path(wiki.path) / "datasets").attributes(category))
+    the file does not exist or its front-matter does not parse. The keys stay as the file
+    writes them, in English or in Spanish: the source translates them to Spanish."""
+    if category not in dataset_categories(wiki):
+        return {}
+    try:
+        block, _body = split_frontmatter((Path(wiki.path) / "datasets" / f"{category}.md").read_text(encoding="utf-8"))
+        return dict(parse_frontmatter(block)) if block is not None else {}
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}
