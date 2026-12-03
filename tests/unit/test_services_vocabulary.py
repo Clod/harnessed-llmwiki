@@ -13,6 +13,8 @@ from domain.chat.scope import is_blacklisted
 from services import vocabulary as vocab
 from services.wiki import open_wiki
 
+ROOT = Path(__file__).resolve().parents[2]
+
 EXAMPLE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "wikis" / "finanzas-argentinas"
 
 
@@ -123,6 +125,24 @@ def test_a_key_opens_the_whole_dataset_of_its_category_with_its_row_marked(wiki)
 def test_a_dataset_with_two_metrics_names_its_columns_by_metric(wiki):
     (table,) = vocab.dataset_tables(wiki, category="dolar")
     assert table.columns == ("compra", "venta") and table.marked == "" and len(table.rows) == 5
+
+
+def test_a_dimension_with_one_value_per_key_is_a_column_of_its_own(tmp_path):
+    """The id of each food (`fdc_id`) does not split the metric columns: one row per food."""
+    workspace = tmp_path / "nutrition"
+    shutil.copytree(ROOT / "examples" / "nutrition" / "datasets", workspace / "datasets")
+    (table,) = vocab.dataset_tables(open_wiki(workspace), category="legumes")
+    assert table.columns == ("energy", "protein", "fibre", "iron", "fdc_id")
+    assert dict(table.rows)["Lentils, cooked"] == ("116", "9.02", "7.9", "3.33", "172421")
+
+
+def test_the_data_screen_shows_the_front_matter_keys_as_the_file_writes_them(tmp_path):
+    workspace = tmp_path / "nutrition"
+    shutil.copytree(ROOT / "examples" / "nutrition" / "datasets", workspace / "datasets")
+    attributes = vocab.dataset_attributes(open_wiki(workspace), "legumes")
+    assert attributes["category"] == "legumes" and attributes["key_languages"] == {"es": "alimento"}
+    assert "categoria" not in attributes
+    assert vocab.dataset_attributes(open_wiki(workspace), "../wiki_config") == {}
 
 
 def test_an_unknown_key_or_category_has_no_table(wiki):

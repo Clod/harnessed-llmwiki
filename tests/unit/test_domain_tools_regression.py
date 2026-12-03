@@ -26,7 +26,7 @@ URL = dict(base_url="http://localhost:1234/v1", api_key="fake-key", model="fake-
 
 ANSWER = "El valor pedido figura en los datos."
 # The note `answer_with_table` puts above the advisory table of a prose without figures.
-COMPUTED = "Las cifras de la tabla siguiente las calculó el código con los datos de su columna «fuente»."
+COMPUTED = "Las cifras de la tabla siguiente las calculó el código con los datos que la tabla cita."
 
 
 def _messages(tool_name: str, content: str) -> list:

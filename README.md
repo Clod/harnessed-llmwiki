@@ -165,7 +165,7 @@ Each wiki has nine tabs:
 | Tab | What you do there |
 | --- | --- |
 | **Read** | Browse the generated pages through the page index, read a page, verify each of its sentences against its sources, edit it in a Markdown editor with a live preview, or delete it. In the same tab, **chat** about your documents: the agent reads the curated pages first, queries the datasets for figures and falls back to the source fragments, citing every fact. Under each answer, a line gives its mode and its tokens, and **Criterion**, **Sources** and **Model answer** open the audit page. **Save** turns the conversation into a wiki page after you review the draft. The conversation survives navigation, the editor and a reload. |
-| **Ingest** | Add PDF, office (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, text or, when the wiki does not ignore images, image files, or copy them to `sources/` and click **Scan sources/ for changes**. The pipeline extracts the text, writes or updates the summary and concept pages, the catalogue, the overview and the timeline, and commits the result to the wiki's git repo. The tab also lists and deletes sources. [Adding documents](docs/adding_documents.md) explains what the scan changes. |
+| **Ingest** | Add PDF, office (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, text or, when the wiki does not ignore images, image files, or copy them to `sources/` and click **Scan sources/ for changes**. The pipeline extracts the text, writes or updates the summary and concept pages, the catalogue, the overview and the timeline, and commits the result to the wiki's git repo. The tab also lists and deletes sources. [Adding documents](docs/user_manual/03_adding_documents.md) explains what the scan changes. |
 | **Maintain** | Regenerate the summary pages, verify every page against its sources, run lint and repair, delete stale pages, describe the images with a vision model, install the local sentence verifier, and rebuild the search index without calling the model. |
 | **Relations** | The graph of pages and sources, with a page search, zoom buttons and the graph of one page and its neighbours. |
 | **Vocabulary** | The names the wiki covers (read only, with a search field), their aliases, the rejected aliases and the blacklist of terms the chat must refuse. Every change is a point of the history. |
@@ -209,6 +209,8 @@ The installer copies the five example wikis to the folder you chose, writes a sh
 The wikis can be read without a model; the chat needs one. The **Settings** tab saves the models in `.env`, shared by every wiki, and tests each one. The wiki picker also lists the **example wikis**: **Open a copy** puts a fresh copy beside your wikis.
 
 > **Scripted installs.** `quickstart.py` (Python 3.12+ and a git clone) asks for the provider in the console and writes the whole `.env`; its flags make it scriptable: `python3 quickstart.py --demo fairy-tales --provider ollama --yes --no-launch`. Run `python3 quickstart.py --help` for the options.
+
+The [user manual](docs/user_manual/README.md) explains each tab of the interface, step by step, with screenshots.
 
 Prefer to wire it up yourself? The manual `uv` setup is below.
 
@@ -540,7 +542,8 @@ docs/
 │   └── apps.md                       # §7 §8 §9 §15 — apps, config, testing, datasets
 ├── from_idea_to_product.md           # Seventeen ways the LLM-wiki idea leaks, and what this project does
 ├── sqlite_data_dictionary.md         # Every table and column of index.db
-├── adding_documents.md               # The upload and the scan of sources/, for users
+├── adding_documents.md               # Pointer to chapter 3 of the user manual
+├── user_manual/                      # The user manual: one chapter per task, with screenshots
 ├── ingestion_walkthrough.md          # One corpus, end to end — the narrative view
 ├── ingestion_walkthrough_appendix.md # Its artifact inventory (generated, regenerable)
 ├── query_walkthrough.md              # Questions to the example wikis, in the three chat modes

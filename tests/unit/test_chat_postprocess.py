@@ -88,7 +88,7 @@ def test_advisory_table_takes_last_call():
 # ── answer_with_table ────────────────────────────────────────────────────────
 
 UNCHECKED = "Las cifras del texto anterior las escribió el modelo, y el código no las verificó."
-COMPUTED = "Las cifras de la tabla siguiente las calculó el código con los datos de su columna «fuente»."
+COMPUTED = "Las cifras de la tabla siguiente las calculó el código con los datos que la tabla cita."
 
 
 def test_answer_with_table_appends_below_prose_with_the_note():
