@@ -13,6 +13,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **Nutrition calculations in the chat** (`base/domain/extensions/nutrition/`). The
+  user asks «How much protein do 150 g of lentils and 200 g of skim milk give?», and
+  the code computes 20.27 g and appends its table below the answer. Four tools add up
+  a meal, rank foods by a nutrient per 100 g or per 100 kcal, compute the grams of a
+  food for a target, and give the share of the recommended daily amount per life
+  stage. The domain is active in a wiki whose data tables declare `per: 100 g`. The
+  two nutrition examples declare it and add `datasets/recommended_amounts.md`, built
+  from the NIH fact sheets.
+
 - **Two nutrition example wikis, in English and in Spanish** (`examples/nutrition/`,
   `examples/nutricion/`). Both share eight documents (six NIH Office of Dietary
   Supplements fact sheets and two excerpts of the *Dietary Guidelines for Americans,

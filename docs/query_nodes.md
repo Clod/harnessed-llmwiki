@@ -371,6 +371,11 @@ The data tools depend on the wiki:
   `activate`) registers K_ALTERNATIVES and the finance data tools K_PLAZO_FIJO, K_CAUCION, K_DOLLAR, K_SHARE_PRICE and K_MONEY_MARKET, one per dataset
   category that passes the finance validator. A wiki with the finance overlay
   does not register K_READ_DATASET.
+- A wiki with a food table (a data file that declares `per: 100 g`) registers the
+  nutrition tools K_MEAL_TOTALS, K_RANK_FOODS and K_GRAMS_FOR_TARGET
+  (`base/domain/extensions/nutrition/__init__.py`, `activate`). It also registers
+  K_DAILY_SHARE when the wiki has `datasets/recommended_amounts.md`. The nutrition
+  tools do not replace K_READ_DATASET.
 - Any other wiki with a `datasets/` directory registers K_READ_DATASET.
 
 The arguments of a finance data tool accept only the values of the dataset of
@@ -394,3 +399,7 @@ sentences of the tools.
 | K_DOLLAR | Reads the buy and sell quotes of a type of dollar | `base/domain/extensions/finance_argentina/data_tools.py`, `cotizacion_dolar` | `tipo`, `substantive`, `rejected` | code |
 | K_SHARE_PRICE | Reads the price of a share, by ticker | `base/domain/extensions/finance_argentina/data_tools.py`, `precio_accion` | `ticker`, `substantive`, `rejected` | code |
 | K_MONEY_MARKET | Reads the return of a money market fund, by fund | `base/domain/extensions/finance_argentina/data_tools.py`, `rendimiento_fci` | `fondo`, `substantive`, `rejected` | code |
+| K_MEAL_TOTALS | Adds up the nutrients of a meal, each food with its weight in grams (nutrition) | `base/domain/extensions/nutrition/tools.py`, `meal_totals` | `foods`, `metrics`, `substantive` | code |
+| K_RANK_FOODS | Ranks the foods by one nutrient, per 100 g or per 100 kcal (nutrition) | `base/domain/extensions/nutrition/tools.py`, `rank_foods` | `metric`, `category`, `per`, `top`, `substantive` | code |
+| K_GRAMS_FOR_TARGET | Computes the grams of one food that give a target amount of a nutrient (nutrition) | `base/domain/extensions/nutrition/tools.py`, `grams_for_target` | `food`, `metric`, `target`, `substantive` | code |
+| K_DAILY_SHARE | Computes the share of the recommended daily amount of a nutrient that a portion gives, per life stage (nutrition) | `base/domain/extensions/nutrition/tools.py`, `daily_share` | `food`, `grams`, `nutrient`, `substantive` | code |

@@ -3976,6 +3976,22 @@ msgstr "Herramienta: precio de una acción"
 msgid "Tool: money market fund return"
 msgstr "Herramienta: rendimiento de un FCI money market"
 
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: nutrients of a meal"
+msgstr "Herramienta: nutrientes de una comida"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: foods ranked by a nutrient"
+msgstr "Herramienta: alimentos ordenados por un nutriente"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: grams of a food for a target"
+msgstr "Herramienta: gramos de un alimento para una meta"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: share of the daily amount"
+msgstr "Herramienta: porcentaje de la cantidad diaria"
+
 #: base/domain/chat/workflow/output_checks.py
 msgid "What was injected, and does the sentence verifier check the answer?"
 msgstr "¿Qué se inyectó, y el verificador de oraciones revisa la respuesta?"

@@ -13,6 +13,7 @@ metrics:
 dimensions: [fdc_id]
 as_of: 2018-04-01
 source: USDA FoodData Central, SR Legacy (April 2018), CC0 1.0
+per: 100 g
 ---
 
 <!-- Values per 100 g of edible portion. fdc_id is the FoodData Central id of each

@@ -3822,6 +3822,22 @@ msgstr ""
 msgid "Tool: money market fund return"
 msgstr ""
 
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: nutrients of a meal"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: foods ranked by a nutrient"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: grams of a food for a target"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Tool: share of the daily amount"
+msgstr ""
+
 #: base/domain/chat/workflow/output_checks.py
 msgid "What was injected, and does the sentence verifier check the answer?"
 msgstr ""

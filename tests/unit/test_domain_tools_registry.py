@@ -11,8 +11,8 @@ from domain.extensions import DomainTools, ToolRoles, activate_all, domains, rol
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_registry_discovers_the_finance_domain():
-    assert list(domains()) == ["finance_argentina"]
+def test_registry_discovers_the_domains():
+    assert list(domains()) == ["finance_argentina", "nutrition"]
 
 
 def test_roles_union_of_generic_and_domain_roles():
@@ -21,7 +21,9 @@ def test_roles_union_of_generic_and_domain_roles():
         "read_wiki_page", "query_dataset", "tasa_plazo_fijo", "tasa_caucion",
         "cotizacion_dolar", "precio_accion", "rendimiento_fci",
     }
-    assert merged.verbatim == {"estimar_alternativas"}
+    assert merged.verbatim == {
+        "estimar_alternativas", "meal_totals", "rank_foods", "grams_for_target", "daily_share",
+    }
 
 
 def test_activate_all_is_none_without_datasets(tmp_path):

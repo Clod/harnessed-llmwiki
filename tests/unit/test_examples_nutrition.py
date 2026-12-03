@@ -30,7 +30,9 @@ def test_shared_files_are_identical(folder: str) -> None:
 def test_each_wiki_reads_the_names_of_its_language() -> None:
     english = LocalMarkdownSource(ENGLISH / "datasets")
     spanish = LocalMarkdownSource(SPANISH / "datasets")
-    assert english.categories() == spanish.categories() == ["dairy", "fruits", "legumes", "vegetables"]
+    assert english.categories() == spanish.categories() == [
+        "dairy", "fruits", "legumes", "recommended_amounts", "vegetables",
+    ]
     assert [r.valor for r in english.query("fruits", clave="Avocado", metrica="energy")] == [160.0]
     assert [r.valor for r in spanish.query("fruits", clave="Aguacate", metrica="energy")] == [160.0]
 
