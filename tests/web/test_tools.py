@@ -49,7 +49,7 @@ def tales(tmp_path):
 
 def _section(html: str, name: str) -> str:
     """The `<details>` element of the domain `name`."""
-    match = re.search(rf'<details class="domain[^"]*">\s*<summary>\s*<span class="domain-name mono">{name}</span>.*?</details>\s*(?=<details class="domain|</main>)',
+    match = re.search(rf'<details class="domain[^"]*"(?: open)?>\s*<summary>\s*<span class="domain-name mono">{name}</span>.*?</details>\s*(?=<details class="domain|</main>)',
                       html, re.DOTALL)
     assert match, f"no section for {name}"
     return match.group(0)
@@ -110,8 +110,9 @@ def test_fairy_tales_wiki_has_no_active_domain(tales):
     section = _section(response.text, "finance_argentina")
     assert section.startswith('<details class="domain">')                # no `domain-active` class
     assert "0 de 6 activas" in section and "Activa" not in section.replace("Inactiva", "")
-    assert "Ninguna categoría de datos del dominio cumple sus requisitos." in section
-    assert "La categoría de datos de la herramienta no cumple sus requisitos." in section
+    assert "No habilitado en la wiki" in section
+    assert "La wiki no habilita este dominio." in section
+    assert '<input type="checkbox" name="enabled">' in section            # not checked
 
 
 def test_fairy_tales_wiki_still_lists_the_generic_tools(tales):
@@ -212,3 +213,41 @@ def test_every_nutrition_tool_traces_the_node_it_declares():
     from domain.extensions.nutrition import tools
     for name, node in NUTRITION_NODES.items():
         assert f'tracing.mark("{node}"' in inspect.getsource(getattr(tools, name))
+
+
+# ── the switch that enables a domain (prd A4, R5) ───────────────────────────────
+
+
+def test_a4_the_switch_writes_the_choice_commits_and_changes_the_tools(tmp_path):
+    client = _nutrition_client(tmp_path)
+    workspace = tmp_path / "home" / WIKI_ID
+    response = client.post(f"/w/{WIKI_ID}/tools/domains/nutrition", data={})
+    assert response.status_code == 200
+    section = _section(response.text, "nutrition")
+    assert section.startswith('<details class="domain"') and " open>" in section.split("\n", 1)[0]
+    assert "Not enabled in the wiki" in section and "The wiki does not enable this domain." in section
+    assert "enabled = []" in (workspace / "wiki_config.toml").read_text(encoding="utf-8")
+    agents = chat.build_agents(open_wiki(workspace), base_url="http://localhost:1/v1", api_key="k", model="m")
+    assert not set(NUTRITION_TOOLS) & set(agents.agent._function_toolset.tools)
+
+    response = client.post(f"/w/{WIKI_ID}/tools/domains/nutrition", data={"enabled": "on"})
+    assert "Saved. The tools of the domains apply from the next question." in response.text
+    text = (workspace / "wiki_config.toml").read_text(encoding="utf-8")
+    assert 'enabled = ["nutrition"]' in text and "[alias_datos]" in text
+    agents = chat.build_agents(open_wiki(workspace), base_url="http://localhost:1/v1", api_key="k", model="m")
+    assert set(NUTRITION_TOOLS) <= set(agents.agent._function_toolset.tools)
+    import subprocess
+    log = subprocess.run(["git", "-C", str(workspace), "log", "--format=%s"], capture_output=True, text=True).stdout
+    assert "settings: domains.enabled +nutrition" in log and "settings: domains.enabled -nutrition" in log
+
+
+def test_an_unknown_domain_name_in_the_post_is_404(tmp_path):
+    assert _nutrition_client(tmp_path).post(f"/w/{WIKI_ID}/tools/domains/astrology", data={}).status_code == 404
+
+
+def test_an_unknown_name_in_the_config_is_shown(tmp_path):
+    client = _nutrition_client(tmp_path)
+    config = tmp_path / "home" / WIKI_ID / "wiki_config.toml"
+    config.write_text(config.read_text(encoding="utf-8").replace('enabled = ["nutrition"]', 'enabled = ["nutrition", "nutricion"]'),
+                      encoding="utf-8")
+    assert "Unknown domain in wiki_config.toml: nutricion" in client.get(URL).text

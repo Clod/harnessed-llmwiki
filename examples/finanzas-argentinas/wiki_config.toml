@@ -89,3 +89,8 @@ dolar = ["billete verde", "divisa"]
 [falsos_sinonimos]
 cedear = ["accion", "acciones"]
 "Plazo fijo UVA" = ['UVA']
+
+# The domains of tools this wiki runs (base/domain/extensions/). The Tools tab edits
+# this list.
+[domains]
+enabled = ["finance_argentina"]

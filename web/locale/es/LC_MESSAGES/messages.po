@@ -724,6 +724,10 @@ msgid "The data category of the tool does not meet its requirements."
 msgstr "La categoría de datos de la herramienta no cumple sus requisitos."
 
 #: web/routes/tools.py
+msgid "The wiki does not enable this domain."
+msgstr "La wiki no habilita este dominio."
+
+#: web/routes/tools.py
 msgid "Evidence: the code cites its result as a source."
 msgstr "Evidencia: el código cita su resultado como fuente."
 
@@ -734,6 +738,10 @@ msgstr "Textual: el código agrega su resultado a la respuesta."
 #: web/routes/tools.py
 msgid "The code does not cite its result."
 msgstr "El código no cita su resultado."
+
+#: web/routes/tools.py
+msgid "Saved. The tools of the domains apply from the next question."
+msgstr "Guardado. Las herramientas de los dominios se aplican desde la próxima pregunta."
 
 #: web/routes/vocabulary.py
 msgid "Write a term."
@@ -1895,7 +1903,7 @@ msgstr "Volver a la página sin guardar"
 msgid "Save the changes and commit them to the git repository of the wiki"
 msgstr "Guardar los cambios y commitearlos en el repositorio git de la wiki"
 
-#: web/templates/edit.html web/templates/page.html web/templates/settings.html
+#: web/templates/edit.html web/templates/page.html web/templates/settings.html web/templates/tools.html
 msgid "Save"
 msgstr "Guardar"
 
@@ -3374,6 +3382,11 @@ msgid "Write the settings to wiki_config.toml. They apply from the next question
 msgstr "Escribe la configuración en wiki_config.toml. Se aplica desde la próxima pregunta"
 
 #: web/templates/tools.html
+#, python-format
+msgid "Unknown domain in wiki_config.toml: %(names)s"
+msgstr "Dominio desconocido en wiki_config.toml: %(names)s"
+
+#: web/templates/tools.html
 msgid "Generic tools"
 msgstr "Herramientas genéricas"
 
@@ -3384,9 +3397,25 @@ msgstr ""
 "esta wiki."
 
 #: web/templates/tools.html
+msgid "Enabled in the wiki"
+msgstr "Habilitado en la wiki"
+
+#: web/templates/tools.html
+msgid "Not enabled in the wiki"
+msgstr "No habilitado en la wiki"
+
+#: web/templates/tools.html
 #, python-format
 msgid "%(active)s of %(total)s active"
 msgstr "%(active)s de %(total)s activas"
+
+#: web/templates/tools.html
+msgid "Enabled in this wiki"
+msgstr "Habilitado en esta wiki"
+
+#: web/templates/tools.html
+msgid "The choice is written to wiki_config.toml ([domains] enabled)."
+msgstr "La elección se escribe en wiki_config.toml ([domains] enabled)."
 
 #: web/templates/tools.html
 msgid "Categories that meet the requirements"
@@ -4495,4 +4524,7 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ "¿Borrar la fuente «%(filename)s»? Se borra su página de "
 #~ "resumen. Las páginas que la citan se conservan y quedan "
 #~ "marcadas como obsoletas."
+
+#~ msgid "Not enabled"
+#~ msgstr ""
 

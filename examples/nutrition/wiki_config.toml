@@ -63,3 +63,8 @@ suggested_prompts = [
 
 [images]
 ignore = true
+
+# The domains of tools this wiki runs (base/domain/extensions/). The Tools tab edits
+# this list.
+[domains]
+enabled = ["nutrition"]

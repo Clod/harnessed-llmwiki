@@ -1,7 +1,7 @@
 """The chat tools of the nutrition domain, and the prompt that introduces them.
 
-Each tool reads the food tables of the wiki (the data files that declare
-`per: 100 g`), finds the foods by any of their names or data aliases
+Each tool reads the food tables of the wiki that pass their check
+(`checks.py`: the data files that declare `per: 100 g`), finds the foods by any of their names or data aliases
 (`resolve_key`), calls a function of `calculations.py` and returns the table of
 `render.py`. A return that starts with "No dataset rows found" is not appended
 to the answer (`postprocess._NEGATIVE_MARKERS`): the model reads it and asks again.
@@ -27,11 +27,8 @@ from domain.wiki_settings import load_wiki_language
 from . import calculations as calc
 from . import render
 from .calculations import Food
+from .checks import RECOMMENDED, check_tables, food_tables
 
-# The front-matter key and value that make a data file a food table.
-PER_KEY, PER_VALUE = "per", "100 g"
-# The data file of the recommended daily amounts, by nutrient and life stage.
-RECOMMENDED = "recommended_amounts"
 # The order of the metrics in a table, when the model names none.
 METRIC_ORDER = ("energy", "protein", "fibre", "iron", "calcium", "potassium", "vitamin_c", "vitamin_d")
 # Other names a model may give a metric, normalized (lowercase, no accents, spaces).
@@ -64,12 +61,6 @@ def _workspace(db_path: str) -> Path:
     return Path(db_path).parent.parent
 
 
-def food_tables(source: LocalMarkdownSource) -> list[str]:
-    """The categories whose data file declares `per: 100 g`."""
-    return [c for c in source.categories()
-            if _normalize(source.attributes(c).get(PER_KEY, "")) == _normalize(PER_VALUE)]
-
-
 def load_foods(source: LocalMarkdownSource, categories: list[str]) -> list[Food]:
     """The rows of the food tables, one `Food` per (table, name)."""
     grouped: dict[tuple[str, str], dict] = {}
@@ -97,7 +88,7 @@ class _Data:
         self.workspace = workspace
         self.source = LocalMarkdownSource(workspace / "datasets")
         self.language = load_wiki_language(workspace)
-        self.tables = food_tables(self.source)
+        self.tables = food_tables(check_tables(self.source))
         self.foods = load_foods(self.source, self.tables)
         self.metrics = {m for food in self.foods for m in food.values}
 

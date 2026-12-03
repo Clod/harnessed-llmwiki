@@ -715,6 +715,10 @@ msgid "The data category of the tool does not meet its requirements."
 msgstr ""
 
 #: web/routes/tools.py
+msgid "The wiki does not enable this domain."
+msgstr ""
+
+#: web/routes/tools.py
 msgid "Evidence: the code cites its result as a source."
 msgstr ""
 
@@ -724,6 +728,10 @@ msgstr ""
 
 #: web/routes/tools.py
 msgid "The code does not cite its result."
+msgstr ""
+
+#: web/routes/tools.py
+msgid "Saved. The tools of the domains apply from the next question."
 msgstr ""
 
 #: web/routes/vocabulary.py
@@ -1851,7 +1859,7 @@ msgstr ""
 msgid "Save the changes and commit them to the git repository of the wiki"
 msgstr ""
 
-#: web/templates/edit.html web/templates/page.html web/templates/settings.html
+#: web/templates/edit.html web/templates/page.html web/templates/settings.html web/templates/tools.html
 msgid "Save"
 msgstr ""
 
@@ -3224,6 +3232,11 @@ msgid "Write the settings to wiki_config.toml. They apply from the next question
 msgstr ""
 
 #: web/templates/tools.html
+#, python-format
+msgid "Unknown domain in wiki_config.toml: %(names)s"
+msgstr ""
+
+#: web/templates/tools.html
 msgid "Generic tools"
 msgstr ""
 
@@ -3232,8 +3245,24 @@ msgid "The chat reads the wiki and its data with these tools. A tool is active w
 msgstr ""
 
 #: web/templates/tools.html
+msgid "Enabled in the wiki"
+msgstr ""
+
+#: web/templates/tools.html
+msgid "Not enabled in the wiki"
+msgstr ""
+
+#: web/templates/tools.html
 #, python-format
 msgid "%(active)s of %(total)s active"
+msgstr ""
+
+#: web/templates/tools.html
+msgid "Enabled in this wiki"
+msgstr ""
+
+#: web/templates/tools.html
+msgid "The choice is written to wiki_config.toml ([domains] enabled)."
 msgstr ""
 
 #: web/templates/tools.html

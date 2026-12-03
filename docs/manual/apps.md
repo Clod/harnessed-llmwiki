@@ -774,6 +774,26 @@ its `__init__.py`:
 | `activate(workspace)` | `DomainTools` or `None` | The tools, the prompt addendum and `replaces_dataset_tool`. `None` when the data of the workspace does not satisfy the domain. |
 | `describe(workspace)` | `DomainDescription` | What the Tools tab shows (`base/domain/extensions/description.py`), for an active and for an inactive domain. |
 
+A domain runs in a wiki only when the owner enables it by name in
+`wiki_config.toml`:
+
+```toml
+[domains]
+enabled = ["nutrition"]
+```
+
+Without the section, no domain runs, whatever the data. A wiki that had finance
+data before this rule gets the finance tools back with
+`enabled = ["finance_argentina"]`. The registry applies the choice
+(`enabled`, read by `load_enabled_domains` in `base/domain/wiki_settings.py`);
+`activate` and `describe` of a domain check only the data. In the Tools tab, each
+domain section has an «Enabled in this wiki» checkbox. Saving it rewrites the list
+(`write_domain_enabled`, `base/domain/chat/settings_writer.py`), commits the file to
+the wiki repository and drops the agents of the wiki, so the next question has the
+new tools. A tool of a domain that is not enabled shows «The wiki does not enable
+this domain.» A name in the list that no domain has shows a warning at the top of
+the tab.
+
 The registry (`domains`, `roles`, `activate_all`, `describe_all`) discovers the
 subpackages with `pkgutil`. `build_agents` (`base/services/chat.py`) calls
 `activate_all`; `base/domain/chat/postprocess.py` calls `roles()`. Neither imports a
@@ -801,9 +821,18 @@ the domain, the model multiplies the values of `query_dataset` itself, and nothi
 checks the result. With the domain, the code computes 20.27 g and appends its table
 below the answer.
 
-- **Activation.** A data file is a food table when its front matter declares
-  `per: 100 g`. The domain is active when the wiki has at least one food table.
-  `daily_share` also needs `datasets/recommended_amounts.md`.
+- **Data checks.** In a wiki that enables `nutrition`, each data table is checked
+  (`checks.py`) and listed in the «Data requirements» table of the Tools tab:
+  - a table whose front matter declares `per` is a food table; it passes when the
+    value is `100 g` and the table has rows;
+  - `recommended_amounts` passes when its rows have the metric `amount` and the
+    dimensions `nutrient` and `unit`;
+  - any other table is listed under «Excluded categories», e.g. «fruits: does not
+    declare `per: 100 g`».
+
+  The tools are active when at least one food table passes; `daily_share` also
+  needs `recommended_amounts` to pass. The tools read only the food tables that
+  pass.
 - **Tools.** All four are `verbatim`: the post-processing appends the table of the
   last one the model calls (`advisory_table`).
 
