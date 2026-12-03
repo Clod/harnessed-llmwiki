@@ -162,3 +162,53 @@ def test_a_category_whose_dataset_lacks_an_attribute_shows_it_missing(tmp_path):
     section = _section(client.get(URL).text, "finance_argentina")
     row = re.search(r'<tr aria-label="caucion">.*?</tr>', section, re.DOTALL)
     assert row and "<em>falta</em>" in row.group(0) and "No cumple" in row.group(0)
+
+
+# ── the nutrition domain (examples/nutrition) ───────────────────────────────────
+
+NUTRITION_TOOLS = ("meal_totals", "rank_foods", "grams_for_target", "daily_share")
+
+
+def _nutrition_client(tmp_path: Path, without_recommended: bool = False) -> TestClient:
+    """A client on a copy of `examples/nutrition`, placed as the fixture wiki of `_client_for`."""
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(ROOT / "examples" / "nutrition", fixtures / "nutrition")
+    if without_recommended:
+        (fixtures / "nutrition" / "datasets" / "recommended_amounts.md").unlink()
+    home = tmp_path / "home"
+    shutil.copytree(fixtures / "nutrition", home / WIKI_ID)
+    settings = WebSettings(
+        wiki_path=None, wiki_home=home, recent_file=tmp_path / "recent_wikis.json",
+        llm_base_url="http://llm.invalid/v1", llm_api_key="key", llm_model="model",
+        ingest_base_url="http://llm.invalid/v1", ingest_api_key="key", ingest_model="model",
+    )
+    return TestClient(create_app(settings), follow_redirects=False, cookies={i18n.COOKIE: "en"})
+
+
+def test_nutrition_wiki_shows_the_nutrition_domain_active(tmp_path):
+    from domain.extensions.nutrition import NODES as NUTRITION_NODES
+
+    html = _nutrition_client(tmp_path).get(URL).text
+    section = _section(html, "nutrition")
+    assert section.startswith('<details class="domain domain-active">')
+    assert "4 of 4 active" in section
+    for name in NUTRITION_TOOLS:
+        assert f'aria-label="{name}"' in section and NUTRITION_NODES[name] in section
+    assert "def grams_for_target(" in section
+    assert _section(html, "finance_argentina").startswith('<details class="domain">')
+
+
+def test_daily_share_is_inactive_without_the_recommended_amounts(tmp_path):
+    section = _section(_nutrition_client(tmp_path, without_recommended=True).get(URL).text, "nutrition")
+    assert "3 of 4 active" in section
+    card = re.search(r'<article class="tool inactive" aria-label="daily_share">.*?</article>', section, re.DOTALL)
+    assert card and "The data category of the tool does not meet its requirements." in card.group(0)
+
+
+def test_every_nutrition_tool_traces_the_node_it_declares():
+    import inspect
+
+    from domain.extensions.nutrition import NODES as NUTRITION_NODES
+    from domain.extensions.nutrition import tools
+    for name, node in NUTRITION_NODES.items():
+        assert f'tracing.mark("{node}"' in inspect.getsource(getattr(tools, name))

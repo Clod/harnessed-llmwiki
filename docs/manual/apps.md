@@ -795,6 +795,37 @@ The Tools tab (`/w/{wiki_id}/tools`, `web/routes/tools.py`) lists the generic to
 and, in one closed section per domain, the tools of the domain with their state in
 the open wiki.
 
+The second domain is `nutrition` (`base/domain/extensions/nutrition/`). The user
+asks «How much protein do 150 g of lentils and 200 g of skim milk give?». Without
+the domain, the model multiplies the values of `query_dataset` itself, and nothing
+checks the result. With the domain, the code computes 20.27 g and appends its table
+below the answer.
+
+- **Activation.** A data file is a food table when its front matter declares
+  `per: 100 g`. The domain is active when the wiki has at least one food table.
+  `daily_share` also needs `datasets/recommended_amounts.md`.
+- **Tools.** All four are `verbatim`: the post-processing appends the table of the
+  last one the model calls (`advisory_table`).
+
+  | Tool | Node | Computes |
+  |------|------|----------|
+  | `meal_totals` | K_MEAL_TOTALS | The nutrients of each (food, grams) portion and their sum. A food whose table lacks a nutrient shows «—» and stays out of the total, with a note. |
+  | `rank_foods` | K_RANK_FOODS | The foods with the most of a nutrient, per 100 g, or per 100 kcal (nutrient ÷ energy × 100). |
+  | `grams_for_target` | K_GRAMS_FOR_TARGET | target ÷ value per 100 g × 100. |
+  | `daily_share` | K_DAILY_SHARE | The amount in a portion, and its share of the recommended amount of each life stage. The table ends with a warning that the figures are not medical advice. |
+
+- **Lookup.** A food is found by any of its names, in either language, or by a data
+  alias of the wiki (`resolve_key`): «palta» finds «Aguacate». A nutrient may be
+  named in English or Spanish («hierro» is `iron`). A failed lookup returns a
+  sentence that starts with «No dataset rows found» and lists the known values; the
+  post-processing does not append it.
+- **Output.** Each table names the data files it read and their `as_of` dates. The
+  labels follow the language of the wiki (`render.py`). Figures are rounded to two
+  decimals, shares to one.
+- **Code.** `calculations.py` holds the pure functions, which the Tools tab shows.
+  `tools.py` reads the tables and holds the prompt addendum, which lists the food
+  tables and the nutrients of the wiki. Tests: `tests/unit/test_nutrition_tools.py`.
+
 ### 15.6 Deferred (the "how" and beyond)
 
 - **Producer / data feed** — datasets are authored by hand today (a future

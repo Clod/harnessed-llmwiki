@@ -10,7 +10,7 @@ its question, and each branch an arrow with its label, all in the interface
 language. The conversion is `domain.chat.workflow.flowchart`, which also writes
 the diagrams of `docs/workflow_diagrams.md`, in English. The diagram of the call to the model is a chain built from the path
 of the turn: the node of the call (Q_AGENT_PAGES, Q_AGENT_COLLECTION, Q_AGENT_TOOLS or Q_AGENT_FRAGMENTS, or T_AGENT) and each tool node (K_READ_PAGE to
-K_MONEY_MARKET) in the order of the path.
+K_DAILY_SHARE) in the order of the path.
 
 A turn of the streaming mode shows the overview of `docs/query_nodes.md` (the
 first Mermaid block of the file), read from the file each time. Each diagram

@@ -94,4 +94,8 @@ NODE_TEXTS: dict[str, str] = {
     "K_DOLLAR": N_("Tool: dollar quote"),
     "K_SHARE_PRICE": N_("Tool: share price"),
     "K_MONEY_MARKET": N_("Tool: money market fund return"),
+    "K_MEAL_TOTALS": N_("Tool: nutrients of a meal"),
+    "K_RANK_FOODS": N_("Tool: foods ranked by a nutrient"),
+    "K_GRAMS_FOR_TARGET": N_("Tool: grams of a food for a target"),
+    "K_DAILY_SHARE": N_("Tool: share of the daily amount"),
 }
