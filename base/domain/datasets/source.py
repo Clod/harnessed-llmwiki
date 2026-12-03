@@ -14,9 +14,10 @@ import logging
 from collections.abc import Mapping
 from pathlib import Path
 
-from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
+from domain.datasets.frontmatter import normalize_dataset_keys, parse_frontmatter, split_frontmatter
 from domain.datasets.models import DatasetRow
 from domain.datasets.parser import parse_dataset_markdown
+from domain.wiki_settings import load_wiki_language
 
 logger = logging.getLogger("wiki.domain.datasets.source")
 
@@ -29,8 +30,11 @@ class LocalMarkdownSource:
     on-disk content (replace-latest semantics).
     """
 
-    def __init__(self, datasets_dir: Path) -> None:
+    def __init__(self, datasets_dir: Path, language: str | None = None) -> None:
         self._datasets_dir = Path(datasets_dir)
+        # The wiki language picks the name column of `claves_idioma`; by default it is
+        # the language of the wiki that holds `datasets/`.
+        self._language = language or load_wiki_language(self._datasets_dir.parent)
 
     def categories(self) -> list[str]:
         """Return filename slugs of files that parse as valid datasets."""
@@ -64,7 +68,7 @@ class LocalMarkdownSource:
             return []
         rows = self._rows_for_file(path)
         if clave is not None:
-            rows = [r for r in rows if r.clave == clave]
+            rows = [r for r in rows if clave in r.all_names()]
         if metrica is not None:
             rows = [r for r in rows if r.metrica == metrica]
         if dims is not None:
@@ -91,10 +95,26 @@ class LocalMarkdownSource:
         if block is None:
             return {}
         try:
-            return parse_frontmatter(block)
+            return normalize_dataset_keys(parse_frontmatter(block))
         except ValueError as exc:
             logger.warning("Dataset file %s: unparseable front-matter: %s", path, exc)
             return {}
+
+    def key_aliases(self) -> dict[str, list[str]]:
+        """The other names of each row, by the name the wiki shows (`clave`).
+
+        Only the files that declare `claves_idioma` contribute. The chat merges
+        this map into the data aliases, so a question with any name of a row
+        names the row.
+        """
+        aliases: dict[str, list[str]] = {}
+        for categoria in self.categories():
+            for row in self.query(categoria):
+                others = [name for name in row.names if name != row.clave]
+                if others:
+                    known = aliases.setdefault(row.clave, [])
+                    known.extend(name for name in others if name not in known)
+        return aliases
 
     def _path_for(self, categoria: str) -> Path | None:
         """Resolve `datasets/<categoria>.md`, guarding against path traversal.
@@ -118,7 +138,7 @@ class LocalMarkdownSource:
         except (OSError, UnicodeDecodeError) as exc:
             logger.warning("Could not read dataset file %s: %s", path, exc)
             return []
-        return parse_dataset_markdown(text, filename_slug=path.stem)
+        return parse_dataset_markdown(text, filename_slug=path.stem, language=self._language)
 
 
 def has_active_datasets(workspace: Path) -> bool:

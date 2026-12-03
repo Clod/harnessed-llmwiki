@@ -70,6 +70,32 @@ logical shape (physical storage is deferred):
 
 ## 3. Contracts (front‑matter fields)
 
+### 3.0 Key names in English or in Spanish
+
+Every structural key may be written in English or in Spanish. The tables below
+use the Spanish names, which the code reads; the parser renames each English key
+to its Spanish name (`normalize_dataset_keys`, `domain/datasets/frontmatter.py`).
+
+| English | Spanish |
+|---------|---------|
+| `category` | `categoria` |
+| `format` (`matrix`, `long`) | `formato` (`matriz`, `largo`) |
+| `source` | `fuente` |
+| `key` | `clave` |
+| `column_dimension` | `columnas_dim` |
+| `metric` | `metrica` |
+| `unit` | `unidad` |
+| `metrics` | `metricas` |
+| `dimensions` | `dimensiones` |
+| `key_languages` | `claves_idioma` |
+
+- `type` and `as_of` have one name.
+- The per‑row `fuente` column of a `largo` table (§3.4) may be written `source`.
+- A file that writes one key in both languages (`format` and `formato`) is
+  rejected, whatever the two values are.
+- The keys of a domain overlay (§3.6) have no English name.
+- `attributes()` (§3.6) returns the Spanish names.
+
 ### 3.1 Required for every dataset file
 
 | Key | Type | Notes |
@@ -121,6 +147,30 @@ keys **without the engine knowing what they mean**. This is what lets a domain
 keep a machine‑readable per‑instrument contract next to its rows, in the same
 human‑owned file — never in the LLM‑generated concept prose.
 
+### 3.7 A name column per language (`claves_idioma`, optional)
+
+An English wiki and a Spanish wiki may share one file. `clave` names the
+mandatory name column, in any language. `claves_idioma` maps a language code to
+an optional name column:
+
+```yaml
+clave: food
+claves_idioma:
+  es: alimento
+```
+
+- **Shown name.** A wiki whose language has a column reads `clave` from that
+  column. An empty cell falls back to the `clave` column.
+- **Other names.** The row keeps every non‑empty name in `names`, the shown
+  name first. The filter `query(clave=…)` accepts any of them.
+- **Recognition.** `LocalMarkdownSource.key_aliases()` maps each shown name to
+  the other names. The chat merges that map into the data aliases.
+- **`matriz`.** The name columns are not dimension columns.
+- **Default language.** `LocalMarkdownSource` reads the language of the wiki
+  that holds `datasets/` (`load_wiki_language`), unless the caller passes one.
+
+A file without `claves_idioma` has one name per row, and `names` is empty.
+
 ---
 
 ## 4. Activation / Optionality
@@ -154,7 +204,9 @@ must yield exactly the three default tools and an unchanged prompt.
 |-----------|----------|
 | Front‑matter missing `type: dataset` | File ignored by the dataset parser (not an error — not a dataset). |
 | Missing any required key (`categoria`, `formato`, `as_of`, `fuente`) | **Reject file**, log error. |
-| `formato` not in {`matriz`, `largo`} | **Reject file**, log error. |
+| `formato` not in {`matriz`, `largo`, `matrix`, `long`} | **Reject file**, log error. |
+| One key written in English and in Spanish (§3.0) | **Reject file**, log error. |
+| `claves_idioma` not a map of language → column, or a declared column absent from the table header (§3.7) | **Reject file**, log error. |
 | `matriz` missing `clave`/`columnas_dim`/`metrica`/`unidad` | **Reject file**, log error. |
 | `largo` missing `clave` or `metricas` | **Reject file**, log error. |
 | `clave` / declared metric column absent from table header | **Reject file**, log error. |

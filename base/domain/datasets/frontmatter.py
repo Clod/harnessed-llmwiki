@@ -144,3 +144,42 @@ def render_frontmatter(fields: dict[str, object]) -> str:
             lines.append(rendered.rstrip("\n"))
     body = "\n".join(lines) + "\n"
     return f"---\n{body}---\n\n"
+
+
+# The English name of each structural key of a dataset file, and the Spanish name
+# the code reads (docs/contracts/datasets-format.md §3.0). The keys of a domain
+# overlay (the finance attributes) have no English name.
+DATASET_KEY_NAMES: dict[str, str] = {
+    "category": "categoria",
+    "format": "formato",
+    "source": "fuente",
+    "key": "clave",
+    "column_dimension": "columnas_dim",
+    "metric": "metrica",
+    "unit": "unidad",
+    "metrics": "metricas",
+    "dimensions": "dimensiones",
+    "key_languages": "claves_idioma",
+}
+
+# The English values of `formato`, and the Spanish value the code reads.
+_FORMAT_VALUES: dict[str, str] = {"matrix": "matriz", "long": "largo"}
+
+
+def normalize_dataset_keys(meta: dict[str, object]) -> dict[str, object]:
+    """Return `meta` with each English key and `formato` value in its Spanish form.
+
+    A dataset file may write its structural keys in English (`category`,
+    `format: long`) or in Spanish (`categoria`, `formato: largo`). The rest of the
+    code reads the Spanish names only. A file that writes one key in both
+    languages (`format` and `formato`) raises ValueError: the two values could
+    disagree, and the parser rejects the file.
+    """
+    conflicts = [f"{en}/{es}" for en, es in DATASET_KEY_NAMES.items() if en in meta and es in meta]
+    if conflicts:
+        raise ValueError(f"key written in English and in Spanish: {', '.join(conflicts)}")
+    normalized = {DATASET_KEY_NAMES.get(key, key): value for key, value in meta.items()}
+    formato = normalized.get("formato")
+    if isinstance(formato, str) and formato in _FORMAT_VALUES:
+        normalized["formato"] = _FORMAT_VALUES[formato]
+    return normalized

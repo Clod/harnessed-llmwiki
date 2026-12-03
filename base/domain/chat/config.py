@@ -26,6 +26,7 @@ from domain.prompts import load_prompt
 from domain.wiki_settings import ImagesConfig, images_config_from, load_wiki_language
 # Merge the ingest-generated alias artifact under the hand-written overrides.
 from domain.chat.vocabulary import merge_aliases, read_generated_aliases
+from domain.datasets.source import LocalMarkdownSource
 
 
 # Entailment probability a sentence needs to count as supported. Defined here,
@@ -164,7 +165,14 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
 
     # 2. If it is missing, immediately return our default setup configuration
     if not config_file.exists():
-        return WikiAssistantConfig(language=language, system_prompt=load_prompt("system_prompt", language))
+        return WikiAssistantConfig(
+            language=language, system_prompt=load_prompt("system_prompt", language),
+            data_aliases=merge_aliases(
+                read_generated_aliases(wiki_path),
+                LocalMarkdownSource(wiki_path / "datasets", language).key_aliases(),
+                {},
+            ),
+        )
 
     # 3. Read and parse the TOML file.
     #    We open the file in binary mode ("rb") which is required by `tomllib.load`.
@@ -188,7 +196,14 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
     # Fold the ingest-generated aliases (base) under the hand-written overrides
     # (win), minus the false-synonym delete filter. Absent artifact → {} → the
     # hand config behaves exactly as before.
-    data_aliases = merge_aliases(read_generated_aliases(wiki_path), data_aliases, false_synonyms)
+    # The other names of the dataset rows (`claves_idioma`) join the generated
+    # aliases, so a question that uses any name of a row names the row.
+    generated = merge_aliases(
+        read_generated_aliases(wiki_path),
+        LocalMarkdownSource(wiki_path / "datasets", language).key_aliases(),
+        {},
+    )
+    data_aliases = merge_aliases(generated, data_aliases, false_synonyms)
     min_coverage = float(data.get("pre_retrieval", {}).get("min_coverage", 0.2))
     condense_question = bool(data.get("pre_retrieval", {}).get("condense_question", True))
 
