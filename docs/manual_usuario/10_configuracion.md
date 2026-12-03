@@ -1,0 +1,101 @@
+# 10. Configuración
+
+Un usuario instala la aplicación y quiere hacer una primera pregunta. El chat
+necesita un modelo, y el instalador no fija ninguno. Más adelante, el usuario
+quiere un modelo más barato para el chat y uno más fuerte para escribir páginas,
+o quiere que el verificador marque menos oraciones. Sin la pestaña
+**Configuración**, cada cambio obliga a editar `.env` o `wiki_config.toml` a mano
+y a reiniciar la aplicación. La pestaña **Configuración** edita los dos
+archivos, prueba un modelo antes de guardarlo, y aplica cada cambio desde la
+pregunta siguiente.
+
+![La pestaña Configuración: el bloque «Modelos .env», guardado en
+/tmp/llmwiki-manual/.env, con el modelo de lectura (URL del servicio, Clave de
+la API y Modelo, y después los botones Probar, ? y Guardar) y debajo el modelo
+de ingesta.](imagenes/10_1-configuracion.png)
+
+## Los modelos
+
+El bloque «Modelos» edita tres modelos. Los tres son los mismos para todas las
+wikis, y el bloque los guarda en `.env`.
+
+- **Modelo de lectura**: el modelo del chat.
+- **Modelo de ingesta**: el modelo que escribe las páginas de la wiki. Un campo
+  vacío usa el valor del modelo de lectura.
+- **Modelo de visión**: el modelo que describe las imágenes de los documentos, y
+  lee los PDF escaneados cuando el motor de OCR es el modelo de visión. Tiene
+  que aceptar imágenes. Un campo vacío usa el valor del modelo de ingesta. El
+  selector **Motor de OCR** pertenece a este grupo.
+
+Cada modelo tiene tres campos:
+
+- **URL del servicio**: la dirección de un servicio compatible con OpenAI.
+- **Clave de la API**: la clave de ese servicio.
+- **Modelo**: el nombre del modelo en ese servicio.
+
+## Fijar un modelo
+
+1. Abrir la pestaña **Configuración**.
+2. Completar **URL del servicio**, **Clave de la API** y **Modelo** del grupo.
+3. Pulsar **Probar**. La prueba corre unas pocas tareas reales con los valores
+   de los campos, y no escribe nada. **?** explica qué comprueba la prueba.
+4. Pulsar **Guardar**. Si los valores no se probaron, o su última prueba falló,
+   la pestaña pregunta primero. **Guardar igual** los guarda.
+
+La página nunca muestra una clave guardada. Un campo de clave vacío conserva la
+clave guardada.
+
+La prueba del modelo de lectura hace tres preguntas sobre una wiki chica de dos
+páginas. El modelo tiene que responder con una página y citarla, y negarse
+cuando ninguna página tiene la respuesta. El modelo también tiene que buscar en
+la wiki con las herramientas. La prueba del modelo de ingesta ingiere un
+documento corto y comprueba las páginas que escribe. Pasar la prueba es
+necesario, no suficiente: un modelo da resultados distintos en dos corridas.
+
+## La configuración de la wiki
+
+Debajo de los modelos, la pestaña muestra la configuración de la wiki abierta,
+tomada de su archivo `wiki_config.toml`. Cada ajuste muestra su valor, su valor
+por defecto y una línea de ayuda.
+
+| Sección | Ajuste | Qué cambia |
+|---|---|---|
+| `[wiki]` | Idioma del contenido | el idioma de las páginas. Solo lectura: el índice de búsqueda guarda las palabras reducidas a sus raíces en ese idioma |
+| `[assistant]` | Prompt del sistema | las instrucciones que recibe el modelo del chat. **Restaurar el valor por defecto** llena el campo con el texto por defecto |
+| `[assistant]` | Preguntas sugeridas | las preguntas de ejemplo de una conversación vacía, una por línea |
+| `[pre_retrieval]` | Cobertura mínima | de 0 a 1: la fracción de las palabras de una respuesta que tiene que aparecer en el pasaje del que salió |
+| `[pre_retrieval]` | Condensar la pregunta | una pregunta de seguimiento que no nombra ningún tema, como «¿y para las mujeres?», la reescribe el modelo como una pregunta completa |
+| `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones |
+| `[verify]` | Candidatos | cuántos pasajes compara el verificador con cada oración de una página |
+| `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca |
+| `[images]` | Ignorar las imágenes, Describir las imágenes, y tres límites | si la ingesta conserva las imágenes de los documentos, y cuáles describe el modelo de visión |
+
+## Cambiar un ajuste de la wiki
+
+1. Cambiar el campo.
+2. Pulsar **Guardar** al final del formulario. Un valor inválido no escribe
+   nada, y el formulario muestra el error al lado del campo.
+
+Guardar escribe solo los ajustes que cambiaron, conserva los comentarios del
+archivo, y hace un commit de la wiki. Las respuestas anteriores no cambian.
+
+## Ejemplo
+
+La wiki `nutricion` fija su propio prompt del sistema en `wiki_config.toml`. Ese
+prompt le dice al modelo cómo citar una página, una tabla de datos y un
+documento. También pide una oración final en una respuesta sobre la cantidad de
+un nutriente: «Esta información no reemplaza el consejo de un profesional de la
+salud.» La respuesta del [capítulo 2](02_hacer_preguntas.md) incluye esa
+oración.
+
+## Lo que la configuración no hace
+
+- **Cambiar el idioma de una wiki.** El idioma es de solo lectura. Cambiarlo en
+  `wiki_config.toml` también necesita reconstruir el índice.
+- **Tener un modelo por wiki.** Los modelos de `.env` son los mismos para todas
+  las wikis.
+- **Habilitar un paquete de dominio.** Eso lo hace la pestaña **Herramientas**
+  ([capítulo 6](06_paquetes_de_dominio.md)).
+- **Mostrar sus cambios en la pestaña Historial.** Guardar es un commit, pero la
+  pestaña **Historial** lista solo los commits que cambian una página
+  ([capítulo 9](09_historial.md)).
