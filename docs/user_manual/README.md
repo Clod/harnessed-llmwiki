@@ -4,7 +4,8 @@ This manual says what a user does on each tab of the web interface, step by
 step. It is for the person who reads a wiki, asks it questions and adds
 documents to it. It names no route, template or function of the code. The
 [programmer manual](../manual/programmer_manual.md) describes the same screens
-for the person who changes the code.
+for the person who changes the code. The user manual is also available
+[in Spanish](../manual_usuario/README.md).
 
 The examples use the two nutrition example wikis: `nutrition`, in English, and
 `nutricion`, in Spanish. Both ship with the application, already ingested.

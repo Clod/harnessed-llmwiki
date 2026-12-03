@@ -544,6 +544,7 @@ docs/
 ├── sqlite_data_dictionary.md         # Every table and column of index.db
 ├── adding_documents.md               # Pointer to chapter 3 of the user manual
 ├── user_manual/                      # The user manual: one chapter per task, with screenshots
+├── manual_usuario/                   # The same manual in Spanish, with screenshots of the Spanish interface
 ├── ingestion_walkthrough.md          # One corpus, end to end — the narrative view
 ├── ingestion_walkthrough_appendix.md # Its artifact inventory (generated, regenerable)
 ├── query_walkthrough.md              # Questions to the example wikis, in the three chat modes

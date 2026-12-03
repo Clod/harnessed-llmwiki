@@ -13,6 +13,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **The user manual in Spanish** (`docs/manual_usuario/`). A user with the interface
+  in Spanish read a manual that said «Go back to this point», while the screen showed
+  «Volver a este punto». The eleven chapters now exist in Spanish, with screenshots of
+  the Spanish interface and examples from the wiki `nutricion`.
+  `scripts/capture_user_manual.py --lang es` writes those screenshots, and
+  `tests/unit/test_user_manual.py` checks each label of a Spanish step against the
+  Spanish catalog.
 - **A user manual** (`docs/user_manual/`). A user who opened the web interface found
   nine tabs and no guide to them: the only user document covered the upload and the
   scan. Eleven chapters now say what a user does on each tab, step by step, with the
