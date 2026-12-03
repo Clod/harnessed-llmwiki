@@ -33,3 +33,14 @@ def save_settings(wiki: Wiki, changes: dict) -> list[str]:
         init_wiki_repo(wiki.path)
         auto_commit(wiki.path, "settings: " + ", ".join(written))
     return written
+
+
+def save_domain_enabled(wiki: Wiki, name: str, on: bool) -> bool:
+    """Enable (`on`) or disable the domain `name` in the wiki; commit when the file changed."""
+    changed = settings_writer.write_domain_enabled(wiki.path, name, on)
+    if changed:
+        from domain.tools.git_ops import auto_commit, init_wiki_repo
+
+        init_wiki_repo(wiki.path)
+        auto_commit(wiki.path, f"settings: domains.enabled {'+' if on else '-'}{name}")
+    return changed

@@ -254,6 +254,7 @@ def test_a_plazo_written_with_digits_is_accepted(ws):
 
 def test_finance_wiki_registers_k6_to_k10_and_no_query_dataset(tmp_path):
     shutil.copytree(EXAMPLE_DATASETS, tmp_path / "wiki" / "datasets")
+    (tmp_path / "wiki" / "wiki_config.toml").write_text('[domains]\nenabled = ["finance_argentina"]\n', encoding="utf-8")
     wiki = open_wiki(tmp_path / "wiki")
     agents = chat.build_agents(wiki, **URL)
     for agent in (agents.agent, agents.agent_pre_retrieval):

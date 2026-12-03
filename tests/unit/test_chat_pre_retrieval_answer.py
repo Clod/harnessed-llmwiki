@@ -272,6 +272,7 @@ def test_the_advisory_lists_activate_the_domains_once_while_the_datasets_do_not_
     from domain import extensions
     from domain.extensions import advisory_base, finance_argentina
 
+    (tmp_path / "wiki_config.toml").write_text('[domains]\nenabled = ["finance_argentina"]\n', encoding="utf-8")
     calls = []
     monkeypatch.setattr(finance_argentina, "activate", lambda ws: calls.append(ws))
     advisory_base(tmp_path, "es")

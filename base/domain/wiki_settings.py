@@ -130,3 +130,29 @@ def load_images_config(wiki_path: Path) -> ImagesConfig:
         logger.warning("Could not read %s: %s; images are not described", config_file, exc)
         return ImagesConfig()
     return images_config_from(data.get("images"))
+
+
+def enabled_domains_from(section: dict | None) -> tuple[str, ...]:
+    """The `[domains] enabled` list as domain names; an absent or invalid value enables none."""
+    section = section if isinstance(section, dict) else {}
+    names = section.get("enabled", [])
+    if not isinstance(names, list):
+        logger.warning("[domains] enabled must be a list of domain names; no domain is enabled")
+        return ()
+    return tuple(dict.fromkeys(str(n).strip() for n in names if str(n).strip()))
+
+
+def load_enabled_domains(wiki_path: Path) -> tuple[str, ...]:
+    """Read `[domains] enabled` from WIKI_PATH/wiki_config.toml: the domains the owner
+    enabled in this wiki (`domain/extensions`). An absent file or section, or malformed
+    TOML, enables no domain."""
+    config_file = Path(wiki_path) / "wiki_config.toml"
+    if not config_file.exists():
+        return ()
+    try:
+        with open(config_file, "rb") as f:
+            data = tomllib.load(f)
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        logger.warning("Could not read %s: %s; no domain is enabled", config_file, exc)
+        return ()
+    return enabled_domains_from(data.get("domains"))

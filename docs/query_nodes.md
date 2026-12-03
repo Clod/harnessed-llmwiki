@@ -365,16 +365,17 @@ register the wiki tools (K_READ_PAGE, K_SEARCH_WIKI and K_SEARCH_SOURCES) and th
 (Q_AGENT_TOOLS) registers only the data tools, because in the pre-retrieval mode the code
 searches the wiki.
 
-The data tools depend on the wiki:
+The data tools depend on the wiki. A domain registers tools only in a wiki that
+enables it (`[domains] enabled` of `wiki_config.toml`):
 
-- A wiki with the finance overlay (`base/domain/extensions/finance_argentina/agent_tool.py`,
+- A wiki that enables `finance_argentina` (`base/domain/extensions/finance_argentina/agent_tool.py`,
   `activate`) registers K_ALTERNATIVES and the finance data tools K_PLAZO_FIJO, K_CAUCION, K_DOLLAR, K_SHARE_PRICE and K_MONEY_MARKET, one per dataset
   category that passes the finance validator. A wiki with the finance overlay
   does not register K_READ_DATASET.
-- A wiki with a food table (a data file that declares `per: 100 g`) registers the
-  nutrition tools K_MEAL_TOTALS, K_RANK_FOODS and K_GRAMS_FOR_TARGET
+- A wiki that enables `nutrition` and has a food table that passes its check (a
+  data file that declares `per: 100 g`, `checks.py`) registers the nutrition tools K_MEAL_TOTALS, K_RANK_FOODS and K_GRAMS_FOR_TARGET
   (`base/domain/extensions/nutrition/__init__.py`, `activate`). It also registers
-  K_DAILY_SHARE when the wiki has `datasets/recommended_amounts.md`. The nutrition
+  K_DAILY_SHARE when `datasets/recommended_amounts.md` passes its check. The nutrition
   tools do not replace K_READ_DATASET.
 - Any other wiki with a `datasets/` directory registers K_READ_DATASET.
 

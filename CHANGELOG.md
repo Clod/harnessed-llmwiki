@@ -297,6 +297,16 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **A domain of tools runs only in a wiki that enables it.** A wiki whose data table
+  declared `per: 100 g` got the nutrition tools even when its owner never asked for
+  them, and finance turned on in any wiki whose tables passed its requirements. Now
+  `wiki_config.toml` names the domains of the wiki (`[domains] enabled =
+  ["nutrition"]`), and each domain section of the Tools tab has an «Enabled in this
+  wiki» checkbox that writes that list. An enabled domain checks the data tables and
+  the Tools tab lists each table that fails, with the reason. **Migration:** a wiki
+  that used the finance tools needs `enabled = ["finance_argentina"]`, or the
+  checkbox ticked, to get them back. The example wikis already declare their domain.
+
 - **The READMEs are rewritten, and Quick start leads with the installer**
   (`README.md`, `README_ES.md`). The new order is what it is, a screen of it running,
   the two uses (Karpathy's LLM Wiki, and a test bench for RAG systems), the

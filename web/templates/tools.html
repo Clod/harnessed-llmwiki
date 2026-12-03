@@ -4,6 +4,8 @@
 {% block body %}
 <main class="tools-screen">
   <h1 class="sr-only">{{ pgettext("tab", "Tools") }}</h1>
+  {% if message %}<p class="{{ message.kind }} tools-message" role="{{ 'alert' if message.kind == 'warn' else 'status' }}">{{ message.text }}</p>{% endif %}
+  {% if unknown %}<p class="warn tools-unknown" role="alert">{{ _("Unknown domain in wiki_config.toml: %(names)s", names=unknown|join(", ")) }}</p>{% endif %}
   <section class="panel" aria-labelledby="generic-tools-title">
     <header class="panel-head"><h2 id="generic-tools-title">{{ _("Generic tools") }} · {{ generic|length }}</h2></header>
     <p class="tools-intro muted">{{ _("The chat reads the wiki and its data with these tools. A tool is active when the chat can call it in this wiki.") }}</p>
@@ -12,12 +14,18 @@
     </div>
   </section>
   {% for domain in domains %}
-  <details class="domain{% if domain.active_count %} domain-active{% endif %}">
+  <details class="domain{% if domain.active_count %} domain-active{% endif %}"{% if opened == domain.name %} open{% endif %}>
     <summary>
       <span class="domain-name mono">{{ domain.name }}</span>
+      <span class="domain-enabled">{% if domain.enabled %}{{ _("Enabled in the wiki") }}{% else %}{{ _("Not enabled in the wiki") }}{% endif %}</span>
       <span class="domain-count">{{ _("%(active)s of %(total)s active", active=domain.active_count, total=domain.tools|length) }}</span>
     </summary>
     <div class="domain-body">
+      <form method="post" action="/w/{{ wiki_id }}/tools/domains/{{ domain.name }}" class="domain-switch">
+        <label><input type="checkbox" name="enabled"{% if domain.enabled %} checked{% endif %}> {{ _("Enabled in this wiki") }}</label>
+        <button type="submit">{{ _("Save") }}</button>
+        <span class="muted">{{ _("The choice is written to wiki_config.toml ([domains] enabled).") }}</span>
+      </form>
       <p class="domain-categories">
         <strong>{{ _("Categories that meet the requirements") }}:</strong>
         <span class="mono">{% if domain.passing %}{{ domain.passing|join(", ") }}{% else %}{{ _("none") }}{% endif %}</span>

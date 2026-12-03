@@ -25,6 +25,7 @@ NO_DATASETS = "no_datasets"                  # the wiki has no data files
 REPLACED = "replaced"                        # the data tools of a domain replace the tool
 NO_CATEGORY = "no_category"                  # no category of the domain passes
 CATEGORY_EXCLUDED = "category_excluded"      # the category of the tool fails (detail: the reasons)
+NOT_ENABLED = "not_enabled"                  # the wiki does not enable the domain ([domains] enabled)
 
 # Roles of a tool (`ToolRoles`).
 EVIDENCE = "evidence"
@@ -77,6 +78,7 @@ class DomainDescription:
     requirements_file: str = ""              # the text of the file that declares the requirements
     passing: tuple[str, ...] = ()            # the categories that pass the requirements
     excluded: tuple[tuple[str, str], ...] = field(default_factory=tuple)  # (category, reasons)
+    enabled: bool = True                     # the wiki enables the domain (set by `describe_all`)
 
     @property
     def active_count(self) -> int:

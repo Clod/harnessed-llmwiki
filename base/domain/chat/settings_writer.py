@@ -193,3 +193,31 @@ def write_settings(wiki_path: Path, changes: dict) -> list[str]:
     if written:
         config_writer._save(wiki_path, doc)
     return written
+
+
+DOMAINS_SECTION, DOMAINS_KEY = "domains", "enabled"
+
+
+def write_domain_enabled(wiki_path: Path, name: str, on: bool) -> bool:
+    """Add `name` to `[domains] enabled` (`on`) or remove it; True when the file changed.
+
+    The other names keep their order; a new name goes last. A missing file or section
+    is created; removing the last name leaves `enabled = []`.
+    """
+    from domain.wiki_settings import enabled_domains_from
+
+    doc = config_writer._load(wiki_path)
+    current = list(enabled_domains_from(doc.get(DOMAINS_SECTION)))
+    if on:
+        wanted = current if name in current else current + [name]
+    else:
+        wanted = [n for n in current if n != name]
+    if wanted == current:
+        return False
+    table = config_writer._table(doc, DOMAINS_SECTION)
+    names = tomlkit.array()
+    for name_ in wanted:
+        names.append(name_)
+    table[DOMAINS_KEY] = names
+    config_writer._save(wiki_path, doc)
+    return True
