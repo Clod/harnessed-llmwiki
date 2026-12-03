@@ -37,6 +37,14 @@ class DatasetRow:
     as_of: date
     fuente: str
     dims: dict[str, str] = field(default_factory=dict)
+    # Every name of the row when the file declares `claves_idioma`: `clave` (the
+    # name in the wiki language) first, then the other non-empty names. Empty for
+    # a file with one name column, whose only name is `clave`.
+    names: tuple[str, ...] = ()
+
+    def all_names(self) -> tuple[str, ...]:
+        """The names a lookup may use for this row: `names`, or `clave` alone."""
+        return self.names or (self.clave,)
 
 
 class DatasetSource(Protocol):

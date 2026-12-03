@@ -668,6 +668,11 @@ byte-identical to before (guarded by `tests/unit/test_chat_agent_datasets.py::te
 - **Format** — one markdown file per category, `datasets/<categoria>.md`, with
   YAML front-matter declaring its shape (`type: dataset`, `categoria`, `formato`
   ∈ {`matriz`, `largo`}, `as_of`, `fuente`, + mapping keys) and one table.
+  Each structural key may also be written in English (`category`, `format` ∈
+  {`matrix`, `long`}, `source`, `key`, …); a file that writes one key in both
+  languages is rejected. The optional `claves_idioma` (`key_languages`) declares
+  a name column per language: a Spanish wiki and an English wiki share one file,
+  and each shows the names of its language (contract §3.0, §3.7).
   `parser.parse_dataset_markdown` flattens it to a normalized row `(categoria,
   clave, metrica, valor, unidad, dims, as_of, fuente)`. The reject-file / skip-row
   / warn validation matrix (all logged, never swallowed) is in the spec §5.
@@ -678,6 +683,9 @@ byte-identical to before (guarded by `tests/unit/test_chat_agent_datasets.py::te
   mirroring `read_wiki_page`.
 - **Chat tool** — `chat/dataset_tools.query_dataset` returns a compact, cited
   markdown table; the agent quotes values verbatim with their `as_of` date.
+  The `clave` argument may be any name of the row, in any case and with or
+  without accents, or a data alias of the wiki («palta» for «Aguacate»):
+  `resolve_key` maps it to the shown name before the filter.
   Registered on the agent only when the workspace has datasets, via the generic
   `extra_tools`/`extra_prompt` seam on `chat/agent.create_agent` (engine stays
   domain-agnostic).

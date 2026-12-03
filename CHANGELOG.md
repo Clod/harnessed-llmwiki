@@ -13,6 +13,20 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **One data table for an English wiki and a Spanish wiki.** A data table may
+  declare a name column per language (`key_languages`, or `claves_idioma`). A Spanish
+  wiki asked «¿Cuánta proteína tienen las lentejas?» then quotes «Lentejas cocidas»
+  instead of «Lentils, cooked». An empty cell falls back to the mandatory name, and a
+  question with either name finds the row (`docs/contracts/datasets-format.md` §3.7).
+- **English key names in data tables.** The front matter of a data table may write
+  `category`, `format: long`, `key`, `metrics` and the other structural keys in
+  English. A file that writes one key in both languages is rejected, and the log
+  names the key (contract §3.0). The finance keys keep their Spanish names.
+- **The data lookup accepts aliases.** In agent mode, the model may call
+  `query_dataset` with a data alias of the wiki («palta», when `[alias_datos]` maps
+  «Aguacate» to it), another case or no accents, and still gets the row. Before, the
+  call returned «No dataset rows found».
+
 - **An installer for Windows, macOS and Linux** (`install.cmd`, `install.ps1`,
   `install.sh`, `scripts/install_steps.py`; explained in `INSTALLER.md`). It needs no
   Python and no git beforehand: it installs `uv`, which downloads Python 3.12 and the

@@ -25,7 +25,9 @@ from pathlib import Path
 from pydantic_ai import RunContext
 
 from domain import tracing
+from domain.chat.config import load_config
 from domain.chat.guardrail import _is_substantive
+from domain.chat.scope import _normalize
 from domain.datasets.models import DatasetRow
 from domain.datasets.source import LocalMarkdownSource
 
@@ -78,6 +80,8 @@ def _query_dataset(
     source = LocalMarkdownSource(datasets_dir)
 
     try:
+        if clave:
+            clave = resolve_key(source, categoria, clave, _workspace(db_path))
         rows = source.query(categoria, clave=clave, metrica=metrica)
     except Exception as exc:
         logger.warning("query_dataset failed for categoria=%r: %s", categoria, exc)
@@ -89,6 +93,30 @@ def _query_dataset(
         ) + (f", metrica='{metrica}'" if metrica else "") + "." + _existing_values(source, categoria, clave, metrica)
 
     return format_rows_as_table(categoria, rows)
+
+
+def resolve_key(source, categoria: str, clave: str, workspace: Path) -> str:
+    """The `clave` of the row that `clave` names, or `clave` unchanged when no row matches.
+
+    The model may write a key in another case, with or without accents, in the
+    other language of the file (`claves_idioma`), or as a data alias of the wiki
+    («palta» for «Aguacate»). The names are compared after `_normalize`; an
+    alias is mapped to its canonical name, and the names are compared again.
+    """
+    rows = source.query(categoria)
+
+    def row_named(name: str) -> str | None:
+        wanted = _normalize(name)
+        return next((r.clave for r in rows if wanted in {_normalize(n) for n in r.all_names()}), None)
+
+    found = row_named(clave)
+    if found is not None:
+        return found
+    wanted = _normalize(clave)
+    for canonical, aliases in load_config(workspace).data_aliases.items():
+        if wanted in {_normalize(a) for a in aliases} and (found := row_named(canonical)):
+            return found
+    return clave
 
 
 def _existing_values(source, categoria: str, clave: str | None, metrica: str | None) -> str:
