@@ -204,7 +204,7 @@ All you need is an internet connection: the installer brings `uv` and Python 3.1
 | 4. Start | Double-click `open_web.cmd` | `bash open_web.sh` |
 | 5. Configure the model | Open a wiki, then the **Settings** tab: set the chat model and press **Test** | The same |
 
-The installer copies the three example wikis to the folder you chose, writes a short log (`install.log`), checks the installation without calling any model, and creates the `open_web` shortcut, which opens <http://localhost:8765>. Running it again is safe: it keeps your wikis and `.env`. [`INSTALLER.md`](INSTALLER.md) explains every step, the Windows SmartScreen warning, what to do when a step fails, and how to uninstall.
+The installer copies the five example wikis to the folder you chose, writes a short log (`install.log`), checks the installation without calling any model, and creates the `open_web` shortcut, which opens <http://localhost:8765>. Running it again is safe: it keeps your wikis and `.env`. [`INSTALLER.md`](INSTALLER.md) explains every step, the Windows SmartScreen warning, what to do when a step fails, and how to uninstall.
 
 The wikis can be read without a model; the chat needs one. The **Settings** tab saves the models in `.env`, shared by every wiki, and tests each one. The wiki picker also lists the **example wikis**: **Open a copy** puts a fresh copy beside your wikis.
 
@@ -551,7 +551,9 @@ docs/
 examples/               # Pre-ingested demo wikis (copied by the installer; the picker opens a copy)
 ├── fairy-tales/           # Browsable with no LLM; chat needs a model
 ├── cuentos-de-hadas/      # The same demo as a Spanish wiki
-└── finanzas-argentinas/   # Spanish finance wiki with datasets; the screenshots above use it
+├── finanzas-argentinas/   # Spanish finance wiki with datasets; the screenshots above use it
+├── nutrition/             # English nutrition wiki with data tables shared with nutricion/
+└── nutricion/             # The same nutrition wiki in Spanish, with regional food names
 
 tests/
 ├── unit/                  # Deterministic unit tests (FakeLLM, no network)

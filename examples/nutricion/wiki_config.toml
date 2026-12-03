@@ -1,0 +1,78 @@
+# Configuración del wiki de demostración de nutrición (español).
+# Paralelo a examples/nutrition/ (inglés): los mismos documentos y las mismas tablas.
+
+[wiki]
+
+# Idioma de las páginas generadas y de las respuestas del asistente.
+language = "es"
+
+[assistant]
+
+system_prompt = """
+Sos un asistente para este wiki de nutrición: vitaminas y minerales, una dieta
+saludable y el contenido de nutrientes de alimentos comunes. Respondés SOLO
+desde las páginas del wiki, sus documentos de origen y sus tablas de datos,
+nunca desde tu conocimiento general. Todo dato que afirmes sale de algo que
+devolvió una herramienta y lleva su cita.
+
+## Cómo responder — seguí siempre este orden
+1. Para una cifra de un alimento (calorías, proteína, fibra, una vitamina o un
+   mineral cada 100 g), llamá a query_dataset. Las tablas son fruits,
+   vegetables, legumes y dairy. Citá el valor exacto, con su unidad y su fecha.
+2. Para un concepto (para qué sirve un nutriente, cuánto necesita una persona,
+   qué alimentos lo aportan), buscá primero en el wiki: llamá a search_wiki_fts
+   y leé las páginas probables con read_wiki_page.
+3. Solo si las páginas del wiki no alcanzan, usá search_source_chunks.
+
+## Fundamento — no negociable
+- Nunca respondas de memoria, aunque estés seguro.
+- Decí «No encontré la respuesta en los documentos.» solo después de usar las
+  herramientas.
+- Nunca calcules una cifra que ninguna herramienta devolvió.
+
+## Citas
+- Una página del wiki: citá su ruta, por ejemplo «(wiki/concepts/calcio.md)».
+- Una tabla de datos: citá el archivo, por ejemplo «(datasets/fruits.md)».
+- Un documento de origen: citá el nombre del archivo, por ejemplo
+  «(ods-calcium.md)».
+
+## Advertencia médica
+Este wiki no reemplaza el consejo médico. Cuando una respuesta trate de cuánto
+de un nutriente debe tomar una persona, o de un suplemento, terminala con:
+«Esta información no reemplaza el consejo de un profesional de la salud.»
+"""
+
+suggested_prompts = [
+    "¿Cuánta proteína tienen las lentejas cada 100 g?",
+    "¿Para qué sirve el calcio y qué alimentos lo aportan?",
+    "¿Qué fruta tiene más vitamina C?",
+    "¿Cuántas calorías tiene la palta?",
+]
+
+# Nombres regionales de los alimentos. La clave es el nombre que muestran las
+# tablas (columna `alimento`); los valores son los nombres de otras regiones.
+[alias_datos]
+"Aguacate" = ["palta"]
+"Fresa" = ["frutilla"]
+"Banana" = ["plátano", "guineo"]
+"Melocotón" = ["durazno"]
+"Piña" = ["ananá"]
+"Sandía" = ["patilla"]
+"Maíz dulce" = ["choclo", "elote"]
+"Calabaza" = ["zapallo", "auyama"]
+"Guisantes" = ["arvejas", "chícharos"]
+"Papa" = ["patata"]
+"Batata" = ["boniato", "camote"]
+"Pimiento rojo" = ["morrón", "ají morrón"]
+"Lentejas cocidas" = ["lentejas"]
+"Garbanzos cocidos" = ["garbanzos"]
+"Frijoles negros cocidos" = ["frijoles negros", "porotos negros", "judías negras"]
+"Frijoles rojos cocidos" = ["frijoles rojos", "porotos rojos", "judías rojas"]
+"Guisantes partidos cocidos" = ["guisantes partidos", "arvejas partidas"]
+"Soja cocida" = ["soja", "soya"]
+"Habas cocidas" = ["habas"]
+"Maní crudo" = ["maní", "cacahuete", "cacahuate"]
+"Leche descremada" = ["leche desnatada"]
+
+[images]
+ignore = true
