@@ -89,7 +89,7 @@ Nothing needs administrator rights.
 | `uv` | `~/.local/bin/uv` (`C:\Users\<user>\.local\bin\uv.exe`) | A program of Astral that manages Python versions and Python libraries. Installed only when missing, with Astral's official installer. |
 | Python 3.12 | The folder where `uv` keeps Python versions, in the user's profile | Downloaded by `uv`. It does not change any other Python on the computer. |
 | The libraries | `.venv/` in the LLM Wiki folder | A virtual environment: a Python installation that only LLM Wiki uses. |
-| Your wikis | The folder you answered, by default `Documents/LLM Wiki` | The three example wikis are copied there. A wiki already there is never overwritten. |
+| Your wikis | The folder you answered, by default `Documents/LLM Wiki` | The five example wikis are copied there. A wiki already there is never overwritten. |
 | `.env` | The LLM Wiki folder | `WIKI_HOME` = your wikis folder. The other lines of an existing `.env` stay. The Settings tab adds the models later. |
 | `open_web.cmd` / `open_web.sh` | The LLM Wiki folder | The shortcut that starts the web interface and opens the browser. |
 | `install.log` | The LLM Wiki folder | Everything the installer wrote. |

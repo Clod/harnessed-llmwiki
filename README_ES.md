@@ -206,7 +206,7 @@ Solo necesitás conexión a internet: el instalador trae `uv` y Python 3.12, sin
 | 4. Iniciar | Doble clic en `open_web.cmd` | `bash open_web.sh` |
 | 5. Configurar el modelo | Abrí una wiki y después la pestaña **Configuración**: fijá el modelo del chat y apretá **Probar** | Lo mismo |
 
-El instalador copia las tres wikis de ejemplo a la carpeta que elegiste, escribe un registro breve (`install.log`), comprueba la instalación sin llamar a ningún modelo y crea el acceso directo `open_web`, que abre <http://localhost:8765>. Volver a ejecutarlo es seguro: conserva tus wikis y el `.env`. Los mensajes del instalador están en inglés. [`INSTALLER.md`](INSTALLER.md) explica cada paso, el aviso SmartScreen de Windows, qué hacer cuando falla un paso y cómo desinstalar.
+El instalador copia las cinco wikis de ejemplo a la carpeta que elegiste, escribe un registro breve (`install.log`), comprueba la instalación sin llamar a ningún modelo y crea el acceso directo `open_web`, que abre <http://localhost:8765>. Volver a ejecutarlo es seguro: conserva tus wikis y el `.env`. Los mensajes del instalador están en inglés. [`INSTALLER.md`](INSTALLER.md) explica cada paso, el aviso SmartScreen de Windows, qué hacer cuando falla un paso y cómo desinstalar.
 
 Las wikis se pueden leer sin modelo; el chat necesita uno. La pestaña **Configuración** guarda los modelos en `.env`, compartidos por todas las wikis, y prueba cada uno. El selector de wikis también lista las **Wikis de ejemplo**: **Abrir una copia** pone una copia nueva junto a tus wikis.
 
@@ -514,7 +514,9 @@ docs/
 examples/               # Wikis de demostración ya ingeridas (las copia el instalador; el selector abre una copia)
 ├── fairy-tales/           # Se recorre sin LLM; el chat necesita un modelo
 ├── cuentos-de-hadas/      # La misma demo como wiki en castellano
-└── finanzas-argentinas/   # Wiki de finanzas en castellano con conjuntos de datos; las capturas de arriba la usan
+├── finanzas-argentinas/   # Wiki de finanzas en castellano con conjuntos de datos; las capturas de arriba la usan
+├── nutrition/             # Wiki de nutrición en inglés, con tablas de datos compartidas con nutricion/
+└── nutricion/             # La misma wiki de nutrición en castellano, con nombres regionales de alimentos
 
 tests/
 ├── unit/                  # Tests unitarios deterministas (FakeLLM, sin red)

@@ -13,6 +13,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **Two nutrition example wikis, in English and in Spanish** (`examples/nutrition/`,
+  `examples/nutricion/`). Both share eight documents (six NIH Office of Dietary
+  Supplements fact sheets and two excerpts of the *Dietary Guidelines for Americans,
+  2020-2025*) and four data tables with the nutrients per 100 g of 36 foods from USDA
+  FoodData Central. Each wiki shows the food names in its language («Avocado»,
+  «Aguacate»). The Spanish wiki declares regional names as aliases, so «¿Cuántas
+  calorías tiene la palta?» gets the row «Aguacate».
+
 - **One data table for an English wiki and a Spanish wiki.** A data table may
   declare a name column per language (`key_languages`, or `claves_idioma`). A Spanish
   wiki asked «¿Cuánta proteína tienen las lentejas?» then quotes «Lentejas cocidas»
