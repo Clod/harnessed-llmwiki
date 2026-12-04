@@ -1,9 +1,9 @@
 """Record the two README demo videos by driving the web interface with Playwright.
 
     uv run --group web python scripts/record_demo.py short
-    uv run --group web python scripts/record_demo.py long --source "<path>/08 FCI de Renta Fija.docx"
+    uv run --group web python scripts/record_demo.py long
     uv run --group web python scripts/record_demo.py short --dry-run
-    uv run --group web python scripts/record_demo.py stills
+    uv run --group web python scripts/record_demo.py stills [--lang en]
 
 Writes `docs/assets/demo_short.mp4` or `docs/assets/demo_long.mp4`. The upload to
 YouTube is manual: this script only produces the file.
@@ -13,14 +13,20 @@ YouTube is manual: this script only produces the file.
   * `short` (about 75 s, interface in English, `examples/fairy-tales`): a generated
     page, a cited answer in the pre-retrieval mode, a question the wiki does not
     cover refused before any model call, and the audit of that refusal.
-  * `long` (about 5 min, interface in Spanish, `examples/finanzas-argentinas`): the
+  * `long` (about 4 to 5 min, interface in Spanish, `examples/nutricion`): the
     picker, the ingestion of one document, the reading screen, the relations, the
-    vocabulary, one data file with its tool, the three chat modes, a refusal and its
-    audit, the save of a conversation, the lint and repair, and the history.
+    vocabulary, one data table, the domain package of the Tools tab, a calculation
+    of a tool in the agent mode, a refusal and its audit, a figure of a data table
+    with the rows the model received, the save of a conversation, the lint and
+    repair, and the history. The document it ingests is `ods-magnesium.md` of the
+    wiki itself: the script deletes it from the copy, with its pages, before the
+    recording. `--source` ingests another document instead.
 
 `stills` writes the README screenshot of the reading screen with two real answers,
-`docs/assets/web_read_chat_{en,es}.png`. The screenshot of the history comes from
-`tests/web/e2e/capture.py`, whose seeded points need no model.
+`docs/assets/web_read_chat_{en,es}.png`, and the screenshot of the history after four
+real edits, `docs/assets/web_history_{en,es}.png`. Each language uses the example wiki
+in that language: `nutrition` for English, `nutricion` for Spanish. `--lang en` captures
+one language only.
 
 The application runs in this process over a copy of the example wiki in `WORK`, with
 the model of `.env`: the example wiki does not change, and the answers in the videos
@@ -46,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import socket
 import subprocess
@@ -87,8 +94,8 @@ VIDEOS = {
         ("LLM Wiki", "Your documents, compiled once into a wiki you can read and question. "
                      "Every answer cites the pages it comes from."),
         ("Local-first. Cited.", "github.com/Clod/harnessed-llmwiki"))),
-    "long": Video("long", "finanzas-argentinas", "es", (
-        ("LLM Wiki", "Recorrido completo: ingesta, lectura, datos, chat, mantenimiento e historial."),
+    "long": Video("long", "nutricion", "es", (
+        ("LLM Wiki", "Recorrido completo: ingesta, lectura, datos, herramientas, chat, mantenimiento e historial."),
         ("Local-first. Con citas.", "github.com/Clod/harnessed-llmwiki"))),
 }
 
@@ -139,6 +146,8 @@ def _serve(video: Video, dry_run: bool):
     home = work / "home"
     wiki_dir = home / video.wiki
     shutil.copytree(_PROJECT_ROOT / "examples" / video.wiki, wiki_dir, ignore=shutil.ignore_patterns(".git"))
+    if video.name == "long":
+        _take_out_source(wiki_dir, LONG_SOURCE, work)
     settings = replace(WebSettings.from_env(), wiki_path=str(wiki_dir), wiki_home=home,
                        recent_file=work / "recent_wikis.json")
     factory = _simulate(wiki_dir, video.language) if dry_run else None
@@ -165,6 +174,27 @@ def _serve(video: Video, dry_run: bool):
         thread.join(timeout=10)
 
 
+def _take_out_source(wiki_dir: Path, filename: str, work: Path) -> None:
+    """Delete `filename` from the copy of the wiki, with the pages only it supported, and
+    keep the file in `work`: the long video ingests it again from the upload form."""
+    import sqlite3
+
+    from domain.tools.deletion import delete_source
+    from domain.tools.git_ops import init_wiki_repo
+
+    init_wiki_repo(wiki_dir)            # the deletion commits; the History scene shows its points
+    shutil.copy(wiki_dir / "sources" / filename, work / filename)
+    db = wiki_dir / ".llmwiki" / "index.db"
+    with sqlite3.connect(db) as conn:
+        row = conn.execute("SELECT id FROM documents WHERE filename = ? AND path = 'sources/'",
+                           (filename,)).fetchone()
+    if row is None:
+        raise SystemExit(f"{filename} is not a source of {wiki_dir.name}")
+    result = delete_source(str(db), wiki_dir, row[0], also_delete_file=True)
+    if not result.success:
+        raise SystemExit(f"could not take {filename} out of the copy: {result.message}")
+
+
 def _simulate(wiki_dir: Path, language: str):
     """Simulated chat agents, ingestion, lint and save draft, as the E2E tests use them."""
     from domain.chat.config import load_config
@@ -182,8 +212,9 @@ def _simulate(wiki_dir: Path, language: str):
             for line in ("🔍 Validating", "📝 Extracting text", "🧠 Generating the summary page"):
                 progress(f"{line} {upload.name}")
                 time.sleep(1)
-            create_page(wiki.db_path, wiki.path, "/wiki/summaries/", "fci-de-renta-fija", "FCI de Renta Fija",
-                        "Los FCI de renta fija invierten en bonos. " * 6, [])
+            stem = Path(upload.name).stem
+            create_page(wiki.db_path, wiki.path, "/wiki/summaries/", stem, stem.replace("-", " ").title(),
+                        "El magnesio es un mineral que el cuerpo necesita. " * 6, [])
             init_wiki_repo(wiki.path)
             auto_commit(wiki.path, f"ingest: {upload.name}")
         return [SimpleNamespace(status="ingested", doc_id=None) for _ in uploads]
@@ -324,7 +355,8 @@ class Demo:
         took = self.ask(question)
         tokens = self.page.locator("#messages .meta").last.locator(".tokens")
         spent = tokens.inner_text() if tokens.count() else "no token count"
-        if not spent.startswith("0 /"):
+        first = re.search(r"\d[\d.,]*", spent)     # «turn: 0 tokens (…)», «turno: 0 tokens (…)»
+        if not first or first.group() != "0":
             raise SystemExit(f"the refusal called the model ({spent}); the caption would be false")
         return took
 
@@ -391,9 +423,10 @@ def drive_short(d: Demo) -> None:
     d.say("")
 
 
-LONG_DATA_QUESTION = "¿cuánto ganaría con 100000 pesos en cada banco a 30 días?"
-LONG_CONCEPT_QUESTION = "¿Qué es una caución bursátil y por qué se la considera de bajo riesgo?"
+LONG_SOURCE = "ods-magnesium.md"
+LONG_TOOL_QUESTION = "¿Cuánta proteína y cuánta fibra dan 150 g de lentejas y 200 g de leche descremada?"
 LONG_OFF_CORPUS = "¿Cuál es la capital de Francia?"
+LONG_DATA_QUESTION = "¿Cuántas calorías tiene la palta?"
 
 
 def drive_long(d: Demo, source: Path) -> None:
@@ -403,15 +436,15 @@ def drive_long(d: Demo, source: Path) -> None:
     page.goto(d.base.rsplit("/w/", 1)[0] + "/")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(800)
-    d.say("La interfaz web abre cualquier carpeta de wiki de la máquina.", 3.0)
+    d.say("La interfaz web abre cualquier carpeta de wiki de la máquina, y trae wikis de ejemplo.", 3.5)
     d.glide(page.locator("a.wiki-name").first)
     page.wait_for_load_state("networkidle")
-    d.say("La pantalla de inicio resume la wiki: páginas, fuentes y datos.", 3.5)
+    d.say("Una wiki de nutrición: ocho fichas en inglés, y sus páginas en castellano.", 3.5)
     d.say("")
 
     # 2. The ingestion of one document.
     d.tab(_("Ingest"))
-    d.say("Ingestar: se agrega un documento nuevo a la wiki.", 2.5)
+    d.say("Ingestar: se agrega un documento a la wiki, la ficha del magnesio.", 3.0)
     page.locator("input[type=file]").set_input_files(str(source))
     page.wait_for_timeout(1200)
     d.glide(page.get_by_role("button", name=_("Ingest"), exact=True))
@@ -420,16 +453,13 @@ def drive_long(d: Demo, source: Path) -> None:
     d.say("Cada línea del registro es un paso de la ingesta.", 3.0)
     d.say("")
 
-    # 3. The reading screen: the new summary page, its sources, its verification.
-    summaries = sorted((WORK / "long" / "home" / "finanzas-argentinas" / "wiki" / "summaries").glob("*.md"),
-                       key=lambda p: p.stat().st_mtime)
-    slug = summaries[-1].stem
-    page.goto(f"{d.base}/pages/summaries/{slug}")
+    # 3. The reading screen: a concept page, its citations, its verification.
+    page.goto(f"{d.base}/pages/concepts/calcio")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(800)
-    d.say("La página de resumen nueva. Al pie, las fuentes de las que salió.", 3.5)
-    d.scroll(900, 2.0)
-    d.scroll(-900, 0.6)
+    d.say("Cada oración de una página nombra el documento del que salió.", 4.0)
+    d.scroll(700, 2.0)
+    d.scroll(-700, 0.6)
     verify = page.locator("form").get_by_role("button", name=_("Verify"), exact=True)
     if verify.count() and verify.is_enabled():
         before = page.locator("#verification-state").inner_text()
@@ -445,32 +475,43 @@ def drive_long(d: Demo, source: Path) -> None:
     page.wait_for_function("document.getElementById('relations')?.dataset.settled === '1'", timeout=30_000)
     d.say("Relaciones: el grafo de las páginas y de los enlaces entre ellas.", 4.5)
     d.tab(_("Vocabulary"))
-    d.say("Vocabulario: los nombres que la wiki cubre, sus alias y la lista negra.", 4.5)
+    d.say("Vocabulario: los nombres que la wiki cubre y sus alias.", 3.0)
+    palta = page.get_by_text("palta", exact=True).first
+    if palta.count():
+        d.glide(palta, click=False)
+        d.say("La tabla dice «Aguacate». El alias «palta» lleva la pregunta de un argentino a esa fila.", 4.5)
     d.say("")
 
-    # 5. One data file with its tool, and a question that uses both.
+    # 5. One data table, and the domain package that calculates with it.
     d.tab(pgettext_tab("Data"))
-    d.say("Datos: archivos con cifras de mercado, separados de las páginas.", 2.5)
-    d.glide(page.locator("a[href*='category=plazo_fijo']").first)
+    d.say("Datos: tablas con las cifras tal como se publicaron, separadas de las páginas.", 3.0)
+    d.glide(page.locator("a[href*='category=legumes']").first)
     page.wait_for_load_state("networkidle")
-    d.say("plazo_fijo.md: la tasa de cada banco, con su fecha y su fuente.", 4.0)
+    d.say("legumes.md: las cifras cada 100 g de cada legumbre, con su fecha y su fuente.", 4.0)
     d.tab(pgettext_tab("Tools"))
-    domain = page.locator("details.domain").filter(has_text="finance_argentina").first
+    domain = page.locator("details.domain").filter(has_text="nutrition").first
     d.glide(domain.locator("> summary"))
     page.wait_for_timeout(800)
-    d.say("Herramientas: el chat calcula con funciones de código, no con el modelo.", 3.5)
-    d.glide(page.locator("table.requirements").first, click=False)
-    d.say("Cada categoría declara las métricas y los atributos que sus datos necesitan.", 4.0)
-    d.say("")
-    d.tab(_("Read"))                     # back to the reading screen, where the chat is
-    d.say("Una pregunta que necesita esos datos.", 2.0)
-    d.say("")
-    took = d.ask(LONG_DATA_QUESTION)
-    d.say(f"El código calculó la tabla con la herramienta de plazo fijo, sobre plazo_fijo.md ({took:.0f} s).", 6.0)
+    d.say("Herramientas: el paquete de nutrición calcula con funciones de código, no con el modelo.", 4.0)
+    d.glide(domain.locator("input[type=checkbox]").first, click=False)
+    d.say("Cada wiki decide qué paquetes habilita.", 3.0)
     d.say("")
 
-    # 6. A refusal and its audit; then the three modes with one question.
+    # 6. A calculation of a tool, in the agent mode.
+    d.tab(_("Read"))                     # the home screen: the question is about the whole wiki
+    d.mode("agent")
+    d.say("Una pregunta que necesita una cuenta, en el modo agente.", 2.5)
+    d.say("")
+    took = d.ask(LONG_TOOL_QUESTION)
+    table = page.locator("#messages .a").last.locator("table").last
+    if table.count():
+        d.glide(table, click=False)
+    d.say(f"El código calculó la tabla con meal_totals, sobre legumes.md y dairy.md ({took:.0f} s).", 6.0)
+    d.say("")
+
+    # 7. A refusal and its audit.
     d.clear()
+    d.mode("pre-retrieval")
     d.say("Una pregunta que la wiki no cubre.", 2.0)
     d.say("")
     reading = page.url
@@ -483,23 +524,25 @@ def drive_long(d: Demo, source: Path) -> None:
     page.goto(reading)
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(600)
-    for value, caption in (
-            ("pre-retrieval", "Recuperación previa: el código busca en la wiki y le pasa las páginas al modelo."),
-            ("agent", "Agente con comprobación de evidencia: el modelo consulta la wiki con herramientas. Sin consulta, la respuesta se rechaza."),
-            ("streaming", "Sin verificación: la respuesta aparece mientras se genera y nada la comprueba.")):
-        d.clear()
-        d.mode(value)
-        d.say(caption, 3.5)
-        d.say("")
-        d.ask(LONG_CONCEPT_QUESTION)
-        page.wait_for_timeout(2500)
 
-    # 7. The save of the conversation, after the review of the draft.
+    # 8. A figure of a data table, and the rows the model received.
+    d.clear()
+    d.say("Recuperación previa: el código busca en la wiki y en las tablas, y le pasa lo que encontró al modelo.", 4.0)
+    d.say("")
+    d.ask(LONG_DATA_QUESTION)
+    rows = page.locator("#messages .a").last.locator("details.data-tables > summary")
+    if rows.count():
+        d.glide(rows)
+        page.wait_for_timeout(800)
+        d.say("Debajo de la respuesta, las filas que recibió el modelo, para compararlas con la cifra.", 4.5)
+    d.say("")
+
+    # 9. The save of the conversation, after the review of the draft.
     d.say("Guardar: el modelo redacta una página con la conversación.", 2.5)
     d.glide(page.locator("#save-btn"))
     title = page.locator("#save-panel input[name=title]")
     d.glide(title)
-    title.press_sequentially("Caución bursátil", delay=40)
+    title.press_sequentially("Calorías de la palta", delay=40)
     d.glide(page.locator("#save-panel .primary"))
     d.wait_fast(5, lambda: page.locator("dialog.review[open]").count() > 0)
     d.say("El borrador se revisa y se puede editar antes de escribir la página.", 4.0)
@@ -508,7 +551,7 @@ def drive_long(d: Demo, source: Path) -> None:
     page.wait_for_timeout(2500)
     d.say("")
 
-    # 8. Lint and repair.
+    # 10. Lint and repair.
     d.tab(_("Maintain"))
     d.say("Mantener: revisar y reparar toda la wiki.", 2.5)
     d.glide(page.get_by_role("button", name=_("Run Wiki Lint & Repair")))
@@ -518,7 +561,7 @@ def drive_long(d: Demo, source: Path) -> None:
     d.wait_fast(25, d.log_closed)
     d.say("", 2.5)
 
-    # 9. History: back to an earlier point.
+    # 11. History: back to an earlier point.
     d.tab(_("History"))
     d.say("Historial: cada ingesta, página guardada y reparación es un punto de la wiki.", 4.0)
     point = page.locator("li.commit").nth(1)
@@ -645,61 +688,112 @@ def build(video: Video, raw: Path, tl: Timeline, out: Path) -> None:
              "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)])
 
 
-# ── the README screenshot of the reading screen ──────────────────────────────
+# ── the README screenshots: the reading screen and the history ────────────────
 
-STILLS = Video("stills", "finanzas-argentinas", "es", (("", ""), ("", "")))
-# The data question goes last: asked first, its table (computed by the code, not by a
-# tool call of the model) makes the model doubt it in the next answer.
-STILL_QUESTIONS = ("¿Qué es un plazo fijo UVA?", "¿Qué tasa de plazo fijo ofrece el Banco Galicia?")
+@dataclass(frozen=True)
+class Stills:
+    """The README screenshots of one language: the wiki in that language, the page the
+    reading screen opens, the two questions and the four edits of the history."""
+    video: Video
+    page: str
+    questions: tuple[str, str]
+    edits: tuple[tuple[str, str], ...]
 
 
-def capture_stills(url: str, out_dir: Path) -> None:
-    """`web_read_chat_{en,es}.png`: the reading screen with two real answers, in each
-    language of the interface. The questions are in Spanish, the language of the wiki."""
+# The data question goes last: asked first, its rows could make the model doubt the
+# page in the next answer. Each edit is a real point of the history: one page edited
+# from the Edit screen, one commit.
+STILLS = {
+    "en": Stills(Video("stills_en", "nutrition", "en", (("", ""), ("", ""))), "calcium",
+                 ("What is calcium for, and which foods provide it?",
+                  "How many calories does an avocado have?"),
+                 (("calcium", "Dairy foods are the main source of calcium in the diet."),
+                  ("iron", "Vitamin C helps the body absorb nonheme iron."),
+                  ("vitamin-c", "Cooking destroys part of the vitamin C in foods."),
+                  ("magnesium", "Legumes and nuts provide magnesium."))),
+    "es": Stills(Video("stills_es", "nutricion", "es", (("", ""), ("", ""))), "calcio",
+                 ("¿Para qué sirve el calcio y qué alimentos lo aportan?",
+                  "¿Cuántas calorías tiene la palta?"),
+                 (("calcio", "Los lácteos son la fuente principal de calcio en la dieta."),
+                  ("hierro", "La vitamina C ayuda al cuerpo a absorber el hierro no hemo."),
+                  ("vitamina-c", "La vitamina C se pierde en parte al cocinar los alimentos."),
+                  ("magnesio", "Las legumbres y los frutos secos aportan magnesio."))),
+}
+
+
+def _edit(page: Page, base: str, slug: str, sentence: str) -> None:
+    page.goto(f"{base}/edit/concepts/{slug}")
+    page.wait_for_load_state("networkidle")
+    body = page.locator("textarea[name=body]")
+    body.fill(body.input_value().rstrip() + "\n\n" + sentence + "\n")
+    page.locator(".editor-form button.btn-primary").click()
+    page.wait_for_load_state("networkidle")
+
+
+def capture_stills(url: str, out_dir: Path, lang: str) -> None:
+    """`web_read_chat_{lang}.png`, the reading screen with two real answers, and
+    `web_history_{lang}.png`, the history after four real edits. The interface, the
+    wiki and the questions are all in the language `lang`. The edits come after the
+    reading screenshot, so no answer reads an edited page."""
+    stills = STILLS[lang]
     host = url.split("//", 1)[1].split(":", 1)[0]
+    base = f"{url}/w/{stills.video.wiki}"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
-        for lang in ("en", "es"):
-            ctx = browser.new_context(viewport=VIEWPORT)
-            ctx.add_cookies([{"name": i18n.COOKIE, "value": lang, "domain": host, "path": "/"}])
-            ctx.set_default_timeout(30_000)
-            page = ctx.new_page()
-            page.goto(f"{url}/w/{STILLS.wiki}/pages/concepts/plazo-fijo-uva")
-            page.wait_for_load_state("networkidle")
-            page.locator("#index-btn").click()          # wider than 1100 px the index column opens
-            demo = Demo(page, f"{url}/w/{STILLS.wiki}")
-            for question in STILL_QUESTIONS:
-                demo.ask(question)
-            page.mouse.move(VIEWPORT["width"] // 2, VIEWPORT["height"] - 20)
-            page.evaluate("window.scrollTo(0, 0); document.getElementById('messages').scrollTop = 0")
-            page.wait_for_timeout(600)
-            page.screenshot(path=str(out_dir / f"web_read_chat_{lang}.png"))
-            ctx.close()
+        ctx = browser.new_context(viewport=VIEWPORT)
+        ctx.add_cookies([{"name": i18n.COOKIE, "value": lang, "domain": host, "path": "/"}])
+        ctx.set_default_timeout(30_000)
+        page = ctx.new_page()
+        page.goto(f"{base}/pages/concepts/{stills.page}")
+        page.wait_for_load_state("networkidle")
+        page.locator("#index-btn").click()              # wider than 1100 px the index column opens
+        demo = Demo(page, base)
+        for question in stills.questions:
+            demo.ask(question)
+        page.mouse.move(VIEWPORT["width"] // 2, VIEWPORT["height"] - 20)
+        page.evaluate("window.scrollTo(0, 0); document.getElementById('messages').scrollTop = 0")
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(out_dir / f"web_read_chat_{lang}.png"))
+        for slug, sentence in stills.edits:
+            _edit(page, base, slug, sentence)
+        page.goto(f"{base}/history")
+        page.wait_for_load_state("networkidle")
+        page.mouse.move(VIEWPORT["width"] - 10, VIEWPORT["height"] - 10)
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(out_dir / f"web_history_{lang}.png"))
+        ctx.close()
         browser.close()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("video", choices=sorted(VIDEOS) + ["stills"])
-    parser.add_argument("--source", type=Path, help="the document the long video ingests")
+    parser.add_argument("--source", type=Path, help="the document the long video ingests "
+                        f"(default: {LONG_SOURCE}, taken out of the copy of the wiki)")
     parser.add_argument("--dry-run", action="store_true", help="simulated model: checks the script")
+    parser.add_argument("--lang", choices=sorted(STILLS), action="append",
+                        help="stills only: the language to capture (default: all)")
     args = parser.parse_args()
     if args.video == "stills":
-        out_dir = WORK / "stills" if args.dry_run else ASSETS
-        with _serve(STILLS, args.dry_run) as url:
-            capture_stills(url, out_dir)
-        print(f"wrote {out_dir}/web_read_chat_en.png and web_read_chat_es.png")
+        for lang in args.lang or sorted(STILLS):
+            video = STILLS[lang].video
+            i18n.set_language(lang)
+            with _serve(video, args.dry_run) as url:
+                out_dir = WORK / video.name if args.dry_run else ASSETS
+                capture_stills(url, out_dir, lang)
+            print(f"wrote web_read_chat_{lang}.png and web_history_{lang}.png in {out_dir}")
         return
     video = VIDEOS[args.video]
-    if video.name == "long" and not (args.source and args.source.is_file()):
-        raise SystemExit("the long video needs --source, a document to ingest")
+    if args.source and not args.source.is_file():
+        raise SystemExit(f"--source: {args.source} is not a file")
+    source = args.source or (WORK / video.name / LONG_SOURCE)
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not on PATH")
     i18n.set_language(video.language)   # the labels the script clicks, in the language of the interface
 
     with _serve(video, args.dry_run) as url:
         print(f"recording the {video.name} video…")
-        raw, tl = record(video, url, args.dry_run, args.source)
+        raw, tl = record(video, url, args.dry_run, source)
     work = WORK / video.name
     (work / "timeline.json").write_text(json.dumps({"spans": tl.spans}, indent=2))
     out = (work if args.dry_run else ASSETS) / f"demo_{video.name}.mp4"
