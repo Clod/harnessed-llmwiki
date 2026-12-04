@@ -92,7 +92,7 @@ def _query_dataset(
             f", clave='{clave}'" if clave else ""
         ) + (f", metrica='{metrica}'" if metrica else "") + "." + _existing_values(source, categoria, clave, metrica)
 
-    return format_rows_as_table(categoria, rows)
+    return format_rows_as_table(categoria, rows, basis_of(source, categoria))
 
 
 def resolve_key(source, categoria: str, clave: str, workspace: Path) -> str:
@@ -140,13 +140,27 @@ def _existing_values(source, categoria: str, clave: str | None, metrica: str | N
     return " Existing values of the category — " + "; ".join(parts) + "."
 
 
-def format_rows_as_table(categoria: str, rows: list[DatasetRow]) -> str:
+def basis_of(source, categoria: str) -> str | None:
+    """The `per` setting of a category file (`per: 100 g`), or None when it declares none.
+
+    The unit of `valor` holds only on that basis: «113 mg» of a food table is 113 mg
+    per 100 g. The value is copied as the file writes it; nothing interprets it."""
+    per = source.attributes(categoria).get("per")
+    return str(per).strip() or None if per is not None else None
+
+
+def format_rows_as_table(categoria: str, rows: list[DatasetRow], per: str | None = None) -> str:
     """Render dataset rows as the markdown table `query_dataset` returns.
 
     Also used by the pre-retrieval flow to inject rows into a Tier-1 context
-    (decision 16), so the model sees the same table either way.
+    (decision 16), so the model sees the same table either way. With `per`, the basis
+    the file declares, a line «Values per <per>.» precedes the table: the model reads
+    the basis of each value, and the figure check (`verify/figures.py`) authorises the
+    number of the basis («100» of «per 100 g»), which is a line outside the table.
     """
     lines = [f"**{len(rows)} dataset row(s)** for categoria='{categoria}':\n"]
+    if per:
+        lines.append(f"Values per {per}.\n")
     lines.append("| clave | metrica | valor | unidad | dims | as_of | fuente |")
     lines.append("|---|---|---|---|---|---|---|")
     for row in rows:
