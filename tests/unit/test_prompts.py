@@ -60,7 +60,7 @@ OLD = (
                          'enough detail, call search_source_chunks — this searches the original '
                          'PDFs and DOCXs.\n'
                          '\n'
-                         '4. **Proposing a page to save — you never write to the wiki yourself.** '
+                         '4. **You never write to the wiki yourself.** '
                          "Creating or updating wiki pages is always the user's decision and the "
                          "user's action. You have no tool to write pages, so never claim you "
                          'saved, created, or filed anything. When the user asks you to "save", '
@@ -75,14 +75,6 @@ OLD = (
                          'exactly as the citation rules below require for any answer. A page draft '
                          'with uncited claims is a failure, just like an uncited answer — there '
                          'are no "drafting" exceptions to grounding.\n'
-                         '   - Then propose, on one short line, a **Title** for the page and a '
-                         '**Category**: either *Concept* (a cross-cutting synthesis, e.g. a '
-                         'comparison across documents) or *Summary* (a recap of a single document) '
-                         '— with a brief reason for the category.\n'
-                         '   - Finally, direct the user to save it: enter that title in the '
-                         '**"Save last response to wiki"** form below the chat, choose the '
-                         'category, and press **💾 Save to wiki**. Only that button writes the '
-                         'page.\n'
                          '\n'
                          "## When the answer isn't in the knowledge base\n"
                          '\n'

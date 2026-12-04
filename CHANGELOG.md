@@ -314,6 +314,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The chat no longer sends the user to a save form that does not exist.** A user
+  who asked the chat to save an answer was told to fill in the form «Save last
+  response to wiki» below the chat, a form of the marimo interface. The default
+  system prompt, in English and Spanish, and the prompts of the two fairy-tale
+  examples drop that instruction: saving stays the user's action, with the
+  **Save** button of the chat.
 - **A domain of tools runs only in a wiki that enables it.** A wiki whose data table
   declared `per: 100 g` got the nutrition tools even when its owner never asked for
   them, and finance turned on in any wiki whose tables passed its requirements. Now
