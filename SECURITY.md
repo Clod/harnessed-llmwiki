@@ -13,8 +13,8 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
 - **Secrets live in `.env`**, which is gitignored. API keys are read via
   `pydantic-settings` and are never written into the wiki, the SQLite index, or
   logs. Never commit a real `.env`.
-- **The `wiki/` directory is its own git repo** — review its history before
-  pushing it anywhere, in case ingested content is sensitive.
+- **Each wiki folder is its own git repo**, with no remote — review its history
+  before pushing it anywhere, in case ingested content is sensitive.
 
 ## Things to be aware of
 
@@ -23,16 +23,17 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
   local model.
 - A custom `wiki_config.toml` system prompt is passed verbatim to the chat agent.
   Treat it as trusted configuration.
-- DOCX ingestion shells out to LibreOffice for conversion. Only ingest documents
-  you trust.
+- Office files (DOCX, DOC, ODT, RTF) are converted with LibreOffice, run as an
+  external program. Only ingest documents you trust.
 - **Prompt injection from ingested documents.** Document text is *untrusted
   input* that reaches the assistant. At **ingestion**, that text is turned into
   wiki pages automatically — so the real control there is that *you* choose what
   to ingest, and every generated page is a reviewable git commit. The **chat
   assistant** has no file-writing tool of its own, so a malicious source cannot
   steer it into silently writing or overwriting pages during a conversation. The only way a chat answer becomes a wiki
-  page is the read-app **Save to wiki** form, which *you* submit (`save_to_wiki`);
-  what gets written is the response you reviewed on screen. Injected text could
+  page is the **Save** button of the chat: it opens a dialog with a drafted page,
+  and the page is written only when *you* press **Save to wiki** (`save_to_wiki`).
+  What gets written is the draft you reviewed, with your edits. Injected text could
   still try to influence the *content* of an answer you then choose to save, so
   treat any file from an untrusted origin (for example a PDF downloaded from the
   web) the way you'd treat untrusted code — review it before ingesting, and read

@@ -22,16 +22,17 @@ The web interface is the interface of the project. It lives in `web/`: a FastAPI
 application that renders HTML with Jinja2, updates the page with HTMX, and streams
 chat answers and the progress of long operations as Server-Sent Events (SSE). The
 routes hold no application logic: they call `base/services/` (`wiki.py`, `chat.py`,
-`ingest.py`), which calls `base/domain/`. The layout of `web/`, the routes and the
+`ingest.py`, `verification.py`, `vocabulary.py`, `settings.py`, `model_test.py`),
+which calls `base/domain/`. The layout of `web/`, the routes and the
 environment variables are in [`web/README.md`](../../web/README.md); this section
 describes each screen.
 
 The application listens on `localhost` and has no authentication: it is for one user
 on one machine. The interface is in English and in Spanish (the **EN | ES** switch at the right of
 the header; §7.11); the labels quoted below are the English ones, the message ids of the templates. Every screen of a wiki has the same
-header: the name of the project (a link to the picker), the wiki selector, and seven
-tabs, **Read**, **Ingest**, **Maintain**, **Relations**, **Vocabulary**, **History** and
-**Settings** (§7.12).
+header: the name of the project (a link to the picker), the wiki selector, and nine
+tabs, **Read**, **Ingest**, **Maintain**, **Relations**, **Vocabulary**, **Data** (§7.13),
+**Tools** (§7.14), **History** and **Settings** (§7.12).
 
 ### 7.1 Wiki picker
 
@@ -226,7 +227,7 @@ the body of the screen. `domain.chat.config_writer` rewrites only what changes i
 `wiki_config.toml`, with `tomlkit`: comments, order and spelling stay. Every change is one
 commit of the wiki (`vocabulary: …`). A rejected alias leaves the effective map, and the
 ingestion does not write it into `.llmwiki/aliases.generated.toml` again
-(`alias_generation._without_rejected`). A change applies from the next question. A
+(`alias_generation._validated`). A change applies from the next question. A
 refusal (an empty or repeated term, a covered term for the blacklist, an alias of a name
 the roster does not hold, an alias that is the name of another topic, another operation
 running) is worded in its panel.
@@ -265,6 +266,10 @@ thread under the lock of its wiki and writes progress lines to a queue that
 wiki is refused with "Another operation is running on this wiki."
 
 ### 7.9 Quick-start installer (`quickstart.py`)
+
+The installer for users is `install.sh` / `install.ps1`, explained in
+[`INSTALLER.md`](../../INSTALLER.md). `quickstart.py` is the console installer for
+scripted installs.
 
 `quickstart.py` (repo root) is a **stdlib-only** onboarding script — the only
 prerequisite on the user's machine is **Python 3.12+** (no `uv`). It must run
@@ -408,6 +413,25 @@ apply from the next ingestion. The block is shown only when the application has 
 to write (`WebSettings.env_file`, set by `from_env`).
 
 ---
+
+### 7.13 Data
+
+The Data screen (`/w/{wiki_id}/data`, `web/routes/datasets.py`) lists the data files of
+the wiki, `datasets/*.md`, on the left. Beside the list it shows the chosen file, the
+first one when none is chosen (`?category=`): its front matter, one line per key, and
+its table. The screen reads the files through `services.vocabulary`
+(`dataset_categories`, `dataset_attributes`, `dataset_tables`) and writes nothing. An
+unknown category answers 404. The format of a data file is the contract
+[`docs/contracts/datasets-format.md`](../contracts/datasets-format.md); §15 describes
+the engine.
+
+### 7.14 Tools
+
+The Tools screen (`/w/{wiki_id}/tools`, `web/routes/tools.py`) lists every tool the
+chat can use, with its trace node, its arguments and its role, and whether it is
+active in the open wiki. One section per domain holds the tools of the domain, the
+source of its calculation functions and the checkbox «Enabled in this wiki», which
+writes `[domains] enabled` of `wiki_config.toml` (§15.5).
 
 ## 8. Configuration
 
@@ -760,8 +784,8 @@ are flagged *not estimable* rather than guessed.
 `base/domain/extensions/` holds one subpackage per domain. The finance extension
 is `base/domain/extensions/finance_argentina/`. The old path
 `base/domain/finance_argentina/` is an alias of the new package
-(`base/domain/finance_argentina/__init__.py`); it is removed after the workshop of
-2026-11-13. `base/domain/tools/` is a different directory: it holds the wiki
+(`base/domain/finance_argentina/__init__.py`). The alias was to be removed after the
+workshop of 2026-11-13, and it is still in place. `base/domain/tools/` is a different directory: it holds the wiki
 utilities (`wiki_fs.py`, `db.py`, `search.py`), which are not domains.
 
 The interface is in `base/domain/extensions/__init__.py`. A domain subpackage defines in

@@ -3,7 +3,8 @@
 A FastAPI application that renders HTML with Jinja2, updates the page with HTMX,
 and streams the chat answers and the progress of long operations as
 Server-Sent Events (SSE). The routes call `base/services/` (`wiki.py`,
-`chat.py`, `ingest.py`) and hold no application logic.
+`chat.py`, `ingest.py`, `verification.py`, `vocabulary.py`, `settings.py`,
+`model_test.py`) and hold no application logic.
 
 ## Launch
 
@@ -46,22 +47,24 @@ The application reads the `.env` file at the repository root.
 | `routes/picker.py` | The wiki picker and its folder browser. Creating a wiki in the browser asks its language (`language` of `POST /open`); `services.wiki.open_wiki` writes only `[wiki] language` into the new wiki's `wiki_config.toml`. |
 | `routes/pages.py` | View, edit, verify (`POST /w/{wiki_id}/verify/{page}`) and delete a page; the live preview of the editor (`POST /w/{wiki_id}/preview/{page}`, rendered by `render.py`, nothing saved); the source documents at `/w/{wiki_id}/view/{filename}`; the images kept from a source at `/w/{wiki_id}/images/{document_id}/{file}` (a `.desc.json` description file is not served); a sentence supported only by the generated description of an image is marked with a dotted underline and a link to the image. |
 | `routes/chat.py` | A chat turn over SSE (the line under each answer, `templates/_chat_meta.html`, gives the mode and the tokens of the turn and of the conversation), the thread of a conversation, clear, and the two steps of saving: the draft (`/chat/draft`, which opens the review dialog), the preview, the verification of the draft (`/chat/verify-draft`), and the write of the page the user approved (`/chat/save`). |
-| `routes/audit.py` | The audit page of a conversation (`/w/{wiki_id}/audit/{conversation_id}`): its index, the summary and, for each answer, the criterion (the path of the question through the nodes), the passages the wiki gave the model and the text of the model. The buttons Criterio, Fuentes and Respuesta of the reading screen open it at the last answer (`templates/_audit_buttons.html`). The page has two columns that scroll apart: on the right, the Mermaid diagrams of the selected turn (`audit_diagram.py`), with the nodes of the turn highlighted. A pre-retrieval or agent turn shows three: the input workflow and the output workflow, generated from the graphs (`graph.render()`) by the conversion of `base/domain/chat/workflow/flowchart.py`, which also writes `docs/workflow_diagrams.md`, and between them the call to the model with each tool it called. A streaming turn shows the diagram of section 1 of `docs/query_nodes.md`, read at run time. Selecting a turn replaces them (`static/js/audit-diagram.js`). |
-| `routes/ingest.py` | Two screens and their operations, streamed over SSE. Ingestar (`/w/{wiki_id}/ingest`): ingest, scan the `sources/` folder, delete a source. Mantener (`/w/{wiki_id}/maintain`): regenerate, verify every page (`/verify-all`), lint and repair, rebuild the index (`services.wiki.reindex`, no model call), delete stale pages. `GET /w/{wiki_id}/sources` returns the sources panel alone, which Ingestar asks for again when an operation ends. The panel "Images" of the Maintain screen counts the images and starts "Describe the images" (`POST /w/{wiki_id}/describe-images`), a streamed operation under the wiki's lock, after a confirmation that states the number of images and the vision model. |
+| `routes/audit.py` | The audit page of a conversation (`/w/{wiki_id}/audit/{conversation_id}`): its index, the summary and, for each answer, the criterion (the path of the question through the nodes), the passages the wiki gave the model and the text of the model. The buttons Criterion, Sources and Model answer of the reading screen open it at the last answer (`templates/_audit_buttons.html`). The page has two columns that scroll apart: on the right, the Mermaid diagrams of the selected turn (`audit_diagram.py`), with the nodes of the turn highlighted. A pre-retrieval or agent turn shows three: the input workflow and the output workflow, generated from the graphs (`graph.render()`) by the conversion of `base/domain/chat/workflow/flowchart.py`, which also writes `docs/workflow_diagrams.md`, and between them the call to the model with each tool it called. A streaming turn shows the diagram of section 1 of `docs/query_nodes.md`, read at run time. Selecting a turn replaces them (`static/js/audit-diagram.js`). |
+| `routes/ingest.py` | Two screens and their operations, streamed over SSE. Ingest (`/w/{wiki_id}/ingest`): ingest, scan the `sources/` folder, delete a source. Maintain (`/w/{wiki_id}/maintain`): regenerate, verify every page (`/verify-all`), lint and repair, rebuild the index (`services.wiki.reindex`, no model call), delete stale pages. `GET /w/{wiki_id}/sources` returns the sources panel alone, which Ingest asks for again when an operation ends. The panel "Images" of the Maintain screen counts the images and starts "Describe the images" (`POST /w/{wiki_id}/describe-images`), a streamed operation under the wiki's lock, after a confirmation that states the number of images and the vision model. |
 | `routes/history.py` | The history of the wiki and of each page: the list of commits, the revert as a streamed operation, the version of a page at a commit and its comparison with the current one. |
 | `routes/relations.py` | The relations screen and the graph it draws (`relations.json`). |
 | `routes/settings.py` | The Settings screen (`/w/{wiki_id}/settings`): the scalar keys of `wiki_config.toml` (`[assistant]`, `[pre_retrieval]`, `[verify]`, `[images]`), read with their defaults and saved through `services.settings` (one commit of the wiki). `[wiki] language` is shown read only. A save drops the cached agents of the wiki (`AppState.reset_agents`), as every change of the vocabulary does. The block Models edits the reading, ingestion and vision models of `.env` and the OCR engine, with the API keys as password fields that never show a saved key. Each group has three buttons. Test (`POST /w/{wiki_id}/settings/models/{group}/test`) runs the model test of the group (`services.model_test`) with the values of the form, as a streamed operation, one at a time in the server (`AppState.model_test_lock`), and writes nothing. The ? button opens a dialog with the explanation of the test (`static/js/settings.js`). Save (`POST /w/{wiki_id}/settings/models/{group}`) writes only the keys of its group (`web.settings.write_models`) and applies them to every open wiki without a restart (`AppState.set_models`). The vision group also writes `OCR_ENGINE`. `AppState.set_models` assigns the values to `config.settings` (`config.apply_values`), which the OCR engine and the vision model read at each ingestion. Save asks for a confirmation when those values were not tested or failed their last test (`AppState.model_tests`, in memory). |
 | `routes/vocabulary.py` | The Vocabulary screen: the roster, the aliases, the rejected aliases and the blacklist of a wiki (`services.vocabulary`), and one route per change (`POST …/vocabulary/{op}`). |
+| `routes/datasets.py` | The Data screen (`/w/{wiki_id}/data`): the data files of the wiki (`datasets/*.md`), and the front matter and the table of one of them. Read only. |
+| `routes/tools.py` | The Tools screen (`/w/{wiki_id}/tools`): every tool the chat can use, active or not in the open wiki, and the calculation functions behind the tools of each domain. The checkbox of a domain section enables the domain in the wiki (`POST /w/{wiki_id}/tools/domains/{name}`, `[domains] enabled` of `wiki_config.toml`). |
 | `render.py` | `render_markdown`: markdown to HTML with every internal reference rewritten to an application URL, including the links to kept images (`.llmwiki/cache/local/<id>/images/<file>` becomes the images route). No FastAPI import. |
 | `templates/` | The Jinja2 templates. |
 | `static/` | The CSS (design B, blue and yellow: every colour, size and spacing step is a custom property of `css/tokens.css`; `tests/web/test_design.py` checks the contrast) and the JavaScript, including `htmx.min.js` (htmx 2.0.4) and `htmx-ext-sse.js` (htmx-ext-sse 2.2.2) and `mermaid.min.js` (Mermaid 12.1.0, MIT; see `NOTICE`). The Geist and Geist Mono stylesheet loads from Google Fonts; the page works without it, in the fallback fonts. |
 
 ## Sentence verification
 
-The checkbox "Verificar las oraciones" sits under the mode selector. It is valid
-in "Recuperación previa" and "Agente con comprobación de evidencia", and its
-state is kept in `localStorage` (`llmwiki.verify`). It is disabled in "Sin
-verificación" and when the local verifier is not installed; each tooltip says why (`static/js/reader.js`).
+The checkbox "Verify the sentences" sits under the mode selector. It is valid
+in "Pre-retrieval" and "Agent with evidence check", and its
+state is kept in `localStorage` (`llmwiki.verify`). It is disabled in "No
+verification" and when the local verifier is not installed; each tooltip says why (`static/js/reader.js`).
 
 With the box checked, the answer streams as before. Then
 `routes/chat.py:chat_stream` calls `services.chat.chat_turn_with_context`,
@@ -69,8 +72,8 @@ verifies each sentence of the answer against the passages the model read
 (`domain/verify/`, in a thread), and sends one more SSE event, `verification`,
 before `done`. The event replaces the answer bubble with the same answer, each
 unsupported sentence wrapped in `<mark class="unsupported">`, and a summary line
-("N de M oraciones sin respaldo"). When the verification fails, the bubble keeps
-the answer and the line says "No se pudo verificar". The stored answer never
+("N of M sentences without support"). When the verification fails, the bubble keeps
+the answer and the line says "Could not verify". The stored answer never
 changes.
 
 The verifier is the local NLI model. The Maintain screen installs it into the
@@ -80,11 +83,11 @@ environment of the server (the line "NLI verifier", `domain.verify.install`), an
 `[verify] threshold` in `wiki_config.toml`. `create_app(..., verifier=...)` takes
 another verifier, as the tests do with `FakeVerifier`.
 
-The figure check runs in the pre-retrieval and agent modes, with or without the verifier. The streaming mode runs no check. Each figure of the answer that no passage, table or question supports is wrapped in `<mark class="unsupported-figure">` (red) with a tooltip that names the nearest authorised value and its origin, and a line "N cifras sin respaldo" follows the answer. The tolerance for rounded figures is `[verify] number_tolerance`. `web/render.py` `render_marked` draws both kinds of mark; a figure mark nests inside a sentence mark.
+The figure check runs in the pre-retrieval and agent modes, with or without the verifier. The streaming mode runs no check. Each figure of the answer that no passage, table or question supports is wrapped in `<mark class="unsupported-figure">` (red) with a tooltip that names the nearest authorised value and its origin, and a line "N figures without support" follows the answer. The tolerance for rounded figures is `[verify] number_tolerance`. `web/render.py` `render_marked` draws both kinds of mark; a figure mark nests inside a sentence mark.
 
-In the pre-retrieval mode, the radio group "Comprobar que las páginas responden la pregunta" of the chat form chooses how the model workflow (`base/domain/chat/workflow/model_calls.py`) checks an answer written from the wiki pages: no check, the evidence quote (the answer opens with a sentence copied from the pages, and the code looks for it there) or the judge (a separate call to the model answers yes or no). A failed check keeps the answer and shows it with a warning that names the check; only a refusal of the model sends the turn to the retry with the source documents. The option "Jev — sin implementar" is disabled: it marks an alternative that is not built. The route stores the choice in `Turn.relevance`; the other modes ignore it.
+In the pre-retrieval mode, the radio group "Check that the pages answer the question" of the chat form chooses how the model workflow (`base/domain/chat/workflow/model_calls.py`) checks an answer written from the wiki pages: no check, the evidence quote (the answer opens with a sentence copied from the pages, and the code looks for it there) or the judge (a separate call to the model answers yes or no). A failed check keeps the answer and shows it with a warning that names the check; only a refusal of the model sends the turn to the retry with the source documents. The option "Jev — not implemented" is disabled: it marks an alternative that is not built. The route stores the choice in `Turn.relevance`; the other modes ignore it.
 
-Below an answer of the pre-retrieval and agent modes, a folded block "Datos que recibió el modelo (N filas)" holds the dataset tables the model received: the returns of the data tools and the row blocks that pre-retrieval injected (`web/render.py:data_tables_html`, from `Message.context`). The user compares the figures of the prose with those rows. The answer text does not change: the tables are not in the history, the verification or the save-to-wiki draft. The advisory table of `estimar_alternativas` stays open in the answer, and the streaming mode shows no block.
+Below an answer of the pre-retrieval and agent modes, a folded block "Data the model received (N rows)" holds the dataset tables the model received: the returns of the data tools and the row blocks that pre-retrieval injected (`web/render.py:data_tables_html`, from `Message.context`). The user compares the figures of the prose with those rows. The answer text does not change: the tables are not in the history, the verification or the save-to-wiki draft. The advisory table of `estimar_alternativas` stays open in the answer, and the streaming mode shows no block.
 
 ## Page verification
 
@@ -94,10 +97,10 @@ page never changes.
 
 | Where | What |
 |---|---|
-| Ingestar | The checkbox "Verificar las páginas generadas" in the upload form and in "Escanear sources/". Each page the operation wrote is verified at the end; the console prints "✔ concepts/x: 20 oraciones, 1 sin respaldo". |
-| Mantener | The same checkbox in "Regenerar las páginas de resumen" and in the lint and repair; and the task "Verificar todas las páginas": a streamed operation under the wiki's lock, with an in-page confirmation that states the number of pages that have sources. |
-| Reading screen | The action "Verificar" next to "Editar" (`routes/pages.py:verify`, which runs under the lock and redirects back). |
-| Review dialog of a saved conversation | "Verificar el borrador" (`/chat/verify-draft`): the sentences of the draft that no passage the model read supports. Nothing is written. |
+| Ingest | The checkbox "Verify the generated pages" in the upload form and in "Scan sources/ for changes". Each page the operation wrote is verified at the end; the console prints "✔ concepts/x: 20 sentences, 1 without support". |
+| Maintain | The same checkbox in "Regenerate summary pages" and in the lint and repair; and the task "Verify all pages": a streamed operation under the wiki's lock, with an in-page confirmation that states the number of pages that have sources. |
+| Reading screen | The action "Verify" next to "Edit" (`routes/pages.py:verify`, which runs under the lock and redirects back). |
+| Review dialog of a saved conversation | "Verify the draft" (`/chat/verify-draft`): the sentences of the draft that no passage the model read supports. Nothing is written. |
 
 All the entry points are disabled, with a tooltip that says how to install it,
 when the local verifier is not installed.
@@ -107,10 +110,10 @@ of the page body and the hashes of the context sources with the stored ones:
 
 | State | What the page shows |
 |---|---|
-| No verification | "Sin verificar". |
-| Hashes differ | "Verificación desactualizada", no highlights. |
-| Hashes match | A line "N de M oraciones sin respaldo". Each sentence below `[verify] threshold` is wrapped in `<mark class="unsupported">` with the tooltip "Ninguna de las fuentes de esta página respalda esta oración"; each sentence at or above it, in `<span class="supported">` with "Respaldada por <fuente>". |
-| No sources | "Sin fuentes para verificar". |
+| No verification | "Not verified". |
+| Hashes differ | "Verification outdated: the page or one of its sources changed since the last verification", no highlights. |
+| Hashes match | A line "N of M sentences without support". Each sentence below `[verify] threshold` is wrapped in `<mark class="unsupported">` with the tooltip "No source of this page supports this sentence"; each sentence at or above it, in `<span class="supported">` with "Supported by <source>". |
+| No sources | "No sources to verify". |
 
 The marks are placed by the stored offsets on the page body
 (`render.py:render_page_verified`). A sentence is marked per line, outside the
@@ -181,7 +184,7 @@ template renders (`data-label-edit`, `data-label-preview`, `data-counts-label`).
 
 The catalogs are GNU gettext files compiled in memory when `web/i18n.py` loads; no
 `.mo` file is written or committed. Each request sets its language in a context
-variable (`app.interface_language`), which a template, a route and a thread started
+variable (`ui_language`, `web/i18n.py`), which a template, a route and a thread started
 from a route (`state.start_operation` copies the context) all read.
 
 To add a language (Italian is planned): add its code and its name to `LANGUAGES` in
@@ -216,7 +219,7 @@ uv run --group web pytest -q tests/web --ignore=tests/web/e2e # without a browse
 No test calls a model, and none needs Java or LibreOffice. The agents are
 simulated (`tests/web/conftest.py`, `FakeAgent`) and the ingestion services are
 replaced. The Playwright tests (`tests/web/e2e/`) start the application on a free
-port over a copy of `examples/finanzas-argentinas`, and skip when Playwright
+port over a copy of `tests/fixtures/wikis/finanzas-argentinas`, and skip when Playwright
 cannot start a browser (`uv run playwright install chromium`).
 
 ## CI
@@ -231,8 +234,6 @@ cannot start a browser (`uv run playwright install chromium`).
   link reaches the browser, only `http`, `https` and `mailto` links, and the
   only style property kept is a table's `text-align`. The server still has no
   authentication: keep it on `localhost`, for one user.
-- The progress lines of the ingestion come from `base/domain/` and are in English
-  on both interface languages.
 - The marks of a verified answer are not stored: reloading the page or opening
   the thread again shows the answer without them. The marks of a verified page
   are: they come from the stored verification.

@@ -10,7 +10,7 @@
 >
 > **How to read it.** Each point describes *one way the idea springs a leak* in
 > practice, a concrete example, and how this project seals it. Every point
-> carries an honest status — what is built, what is partial, what is a
+> carries a status — what is built, what is partial, what is a
 > deliberate trade. Nothing here is aspirational: each claim points at code you
 > can open.
 >
@@ -51,7 +51,7 @@ invented — and nothing tells you which.
 
 **How this project seals it.** In the default mode, code inspects the finished
 conversation before you see it. If **no tool returned anything substantive**, the
-answer is thrown away and replaced with an honest refusal. That leaves the
+answer is thrown away and replaced with a refusal. That leaves the
 trickier case — it found *something*, but that something does not support the
 answer — which is the next point.
 
@@ -80,7 +80,7 @@ does get through from a raw document, a second check compares the **answer
 against the source** it came from: if the answer does not actually follow from
 it, it is not shown.
 
-**Honest limits, both measured on the shipped demo.**
+**Limits, both measured on the shipped demo.**
 
 The roster test runs in the direction nobody expects: it asks *is one of my page
 titles contained in this question?* — not *does this question mention a word from
@@ -143,18 +143,19 @@ And whatever must be guaranteed — the citation, the advisory table — is
 
 ## 4. What you discover in conversation evaporates
 
-`Status: ✅ done` · the *Save to wiki* form, `chat/wiki_tools.py:save_to_wiki`
+`Status: ✅ done` · the **Save** button and its review dialog, `chat/wiki_tools.py:save_to_wiki`
 
 **The leak.** With a generic agent, a good answer — a comparison you asked for, a
-connection you found by talking — dies with the chat. The original idea says to
+connection you found by talking — is lost when the chat closes. The original idea says to
 file it into the wiki, but that depends on you remembering to do it by hand.
 
 **Example.** You get an excellent comparison between a fixed-term deposit and a
 short-dated secured loan, close the tab, and it is gone.
 
-**How this project seals it.** Under every answer there is a form that turns it
-into a permanent wiki page — **on your click, never the agent's**. The agent has
-no write tool at all. Your explorations accumulate the same way your documents
+**How this project seals it.** The **Save** button of the chat drafts a wiki page
+from the conversation and opens it in a dialog, where you read and edit it. The
+page is written only when you press **Save to wiki** — **on your click, never the
+agent's**. The agent has no write tool at all. Your explorations accumulate the same way your documents
 do, instead of scrolling away.
 
 ---
@@ -202,7 +203,7 @@ close, and answers from there — ignoring the page that actually had the answer
 
 **How this project seals it.** A **real search engine** over the pages ships with
 it, along with a queryable record of **which page came from which source**.
-Honestly: it matches **words, not meanings**. There are no embeddings anywhere.
+It matches **words, not meanings**. There are no embeddings anywhere.
 The alias machinery of point 10 exists to compensate, and the curated page layer
 exists so that an answer can come from a page written *about* a concept rather
 than from whichever raw paragraph repeated its name most often.
@@ -313,12 +314,14 @@ nobody touches them.
 Nobody runs the check; the wiki lives with the contradiction and one day answers
 with the old one.
 
-**How this project seals it.** Maintenance is a real operation: **nine checks**
-that run the same way every time — contradictions, stale pages, orphans, concepts
-with no page, missing cross-references, data gaps, filled gaps, vocabulary drift,
-and pages thinner than the source they came from — and **automatic repair** of the
-safe ones. What cannot be fixed without judgement is reported, never guessed at,
-and the message says exactly what is missing.
+**How this project seals it.** Maintenance is a real operation: **sixteen checks**.
+Fourteen run in code, the same way every time: stale pages, orphans, concepts with
+no page, missing cross-references, filled gaps, vocabulary drift, pages thinner
+than the source they came from, sources no page cites, sentences no source
+supports, pages never verified, and four checks on the kept images. Two ask the
+model: contradictions and data gaps. **Automatic repair** fixes the safe ones.
+What cannot be fixed without judgement is reported, never guessed at, and the
+message says exactly what is missing.
 
 ---
 
@@ -380,8 +383,9 @@ can mean a great many model calls, one after another.
 **How this project seals it.** What has not changed is not reprocessed. The health
 review compares only pages that share a source, not everything against
 everything. The wiki-wide synthesis is incremental. And you can run a cheap model
-for chat and a strong one only for loading. Missing: showing you, anywhere, what
-maintaining the wiki is costing.
+for chat and a strong one only for loading. Missing: what loading and maintaining
+the wiki cost. The chat shows the tokens of each answer; the ingestion, the lint
+and the repair show none.
 
 ---
 
@@ -434,24 +438,25 @@ one, nothing leaves at all.
 
 ---
 
-### The honest cost
+### The cost
 
-## 17. No graph view, no plugin ecosystem
+## 17. No mature editor, no plugin ecosystem
 
 `Status: ⚖️ accepted trade`
 
 **The leak — and it is a real one.** Pointing a generic agent at an Obsidian
-vault buys you something this does not have: a mature editor, a visual graph of
-how your notes connect, and an ecosystem of plugins other people maintain.
+vault buys you something this does not have: a mature editor and an ecosystem of
+plugins other people maintain.
 
-**How this project answers it.** It does not. This is the price of being
+**How this project answers it.** In part. This is the price of being
 self-contained: one program that owns ingestion, retrieval, maintenance and
-reading, rather than a plugin inside somebody else's editor. The reference graph
-*exists* — it is a table in SQLite you can query — it simply is not drawn.
-Rendering it is on the [roadmap](../ROADMAP.md), listed under things that would
-be nice rather than things that are missing.
+reading, rather than a plugin inside somebody else's editor. The graph of the
+wiki is drawn: the **Relations** tab shows the pages and the sources with the
+links and citations between them, from the reference table in SQLite. The page
+editor is a Markdown text area with a live preview, and the program takes no
+plugins.
 
-If a visual graph and a plugin ecosystem are what you want most, an Obsidian
+If a mature editor and a plugin ecosystem are what you want most, an Obsidian
 vault with an agent pointed at it is the better answer, and you should use that.
 
 ---
