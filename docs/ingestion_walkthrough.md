@@ -264,12 +264,11 @@ index, so a search never returns them. A question about the whole collection rea
 
 Ingestion is driven from the web interface (`web/`). These screens take part:
 
-- **Ingestar** (Ingest): add documents and follow the pages as they appear.
-- **Mantener** (Maintain): lint and repair the whole wiki, rebuild the index and
-  delete marked pages.
-- **Vocabulario** (Vocabulary): review the generated aliases and edit the lists.
-- **Historial** (History): see each commit of the wiki and return to an earlier
-  commit.
+- **Ingest**: add documents and follow the pages as they appear.
+- **Maintain**: lint and repair the whole wiki, rebuild the index and delete marked
+  pages.
+- **Vocabulary**: review the generated aliases and edit the lists.
+- **History**: see each commit of the wiki and return to an earlier commit.
 
 ## What ingesting one file does
 

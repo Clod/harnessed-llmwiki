@@ -1,4 +1,4 @@
-<!-- Written 2026-11-20 from the code of master. -->
+<!-- Written 2026-11-20 from the code of master; domain/extensions/ added 2026-12-04. -->
 
 # Backend (`base/`)
 
@@ -76,6 +76,19 @@ repair/runner.py repair_wiki: 9 repairs (orphan, stale, missing_xref, missing_co
                  _NEEDS_LLM = {stale, missing_concept}: skipped with a message when no
                  model is supplied
 ```
+
+## domain/extensions/ — domain tools
+
+```
+__init__.py        the registry: domains, roles, activate_all, describe_all (pkgutil discovery)
+description.py     what the Tools tab shows: ToolDescription, DomainDescription
+finance_argentina/ the investment advisory: estimar_alternativas and one data tool per category
+nutrition/         meal_totals, rank_foods, grams_for_target, daily_share on tables per 100 g
+```
+
+A domain runs in a wiki only when `[domains] enabled` of `wiki_config.toml` names it
+and its data tables meet its requirements (`load_enabled_domains`,
+`base/domain/wiki_settings.py`).
 
 ## domain/tools/ — infrastructure
 

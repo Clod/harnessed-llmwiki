@@ -297,6 +297,31 @@ uv run python scripts/render_trace.py /tmp/test-wiki --conversation <conversatio
 `render_trace.py` shows the steps of the ingestion and of the chat turn, with
 the calls to the model.
 
+## B9. Data tables and calculation tools
+
+The fairy tales have no data table, so this check uses the nutrition example.
+
+**Do:**
+
+1. In the wiki picker, click **Open a copy** next to `nutrition`.
+2. Open the **Data** tab and choose `legumes`.
+3. Open the **Tools** tab and open the section `nutrition`.
+4. In the **Read** tab, choose the mode **Agent with evidence check** and ask
+   «How much protein and fibre do 150 g of lentils and 200 g of skim milk give?».
+5. In the **Tools** tab, untick **Enabled in this wiki**, and ask the question
+   again in a new conversation.
+
+**Accept:**
+
+- The **Data** tab shows the front matter of `legumes` and its table, with the
+  values per 100 g.
+- **Enabled in this wiki** is ticked, and `meal_totals` is active.
+- Under the first answer, a table **Meal totals** has one row per food and a
+  **Total** row. The code computed the table: the figures of the prose agree
+  with it.
+- After the box is unticked, the tools of the domain show «The wiki does not
+  enable this domain.», and the second answer has no **Meal totals** table.
+
 ---
 
 ## Sign-off checklist
@@ -322,6 +347,7 @@ interface):**
 - [ ] **B7** Going back to a point removes and restores pages; the history gains
   a point.
 - [ ] **B8** (optional) The trace is written and `render_trace.py` shows it.
+- [ ] **B9** The nutrition tools compute the meal totals; unticking the domain removes them.
 
 ---
 

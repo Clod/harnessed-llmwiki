@@ -15,7 +15,7 @@ cp .env.example .env   # then fill in WIKI_PATH and your LLM_* values
 
 Prerequisites: **Python 3.12+**, **[uv](https://docs.astral.sh/uv/)**, and an
 OpenAI-compatible LLM endpoint (OpenRouter, Ollama, LM Studio, …). Java is needed to ingest PDF and
-office files, and LibreOffice only for office files (DOCX, DOC, ODT, RTF). See the [README](README.md) for provider config.
+office files, and LibreOffice only for office files (DOCX, DOC, ODT, RTF). See [LLM providers](docs/reference.md#llm-providers) for provider config.
 
 ### The local sentence verifier (optional)
 
@@ -37,7 +37,7 @@ repository).
 Linux, installs the CPU build of `torch` from `https://download.pytorch.org/whl/cpu`.
 The web interface does the same from the Maintain screen, in the line "NLI verifier",
 without stopping the server.
-Without the group and the model the checkbox "Verificar las oraciones" is
+Without the group and the model the checkbox "Verify the sentences" is
 disabled, and the tests of the local model skip.
 
 Regenerating `requirements-verify.txt` after a change of the group (the export
@@ -48,10 +48,9 @@ uv lock
 uv export --only-group verify --no-emit-project \
   $(uv export --only-group verify --no-emit-project --no-header | grep -E '^(cuda-|nvidia-|triton)' | cut -d= -f1 | sed 's/^/--no-emit-package /') \
   -o requirements-verify.txt
-uv export --no-dev --no-emit-project -o requirements.txt
+uv export --no-dev --group web --no-emit-project -o requirements.txt
 ```
 
-## Running the apps
 ## Running the web interface
 
 ```bash
@@ -89,7 +88,8 @@ CI runs two jobs on every push and PR to `master`: `unit` (the unit and regressi
 
 1. Branch off `master`.
 2. Keep changes focused; describe the *why*, not just the *what*.
-3. Ensure `uv run pytest tests/unit tests/regression` and `uv run ruff check .` pass.
+3. Ensure `uv run pytest tests/unit tests/regression`, `uv run --group web pytest -q tests/web`
+   and `uv run ruff check .` pass.
 4. Update docs/tests alongside code.
 
 ## Commit messages

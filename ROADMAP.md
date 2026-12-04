@@ -36,7 +36,7 @@ A concept page is written by accumulation (`build_concept_page` rewrites the
 existing text), so no record says which sentence came from which source; the
 page's generated aliases have the same problem. Code cannot remove that text; the
 answer checks are what flag it. The only remedy is rebuilding the whole wiki from
-the remaining sources (README, Limitations). The deletion itself
+the remaining sources ([reference](docs/reference.md#limitations--non-goals), Limitations). The deletion itself
 (`base/domain/tools/deletion.py`) is complete: it runs the same way from the
 Ingest screen and for a file removed from `sources/` by hand (when the wiki is
 opened, before a scan, before a rebuild of the index), and leaves no link to
@@ -63,8 +63,8 @@ Built. The project's rule is that the model explains figures and never arrives a
 them: `query_dataset` returns values read straight out of the data files, and the
 advisory's whole comparison table is computed in Python and appended by
 `postprocess.answer_with_table`. The figure check
-(`base/domain/verify/figures.py`, called by `services.chat.check_turn_figures` at
-the end of the three chat modes) covers the sentences around the table. It is
+(`base/domain/verify/figures.py`, run by the node `C_FIGURES` of the output
+workflow in the pre-retrieval and agent modes) covers the sentences around the table. It is
 deterministic, calls no model and does not need the NLI verifier.
 
 The check reads every figure of the prose, the part of the answer the model wrote,
@@ -84,7 +84,8 @@ The web interface marks each unsupported figure in red, with a tooltip that name
 the nearest authorised value and where it comes from. When the prose has rounded
 figures, a fixed note in the language of the wiki is appended to the answer. The
 text of the model is never edited and the answer is never blocked. The check runs
-in the three chat modes, with or without the NLI verifier.
+in the pre-retrieval and agent modes, with or without the NLI verifier. The
+streaming mode runs no check.
 
 Limits, as measured and as designed:
 
@@ -131,8 +132,11 @@ scores high. Judging fit requires one of the techniques in the entry below. No
 change proposed yet; the trade needs measuring first.
 
 **Verifying an answer against its source: the established techniques.** Two
-distinct problems are involved, and this project currently addresses neither.
-They are recorded together because the entry above refers to them.
+distinct problems are involved. They are recorded together because the entry above
+refers to them. The NLI verifier addresses the first one, after the answer. The
+optional relevance check of pre-retrieval (evidence quote or judge,
+`base/domain/chat/relevance.py`) addresses the second one only in part: neither
+check proves that the pages answer the question.
 
 *Problem 1 — which passage supports which sentence.* `overlap.is_supported`
 takes one answer and one source. Where it runs, the code injected exactly one
@@ -189,7 +193,7 @@ model call, which reintroduces the cost the route was chosen to avoid. The
 mapping is also the part that fails silently on a corpus whose headings are
 idiosyncratic.
 
-Scope, stated honestly: it applies only where sources are structured, it checks
+Scope: it applies only where sources are structured, it checks
 *which part* rather than *what is true*, and it does not subsume the entailment
 check above — an answer can quote the right section and still misstate it.
 Nothing is built.
@@ -246,17 +250,18 @@ the precedent.
 
 **The other two are bounded in the code and not outside it.** A cross-encoder or
 an NLI model brings a dependency with weights in the hundreds of megabytes, into
-a project whose installer is a stdlib-only `quickstart.py` over a hash-pinned
-`requirements.txt` — the "one command, Python 3.12+" promise is the first thing
-that breaks. Then: latency on every question, on top of the model call; a
+a project whose installer (`install.sh`, `install.ps1`) brings only `uv`, Python 3.12
+and the `web` dependency group — the "no administrator rights, one double click"
+promise is the first thing that breaks. Then: latency on every question, on top of the model call; a
 configuration surface for model, threshold and per-wiki on/off; and a threshold
 that has to be measured rather than chosen, which is the `base/domain/eval/`
 work described above. Content language is a per-wiki property, so the model has
 to be multilingual or there has to be one per language.
 
 The NLI verifier pays those costs as follows. The dependency is the optional
-group `verify` (`requirements-verify.txt`): `quickstart.py` asks whether to
-install it, and the base installation does not need it. The model is
+group `verify` (`requirements-verify.txt`): the Maintain screen installs it without
+stopping the server, `quickstart.py --with-verifier` installs it, and the base
+installation does not need it. The model is
 multilingual (`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`,
 `base/domain/verify/nli.py`). The latency applies only to the turns where the
 user ticks "Verify the sentences". `[verify] threshold` defaults to 0.5, and the
@@ -361,7 +366,7 @@ open, and there is no schema version. The one `ALTER TABLE` adds the column
 `content_stemmed` (`_rebuild_stemmed_index`); any other missing column raises
 `SchemaMismatchError`. A new column on
 `document_references` would never appear in the databases that already exist,
-including both shipped demos, so storing the weight means first building a
+including every shipped example wiki, so storing the weight means first building a
 migration mechanism, which is a larger change than the feature. Deriving it
 when the check runs avoids that, keeps the classification in one place (the
 check itself; `update_references` does not change), and reads page text the
@@ -376,8 +381,8 @@ mechanical repair.
 
 *Not settled.* What counts as a change to A. Pages are regenerated at
 temperature 0.2–0.4, so a rewrite produces different prose from identical
-content; if any rewrite flags its neighbours, every ingest floods the report and
-the signal dies. The deterministic candidate is to compare the extraction rather
+content; if any rewrite flags its neighbours, every ingest fills the report with flags,
+and a flag no longer tells the curator which page to review. The deterministic candidate is to compare the extraction rather
 than the prose — the set of concept names and their insights — so a rewording
 does not count and a changed concept does. Nothing is built.
 
@@ -421,18 +426,16 @@ Recorded so the absence reads as a decision rather than an oversight.
   works, but then the spans need an OTLP collector running somewhere, and the
   installer's promise is one command and Python 3.12+.
 
-  It would also duplicate the existing tracers without replacing them.
-  `chat/trace.py` records decisions rather than calls — `grounded`,
-  `refusal_substituted`, `cited`, which tools returned something — and exists to
-  diagnose failures like a prior refusal in the history priming the model to drop
-  its citation on the next answer. Logfire would show the calls; those flags
-  would still have to be computed and logged by hand.
+  It would also duplicate the tracer the project now has. With `WIKI_TRACE=1`,
+  `base/domain/tracing.py` writes OpenTelemetry spans to
+  `.llmwiki/traces/spans.jsonl`, with no collector and nothing sent anywhere. The
+  model calls of the chat are spans written by the instrumentation of Pydantic AI
+  (`Agent.instrument_all`), with their tokens. The root span of a chat turn also
+  records decisions rather than calls (`grounded`, `refusal_substituted`), which
+  Logfire would not compute.
 
-  **Where it would pay, and is not refused:** as an opt-in development aid, with
-  `send_to_logfire=False` and no collector — debugging a failing ingest, reading
-  token counts per call, comparing models. That is the ground
-  `scripts/eval_chat_model.py` and `scripts/build_eval_packet.py` cover by hand
-  today. Evaluated 2026-09-14; nothing built.
+  **Status:** evaluated 2026-09-14. The opt-in development aid this entry asked
+  for is built without Logfire: `WIKI_TRACE=1`, read with `scripts/render_trace.py`.
 
 - **Measurement that needs production traffic.** Sampling a percentage of live
   answers for offline scoring, shadow testing a candidate version against the

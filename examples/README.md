@@ -1,9 +1,10 @@
 # Example wikis
 
-Pre-ingested, ready-to-browse demo workspaces used by [`quickstart.py`](../quickstart.py).
-Each folder is a complete wiki workspace — drop it in as your `WIKI_PATH` and the
-read app shows real content immediately, **no ingestion or LLM required just to
-browse** (chat needs an LLM; browsing the generated pages does not).
+Pre-ingested, ready-to-browse demo workspaces. The installer copies them to your
+wikis folder, the wiki picker lists them (**Open a copy**), and
+[`quickstart.py`](../quickstart.py) installs one. Each folder is a complete wiki
+workspace: the web interface shows real content immediately, **no ingestion or LLM
+required just to browse** (chat needs an LLM; browsing the generated pages does not).
 
 | Demo | Language | Contents |
 |------|----------|----------|
@@ -26,7 +27,7 @@ fairy-tales/
 
 > The `.llmwiki/index.db` is **force-added** in this repo so the demo ships
 > search-ready. The demo's own `.gitignore` still excludes `.llmwiki/`, so when
-> the installer copies this folder into your `wikis/` and you later ingest your
+> the installer copies this folder into your wikis folder and you later ingest your
 > own documents there, your index churn won't be tracked.
 
 A demo may also carry a **`datasets/`** folder (markdown tables of live,
@@ -54,5 +55,5 @@ information should not take the place of the advice of a health professional.
 
 ## Adding a demo
 
-Drop another pre-ingested workspace folder here; `quickstart.py` auto-discovers
-any subfolder that contains a `wiki/` directory.
+Drop another pre-ingested workspace folder here. The installer, the wiki picker and
+`quickstart.py` find any subfolder that contains a `wiki/` directory.

@@ -31,13 +31,13 @@ Each of the ten files linked from the table below follows the same template:
 | #    | Workflow           | Status | Entry                                                                | Pending                                                |
 | ---- | ------------------ | ------ | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 6.1  | [Lint](workflows/6.1-lint.md)               | ✅      | `lint/runner.py:lint_wiki`                                                  | `data_gap` shallow; `gap_filled_check` runs always; `vocabulary`, `thin_page` + `unpaged_source` checks added; auto-tail done for ingest; scan/regenerate pending |
-| 6.2  | [Repair](workflows/6.2-repair.md)             | ✅      | `repair/runner.py:repair_wiki`                                                | All eight deterministic repairs implemented             |
-| 6.3  | [Single ingest](workflows/6.3-single-document-ingestion.md)      | ✅      | `ingestion/pipeline.py:ingest_file`                                           | Lint+repair tail opt-in today                 |
-| 6.4  | [Batch ingest](workflows/6.4-batch-ingestion.md)       | ✅      | `ingestion/batch.py:batch_ingest`                                   | Lint+repair tail opt-in today                 |
-| 6.5  | [Scan sources](workflows/6.5-scan-sources.md)       | ✅      | `ingestion/pipeline.py:scan_and_ingest`                                          | Should chain into lint+repair                 |
-| 6.6  | [Regenerate](workflows/6.6-regenerate-pages.md)         | ✅      | `ingestion/pipeline.py:regenerate_wiki_pages`                                          | Should chain into lint+repair                  |
-| 6.7  | [Chat / RAG](workflows/6.7-chat-rag.md)         | ✅      | `chat/agent.py:create_agent` + `prompts/system_prompt.<lang>.md` | Two modes: agent-driven (default) and opt-in pre-retrieval. Phases 1–3 (wiki + sources) complete; web search (Phase 4) is deliberately not built — see the ROADMAP |
-| 6.8  | [Chat → Wiki](workflows/6.8-chat-to-wiki.md)        | ✅      | Review dialog → `services/chat.py:draft_conversation` + `save_reviewed_page` → `chat/wiki_tools.py:draft_wiki_page` + `write_wiki_page` (user-driven; agent has no write tool) | Post-save lint+repair + cross-linking ✅; LLM-gated checks & bidirectional links deferred — see the ROADMAP |
+| 6.2  | [Repair](workflows/6.2-repair.md)             | ✅      | `repair/runner.py:repair_wiki`                                                | All nine repairs implemented (seven need no model)     |
+| 6.3  | [Single ingest](workflows/6.3-single-document-ingestion.md)      | ✅      | `ingestion/pipeline.py:ingest_file`                                           | Final review (lint+repair) at the end of every upload ✅ |
+| 6.4  | [Batch ingest](workflows/6.4-batch-ingestion.md)       | ✅      | `ingestion/batch.py:batch_ingest`                                   | `run_lint` opt-in; the web upload goes through the final review ✅ |
+| 6.5  | [Scan sources](workflows/6.5-scan-sources.md)       | ✅      | `ingestion/pipeline.py:scan_and_ingest`                                          | Ends with the final review ✅                  |
+| 6.6  | [Regenerate](workflows/6.6-regenerate-pages.md)         | ✅      | `ingestion/pipeline.py:regenerate_wiki_pages`                                          | Ends with the final review ✅                   |
+| 6.7  | [Chat / RAG](workflows/6.7-chat-rag.md)         | ✅      | `chat/agent.py:create_agent` + `prompts/system_prompt.<lang>.md` | Three modes: pre-retrieval (default), agent with evidence check, and no verification (streaming). Phases 1–3 (wiki + sources) complete; web search (Phase 4) is deliberately not built — see the ROADMAP |
+| 6.8  | [Chat → Wiki](workflows/6.8-chat-to-wiki.md)        | ✅      | Review dialog → `services/chat.py:draft_conversation` + `save_reviewed_page` → `chat/wiki_tools.py:draft_wiki_page` + `write_wiki_page` (user-driven; agent has no write tool) | Post-save lint+repair + cross-linking ✅; LLM-gated checks & bidirectional links deferred (§6.8) |
 | 6.9  | [Source deletion](workflows/6.9-source-deletion.md)    | ✅      | `tools/deletion.py:delete_source`                                               | —                                                      |
 | 6.10 | [Wiki page deletion](workflows/6.10-page-deletion.md) | ✅      | `tools/wiki_fs.py:delete_page`                               | —                                                     |
 
@@ -91,7 +91,9 @@ deterministic by default, full LLM if the box of the form is ticked, scoped to t
 pages the ingest touched — so the 6.2-row writes can also fire as the tail of an
 ingest (without touching unrelated pages). 6.4/6.5 reuse 6.3 per file (6.4 defers
 overview/log/commit to once per batch). 6.6 touches **summary pages only** — no
-`document_references`, `index.md`, `overview.md`, or lint. 6.7 is fully read-only; the agent has no write tool, so 6.8 (Chat → Wiki) is a separate user-driven save. 6.9/6.10
+`document_references`, `index.md` or `overview.md`; the lint and repair come from
+the final review that `services.ingest.regenerate_summaries` runs after it, as
+the scan (`services.ingest.scan_sources`) does. 6.7 is fully read-only; the agent has no write tool, so 6.8 (Chat → Wiki) is a separate user-driven save. 6.9/6.10
 deletions cascade via `ON DELETE CASCADE` + the `chunks_fts` triggers; 6.10 also
 **U**pdates *other* pages when stripping dead links to the deleted page.
 

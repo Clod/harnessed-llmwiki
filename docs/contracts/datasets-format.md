@@ -171,6 +171,23 @@ claves_idioma:
 
 A file without `claves_idioma` has one name per row, and `names` is empty.
 
+### 3.8 The basis of the values (`per`, optional)
+
+A file whose values refer to a fixed amount declares it:
+
+```yaml
+per: 100 g
+```
+
+- **Rows block.** The table of rows the model receives (`format_rows_as_table`,
+  `domain/chat/dataset_tools.py`) carries the line `Values per 100 g.` under its
+  heading (`basis_of`). The figure check then accepts the «100» of an answer that
+  says «per 100 g».
+- **Domain overlay.** The `nutrition` domain accepts a food table only when it
+  declares `per: 100 g` (`domain/extensions/nutrition/checks.py`).
+
+A file without `per` gets no basis line.
+
 ---
 
 ## 4. Activation / Optionality

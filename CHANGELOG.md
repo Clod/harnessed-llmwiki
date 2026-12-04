@@ -320,6 +320,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   system prompt, in English and Spanish, and the prompts of the two fairy-tale
   examples drop that instruction: saving stays the user's action, with the
   **Save** button of the chat.
+- **A shorter README** (`README.md`). A reader who opened the repository met 640
+  lines, with the quick start after the architecture and the highlights. The README
+  now gives the two uses of the project, the quick start, the basic usage and the
+  architecture in about 200 lines. The model providers, the settings of a wiki, the
+  document formats, the full limitations and the developer notes moved, unchanged,
+  to `docs/reference.md`. `README_ES.md` follows the same structure, and its long
+  sections moved to `docs/referencia.md`. The English screenshots now show the
+  English example wiki `nutrition`.
 - **A domain of tools runs only in a wiki that enables it.** A wiki whose data table
   declared `per: 100 g` got the nutrition tools even when its owner never asked for
   them, and finance turned on in any wiki whose tables passed its requirements. Now

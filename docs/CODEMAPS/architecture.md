@@ -1,4 +1,4 @@
-<!-- Written 2026-11-20 from the code of master. -->
+<!-- Written 2026-11-20 from the code of master; domains updated 2026-12-04. -->
 
 # Architecture
 
@@ -36,7 +36,7 @@ no running server.
 | `chat/` | the three chat modes, the question checks, the answer checks, the prompts |
 | `chat/workflow/` | the input, model and output workflows of a turn, as `pydantic-graph` graphs |
 | `datasets/` | reads the markdown tables of `datasets/` at question time |
-| `extensions/` | domain extensions activated by the datasets of a wiki (`finance_argentina/`) |
+| `extensions/` | domain extensions that a wiki enables in `[domains] enabled` and whose data tables meet their requirements (`finance_argentina/`, `nutrition/`) |
 | `verify/` | the sentence verifier (NLI, optional) and the figure check |
 | `lint/` | finds inconsistencies in the pages and never writes |
 | `repair/` | fixes what lint found, when the fix needs no judgement |

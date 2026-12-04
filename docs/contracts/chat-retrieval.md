@@ -8,26 +8,29 @@
 
 ## 1. FTS5 queries must be sanitized before `MATCH`
 
-**Contract.** `domain.tools.search.search_chunks(db_path, query, ...)` passes
-`query` **verbatim** to `chunks_fts MATCH ?`. FTS5 reads `,` `?` `¿` `"` and the
+**Contract.** `domain.tools.search.search_chunks(db_path, query, ...)` stems each
+word of `query` (`stem_fts_query`, which keeps the FTS5 syntax as written) and
+passes the result to `chunks_fts MATCH ?`. FTS5 reads `,` `?` `¿` `"` and the
 bare keywords `AND`/`OR`/`NOT`/`NEAR` as **query syntax**, so a natural-language
-question raises `sqlite3.OperationalError` — which `search_chunks` **swallows**
-(`except Exception: return []`). The failure is therefore **silent**: the caller
-sees "no hits", not an error.
+question raises `sqlite3.OperationalError` — which `search_chunks` **catches**: it
+logs a warning and returns `[]`. The caller therefore sees "no hits", not an
+error.
 
 **Any caller that passes user/NL text MUST first turn it into a valid MATCH
 expression.** Reference implementation:
 
 ```python
 _fts_query(text: str, language: str | None = None) -> str
-retrieve_wiki(db_path, query, *, limit=6, language: str | None = None) -> list[str]
+retrieve_wiki(db_path, query, *, limit=6, language: str | None = None,
+              summaries=(), named=(), topical=()) -> list[str]
 retrieve_source_chunks(db_path, query, *, limit=4, language: str | None = None) -> list[str]
 ```
 
 Tokenize `\w+`, drop `language`'s stop words and ≤2-char tokens, `OR`-join each
-token quoted (`"plazo" OR "fijo"`). The two pre-retrieval wrappers are its only
-callers; the model's own `search_chunks` tool is exempt because the model already
-emits keyword queries.
+token quoted (`"plazo" OR "fijo"`). Its callers are the two pre-retrieval
+wrappers, the retry with the sources (`Q_RETRY_SOURCES`) and the suggested pages of
+a refusal (`refusal.py`). The model's own `search_chunks` tool is exempt because
+the model already emits keyword queries.
 
 **Stop words are per language, and a new wiki language MUST add an entry.**
 `_STOPWORDS: dict[str, frozenset[str]]` is keyed by ISO code; `_stopwords(lang)`
@@ -40,7 +43,7 @@ corpus, so one shared list would drop the key word of *"Who is the king's son?"*
 |------|-------|--------------------|
 | Good | `_fts_query("¿le gano a la inflación?", "es")` | `"gano" OR "inflación"` → hits |
 | Good | `_fts_query("What is the capital of France?", "en")` | `"capital" OR "France"` → 0 wiki hits |
-| Bad  | raw `"¿le gano a la inflación?"` | `OperationalError` → silently `[]` |
+| Bad  | raw `"¿le gano a la inflación?"` | `OperationalError` → `[]`, with a logged warning |
 | Bad  | `_fts_query("What is the capital of France?", "es")` | `"What" OR "the" OR …` → matches nearly every chunk |
 | Edge | `_fts_query("¿? , .")` | `""` → `search_chunks` short-circuits to `[]` |
 | Edge | `_fts_query(q, "it")` — unknown language | English set applied (documented fallback) |

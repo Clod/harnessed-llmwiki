@@ -61,7 +61,7 @@ The project maps onto Karpathy's three-layer model as follows:
 
 | Karpathy layer           | This project                                                                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Raw sources (immutable)  | `WIKI_PATH/sources/*.pdf` / `*.docx` / `*.doc` / `*.odt` / `*.rtf` / `*.md` / `*.txt`                                                               |
+| Raw sources (immutable)  | `WIKI_PATH/sources/*.pdf` / `*.docx` / `*.doc` / `*.odt` / `*.rtf` / `*.md` / `*.txt`, and image files with `[images] ignore = false` |
 | Wiki (LLM-generated)     | `WIKI_PATH/wiki/{summaries,concepts}/*.md` + `index.md`, `overview.md`, `log.md`                   |
 | Schema (LLM conventions) | `prompts/system_prompt.<lang>.md` + optional per-workspace `wiki_config.toml` |
 
@@ -91,14 +91,14 @@ Which ideas from Karpathy's original note this project implements. ✅ done ·
 | Three layers: raw sources · wiki · schema | ✅ | §3; schema = `prompts/system_prompt.<lang>.md` + `wiki_config.toml` |
 | Ingest → summary + concept pages + index + overview + log + git | ✅ | §6.3–§6.4 |
 | Wiki-first query **with citations** | ✅ | §6.7 (index → wiki FTS → raw chunks) |
-| File good answers **back into** the wiki | ✅ | §6.8 Save form → `save_to_wiki` (user-driven; agent has no write tool) |
+| File good answers **back into** the wiki | ✅ | §6.8 **Save** button → review dialog → `save_to_wiki` (user-driven; agent has no write tool) |
 | Lint: contradictions · stale · orphans · missing concepts · missing xrefs · data gaps | ✅ | §6.1 — all six |
 | Auto-repair of flagged issues | ✅➕ | §6.2 — the concept doc only *flags* |
 | `index.md` catalog · `log.md` timeline · git repo | ✅ | §3, §13 |
 | Search engine over the wiki | 🟡 | SQLite FTS5 (`search_chunks`); no vector/rerank/MCP — [why partial](#why-the-wiki-search-engine-is-partial) |
 | Interactive / HITL ingest ("discuss, then write") | 🟡 | auto today; the chat of the reading screen + save-to-wiki (§6.8) partly compensates → ROADMAP |
 | Web search (query Phase 4 + data-gap fill) | ❌ | external search + manual add compensates → ROADMAP |
-| Image handling (download + vision) | ❌ | → ROADMAP |
+| Image handling (download + vision) | 🟡 | the images of a PDF, DOCX or Markdown source are kept, and a vision model describes them (opt-in, `[images]`, [`design_image_handling.md`](../design_image_handling.md)); no download of the images of a web page |
 | Alternate outputs: Marp decks · charts · canvas | ❌ | → ROADMAP |
 | Graph visualization | ✅ | the Relations screen draws `document_references` with force-graph, whole or around one page (§7.5) |
 | Obsidian web-clipper · graph view · Dataview | N/A | the interface is a web application (§7), not Obsidian |
@@ -199,8 +199,9 @@ cross-references between these documents valid.
 Nine layers were derived from the project's own knowledge graph (449 nodes, 975 edges) rather
 than drawn by hand, then checked against the directory tree; every one of the
 128 file-level nodes belonged to exactly one of them. `base/services/`, `web/` and
-`base/domain/verify/` were added after that derivation, as the three rows marked *added*, so
-the table has twelve rows.
+`base/domain/verify/` were added after that derivation, as the three rows marked *added*.
+The derived layer of the marimo notebooks left with them on 2026-11-15, so the table has
+eleven rows.
 
 | Layer | What belongs here | Start reading at |
 |---|---|---|
@@ -208,7 +209,7 @@ the table has twelve rows.
 | **Retrieval & Chat** | the read side: agent, the pre-retrieval scope gate, grounding, post-processing | `chat/agent.py` · `chat/preretrieval.py` |
 | **Persistence & Tools** | SQLite, FTS5 search, the citation graph, deletion, git | `tools/db.py` · `tools/search.py` |
 | **Quality & Maintenance** | lint finds defects, repair fixes the safe ones — one layer because they are a producer/consumer pair | `lint/runner.py` · `repair/runner.py` |
-| **Datasets & Overlays** | the optional lane for facts that expire, plus one example domain overlay | `datasets/source.py` · `extensions/finance_argentina/agent_tool.py` |
+| **Datasets & Overlays** | the optional lane for facts that expire, plus the domain overlays (finance, nutrition) | `datasets/source.py` · `extensions/finance_argentina/agent_tool.py` |
 | **Evaluation** | the offline harness that scores chat and ingestion quality | `eval/packet.py` |
 | **Services** *(added)* | the calls every interface makes to the domain: open a wiki, list and save pages, one chat turn per mode, uploads, maintenance, history, the relations graph. No interface code | `base/services/wiki.py` · `base/services/chat.py` · `base/services/ingest.py` |
 | **Web interface** *(added)* | the interface of the project: FastAPI routes, Jinja2 templates, HTMX, SSE. Routes hold no logic and call `base/services/` | `web/app.py` · `web/routes/` |
@@ -221,10 +222,10 @@ consequences of the folder layout:
 
 - **Quality is one layer, not two.** Lint never writes and repair only writes
   what lint found; splitting them would suggest they can be used apart.
-- **Datasets and the finance overlay sit outside the engine.** They are inactive
-  on most wikis — the overlay activates only when a workspace's data satisfies a
-  declared manifest — so treating them as core would misdescribe what a plain
-  wiki runs.
+- **Datasets and the domain overlays sit outside the engine.** They are inactive
+  on most wikis — an overlay runs only when the wiki enables it in
+  `[domains] enabled` and its data satisfies the overlay's requirements — so
+  treating them as core would misdescribe what a plain wiki runs.
 
 Regenerate the graph any time with the `understand-anything` plugin; it is a tool
 output and is not committed, so this table is the version that ships.
@@ -257,6 +258,10 @@ llmwiki/
 │       │   ├── history.py              # the lean conversation history sent to the model
 │       │   ├── guardrail.py            # cite-or-refuse grounding post-check (§15)
 │       │   ├── refusal.py              # refusals that say why, and the refusal directive
+│       │   ├── figure_check.py         # the figure check of one chat turn (node C_FIGURES)
+│       │   ├── relevance.py            # whether the injected pages answer the question (evidence quote, judge)
+│       │   ├── intent.py               # the expression lists of the two intent predicates of the pre-retrieval
+│       │   ├── workflow/               # the declared chat workflows (pydantic-graph): input, model, output; diagrams
 │       │   ├── postprocess.py          # advisory table + guaranteed source line of an answer
 │       │   ├── vocabulary.py           # shared primitives of the ingest-time alias generation
 │       │   ├── config_writer.py        # vocabulary edits of wiki_config.toml (tomlkit)
@@ -283,6 +288,12 @@ llmwiki/
 │       │   │   ├── advisory.py         # estimate_alternatives()
 │       │   │   ├── data_tools.py       # one typed data tool per category (K_PLAZO_FIJO, K_CAUCION, K_DOLLAR, K_SHARE_PRICE, K_MONEY_MARKET)
 │       │   │   └── agent_tool.py       # estimar_alternativas tool + activate()
+│       │   └── nutrition/              # Second domain: calculations on food tables per 100 g (§15.5)
+│       │       ├── __init__.py         # NAME, ROLES, activate(), describe()
+│       │       ├── calculations.py     # meal_totals, rank_foods, grams_for_target, daily_share
+│       │       ├── checks.py           # what the domain requires from the data tables
+│       │       ├── render.py           # the output tables of the tools, in English and Spanish
+│       │       └── tools.py            # the chat tools and the prompt that introduces them
 │       ├── ingestion/
 │       │   ├── pipeline.py             # ingest_file, scan_and_ingest,
 │       │   │                           #   regenerate_wiki_pages
@@ -298,6 +309,7 @@ llmwiki/
 │       │   └── wiki_generator.py       # page builders; their prompts are files in prompts/ (see §6)
 │       ├── lint/
 │       │   ├── checks.py               # 12 check functions (incl. gap_filled, vocabulary, thin_page, verification)
+│       │   ├── image_checks.py         # the 4 checks on the kept images
 │       │   ├── markers.py              # DATA_GAP markers + fts_safe (shared w/ repair)
 │       │   ├── report.py               # LintIssue, LintReport
 │       │   └── runner.py               # lint_wiki()
@@ -307,7 +319,7 @@ llmwiki/
 │       │   ├── runner.py               # test_reading, test_ingestion, test_vision, temporary_wiki
 │       │   └── assets/                 # the pattern PDF of each language and its 14 data
 │       ├── repair/
-│       │   ├── actions.py              # 8 repair functions (the report-only checks have none)
+│       │   ├── actions.py              # 9 repair functions (the report-only checks have none)
 │       │   ├── report.py               # RepairResult, RepairReport
 │       │   └── runner.py               # repair_wiki()
 │       ├── rollback/                    # go back to an earlier point of a wiki (§7.7)
@@ -340,7 +352,7 @@ llmwiki/
 ├── web/                                # The web interface (see web/README.md and §7)
 │   ├── app.py                          # create_app(); `web.app:app` is what uvicorn loads
 │   ├── routes/                         # picker, pages, chat, audit, ingest, history, relations,
-│   │                                   #   vocabulary, settings, lang
+│   │                                   #   vocabulary, datasets, tools, settings, lang
 │   ├── templates/                      # Jinja2 templates (English message ids)
 │   ├── locale/                         # messages.pot + es/LC_MESSAGES/messages.po
 │   ├── i18n.py                         # the interface language: catalogs, negotiate(), _()
@@ -361,17 +373,20 @@ llmwiki/
 │   ├── wiki_revert.py                  # Go back to an earlier point of a wiki (command line)
 │   ├── capture_ingestion_walkthrough.py
 │   │                                   #   regenerate the figures of the two walkthroughs
-│   └── record_demo.py                  # the two README demo videos and the reading screenshot (web)
+│   ├── capture_user_manual.py          # the screenshots of the user manual, in English or Spanish (--lang)
+│   └── record_demo.py                  # the two README demo videos and the README screenshots (web)
 ├── tests/
 │   ├── conftest.py                     # sys.path + fixture registration
 │   ├── helpers/{fake_llm.py,workspace.py,golden.py}
-│   ├── unit/                           # 1410 unit tests (no LLM, no network)
+│   ├── unit/                           # 2189 unit tests (no LLM, no network; counted 2026-12-04)
 │   ├── regression/                     # golden-corpus + eval-reader invariants (16 tests)
-│   └── web/                            # 444 tests: routes, rendering, design checks; e2e/ holds the 62 Playwright flows
-├── examples/                          # Pre-ingested demo wikis for quickstart.py (§7)
+│   └── web/                            # 721 tests: routes, rendering, design checks; e2e/ holds the 87 Playwright flows
+├── examples/                          # Pre-ingested demo wikis, copied by the installer (§7)
 │   ├── fairy-tales/                   # Complete workspace; browsable with no LLM
 │   ├── cuentos-de-hadas/             # Spanish (es) mirror of fairy-tales
-│   └── finanzas-argentinas/          # Spanish advisor demo: datasets/ + GUIA_DEMO.md
+│   ├── finanzas-argentinas/          # Spanish advisor demo: datasets/ + GUIA_DEMO.md
+│   ├── nutrition/                    # English nutrition wiki: datasets/ + the nutrition domain
+│   └── nutricion/                    # The same nutrition wiki in Spanish
 ├── docs/
 │   ├── manual/                         # The programmer manual, one file per section group
 │   │   ├── programmer_manual.md        # THIS FILE — §1 §2 §3 §10 §11 §13
@@ -380,11 +395,14 @@ llmwiki/
 │   │   ├── internals.md                # §4 §5 §14
 │   │   └── apps.md                     # §7 §8 §9 §15
 │   ├── sqlite_data_dictionary.md       # Per-column DB reference
+│   ├── user_manual/ · manual_usuario/  # The user manual, in English and in Spanish
+│   ├── reference.md                    # The detail the README leaves out
 │   ├── CODEMAPS/                       # Auto-generated code maps
 │   └── archive/                        # Superseded design docs
 ├── README.md · README_ES.md            # Public presentation, English and Spanish
 ├── .github/workflows/test.yml          # CI: `unit` (tests/unit, tests/regression, ruff) and `web` (tests/web)
-├── quickstart.py                       # Stdlib-only console installer (§7)
+├── install.sh · install.ps1 · install.cmd  # The installer (INSTALLER.md); scripts/install_steps.py holds its Python steps
+├── quickstart.py                       # Stdlib-only console installer for scripted installs (§7.9)
 ├── requirements.txt                    # Hash-pinned export of uv.lock (installer pip path, §7)
 └── pyproject.toml + uv.lock
 ```
@@ -393,7 +411,7 @@ llmwiki/
 
 ```
 workspace/                              # = the active wiki (default $WIKI_PATH; switchable in-app, §7.1)
-├── sources/                            # Drop PDF / office / .md / .txt files here
+├── sources/                            # Drop PDF / office / .md / .txt (and image) files here
 ├── wiki/
 │   ├── index.md                        # Auto-maintained catalogue
 │   ├── overview.md                     # LLM-rewritten narrative synthesis
@@ -402,9 +420,13 @@ workspace/                              # = the active wiki (default $WIKI_PATH;
 │   │   └── blancanieves.md             # 1-to-1 per source document
 │   └── concepts/
 │       └── snow-white.md               # Topic-centric, multi-source
+├── datasets/                           # (optional) dated data files, Markdown tables (§15)
 ├── wiki_config.toml                    # (optional) per-workspace overrides
 └── .llmwiki/
-    └── index.db                        # SQLite (documents, chunks, FTS5, refs)
+    ├── index.db                        # SQLite (documents, chunks, FTS5, refs)
+    ├── aliases.generated.toml          # aliases of the vocabulary, generated at ingestion
+    ├── snapshots/                      # copies of index.db for the latest history points (§7.7)
+    └── cache/                          # extraction cache, kept images (rebuildable)
 ```
 
 The whole `workspace/` directory is a git repo so every ingestion is a trackable  
@@ -447,10 +469,13 @@ from the READMEs and checked by the docs link test. This section used to hold tw
 lists — near-term work and aspirational features — and a third appeared when the
 roadmap was written. Three lists of the same thing diverge; one does not.
 
-What moved there: deepening `data_gap`, giving scan and regenerate the same lint tail ingestion already has,
-the duplicate-upload warning — and, under *Not planned* with the reasoning
-intact, web search at query time and as an ingest loop, two-step reviewed
-ingestion, image handling, and output formats beyond markdown.
+Since then, the scan and the regeneration end with the same final review as an
+upload (§6.1), and the Ingest screen warns about the files of `sources/` with no
+ingestion. Deepening `data_gap` left the ROADMAP on 2026-11-17 without being built.
+Under *Not planned*, with the reasoning intact, the ROADMAP keeps web search at
+query time and as an ingest loop, two-step reviewed ingestion, and output formats
+beyond markdown. Image handling was built since (§3,
+`ingestion/images.py`).
 
 **Where the completed items went.** Chat-to-wiki structuring, the post-save
 lint+repair hook, source deletion, the page-deletion widget, and the finished
@@ -470,9 +495,9 @@ measured, reproduced, and deliberately not fixed yet.
 
 | Term                        | Meaning                                                                                                                                                                                                                             |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Source**                  | A raw, immutable file under `workspace/sources/` (PDF, office, .md, .txt). `source_kind='source'` in `documents`.                                                                                                                                |
+| **Source**                  | A raw, immutable file under `workspace/sources/` (PDF, office, .md, .txt, or an image file when the wiki keeps images). `source_kind='source'` in `documents`.                                                                                                                                |
 | **Summary page**            | 1-to-1 LLM-generated markdown reflection of a single source. Lives under `wiki/summaries/`. Carries `source_document_id`.                                                                                                           |
-| **Concept page**            | Topic-centric, multi-source markdown page under `wiki/concepts/`. Carries YAML front-matter written by `create_page` (`type`, `title`, `tags`, `sources`) — the model returns the body only. An optional `topics` list names what the page covers: the ingestion proposes topics and adds them to the ones the page has, and a curator edits them in the editor: the coverage roster counts each topic like a title, and `create_page` keeps it when it rewrites the page. A summary page can declare `topics` too. Does NOT carry `source_document_id` — derives from many sources.                                                                            |
+| **Concept page**            | Topic-centric, multi-source markdown page under `wiki/concepts/`. Carries YAML front-matter written by `create_page` (`type`, `title`, `description`, `tags`, `sources`) — the model returns the body only. An optional `topics` list names what the page covers: the ingestion proposes topics and adds them to the ones the page has, and a curator edits them in the editor: the coverage roster counts each topic like a title, and `create_page` keeps it when it rewrites the page. A summary page can declare `topics` too. Does NOT carry `source_document_id` — derives from many sources.                                                                            |
 | **`index.md`**              | Catalogue of every page in the wiki, organised by category. Deterministically updated by `index_manager.update_index`.                                                                                                              |
 | **`overview.md`**           | LLM-rewritten narrative synthesis of the wiki's evolving thesis.                                                                                                                                                                    |
 | **`log.md`**                | Append-only chronological audit trail. Prefix `## [YYYY-MM-DD]` makes it parseable with `grep "^## \["`.                                                                                                                            |

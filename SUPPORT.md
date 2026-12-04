@@ -6,7 +6,9 @@ Thanks for using harnessed-llmwiki! Here's where to go depending on what you nee
 
 Most questions are answered in:
 
-- The [README](README.md) — setup, quick start, LLM providers, limitations
+- The [README](README.md) — what the project is, quick start, limitations
+- The [user manual](docs/user_manual/README.md) — each tab of the interface, step by step
+- The [reference](docs/reference.md) — LLM providers, settings, document formats, files on disk
 - The [programmer manual](docs/manual/programmer_manual.md) — architecture and internals
 - The [SQLite data dictionary](docs/sqlite_data_dictionary.md) — what ends up on disk
 
