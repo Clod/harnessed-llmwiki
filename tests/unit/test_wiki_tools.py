@@ -229,21 +229,21 @@ def test_system_prompt_contains_routing_instructions() -> None:
     assert "search_source_chunks" in _DEFAULT_SYSTEM_PROMPT
 
 
-def test_system_prompt_directs_save_to_the_form_not_autonomous() -> None:
-    """Contract: on a save request the agent proposes a title/category and points the
-    user at the Save form — it never claims to write pages itself. Guards the
-    user-controlled save flow ("Save to wiki" in the web interface)."""
+def test_system_prompt_leaves_the_save_to_the_user() -> None:
+    """Contract: the agent never claims to write pages, and sends the user to no save
+    form. Saving is the user's action: the Save button of the chat opens the review
+    dialog, whose "Save to wiki" button writes the page."""
     from domain.prompts import load_prompt
 
-    _DEFAULT_SYSTEM_PROMPT = load_prompt("system_prompt", "en")
-
-    # Must reference the actual form button label so guidance stays in sync with the UI.
-    assert "💾 Save to wiki" in _DEFAULT_SYSTEM_PROMPT
-    # Must not instruct the agent to call a write tool.
-    assert "file_to_wiki" not in _DEFAULT_SYSTEM_PROMPT
-    prompt = _DEFAULT_SYSTEM_PROMPT.lower()
-    assert "category" in prompt  # agent proposes Concept vs Summary
-    assert "never write to the wiki yourself" in prompt
+    for language in ("en", "es"):
+        prompt = load_prompt("system_prompt", language)
+        # Must not instruct the agent to call a write tool.
+        assert "file_to_wiki" not in prompt
+        # The form of the marimo interface is gone.
+        assert "Save last response to wiki" not in prompt
+        assert "💾" not in prompt
+    assert "never write to the wiki yourself" in load_prompt("system_prompt", "en").lower()
+    assert "nunca escribís en la wiki" in load_prompt("system_prompt", "es").lower()
 
 
 def test_system_prompt_enforces_agent_grounding_and_citations() -> None:
