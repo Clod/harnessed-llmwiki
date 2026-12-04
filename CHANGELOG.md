@@ -718,6 +718,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **A figure check that marked the basis of a food table in red.** The answer «113 mg
+  of calcium per 100 g» showed «100» underlined in red, as a figure without support,
+  although every food table declares `per: 100 g`. The rows the model receives now
+  carry the line «Values per 100 g.» when the file declares `per`
+  (`domain/chat/dataset_tools.py`, `basis_of`), so the model reads the basis of each
+  value and the figure check accepts it.
+
 - **The Data tab showed a food table as a sparse grid.** The table of
   `datasets/legumes.md` had one set of columns per food, `energy · 172421`,
   `energy · 173757`…, and a dash in every other cell, because the id of each food

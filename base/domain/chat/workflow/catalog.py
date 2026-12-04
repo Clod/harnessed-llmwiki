@@ -433,7 +433,7 @@ async def dataset_rows(ctx: InCtx) -> PreRetrievalTurn:
     """The rows of the keys the question names."""
     turn = ctx.state
     categoria, _, named_keys, rows = turn.category
-    block, reference, origins = preretrieval.rows_block(categoria, named_keys, rows)
+    block, reference, origins = preretrieval.rows_block(categoria, named_keys, rows, turn.source)
     _inject_block(turn, block)
     turn.injection.references.append(reference)
     for origin in origins:

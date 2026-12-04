@@ -19,7 +19,7 @@ from typing import Any
 
 from domain import tracing
 from domain.chat.config import DEFAULT_NUMBER_TOLERANCE
-from domain.chat.dataset_tools import format_rows_as_table
+from domain.chat.dataset_tools import basis_of, format_rows_as_table
 from domain.chat import relevance as relevance_check
 from domain.chat.refusal import (
     Refusal,
@@ -402,11 +402,13 @@ def named_categories(
     return named
 
 
-def rows_block(categoria: str, named_keys: list[str], rows: list) -> tuple[str, str, list[str]]:
+def rows_block(categoria: str, named_keys: list[str], rows: list, source=None) -> tuple[str, str, list[str]]:
     """The rows of the named keys of a category (node Q_KEY_ROWS): the block to inject,
-    the dataset file to cite, and the origin of each injected row."""
+    the dataset file to cite, and the origin of each injected row. With `source`, the
+    table states the basis the file declares (`per`)."""
     key_rows = [row for row in rows if row.clave in named_keys]
-    block = f"[datasets/{categoria}.md]\n{format_rows_as_table(categoria, key_rows)}"
+    per = basis_of(source, categoria) if source is not None else None
+    block = f"[datasets/{categoria}.md]\n{format_rows_as_table(categoria, key_rows, per)}"
     return block, f"{categoria}.md", [row.fuente for row in key_rows]
 
 
@@ -445,7 +447,7 @@ def dataset_injection(
     key_names: dict[str, tuple[str, list[str]]] = {}
     for categoria, keys, named_keys, rows in named_categories(question, source, data_aliases, language):
         if named_keys:
-            block, reference, origins = rows_block(categoria, named_keys, rows)
+            block, reference, origins = rows_block(categoria, named_keys, rows, source)
             blocks.append(block)
             references.append(reference)
             fuentes.extend(origins)
