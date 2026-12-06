@@ -1,26 +1,30 @@
-"""Record the two README demo videos by driving the web interface with Playwright.
+"""Record the README demo videos by driving the web interface with Playwright.
 
-    uv run --group web python scripts/record_demo.py short
-    uv run --group web python scripts/record_demo.py long
+    uv run --group web python scripts/record_demo.py short [--lang en]
+    uv run --group web python scripts/record_demo.py long [--lang es]
     uv run --group web python scripts/record_demo.py short --dry-run
     uv run --group web python scripts/record_demo.py stills [--lang en]
 
-Writes `docs/assets/demo_short.mp4` or `docs/assets/demo_long.mp4`. The upload to
-YouTube is manual: this script only produces the file.
+Writes `docs/assets/demo_<video>_<lang>.mp4`, one file per language: `demo_short_en.mp4`,
+`demo_short_es.mp4`, `demo_long_en.mp4`, `demo_long_es.mp4`. Without `--lang`, the
+script records both languages, one after the other. The upload to YouTube is manual:
+this script only produces the files.
 
-**The two videos.**
+**The two videos.** Each video has the same scenes in both languages. The interface,
+the example wiki, the captions, the cards and the questions are in the language of the
+video (`TEXTS`, `CARDS`, `WIKIS`).
 
-  * `short` (about 75 s, interface in English, `examples/fairy-tales`): a generated
-    page, a cited answer in the pre-retrieval mode, a question the wiki does not
-    cover refused before any model call, and the audit of that refusal.
-  * `long` (about 4 to 5 min, interface in Spanish, `examples/nutricion`): the
-    picker, the ingestion of one document, the reading screen, the relations, the
-    vocabulary, one data table, the domain package of the Tools tab, a calculation
-    of a tool in the agent mode, a refusal and its audit, a figure of a data table
-    with the rows the model received, the save of a conversation, the lint and
-    repair, and the history. The document it ingests is `ods-magnesium.md` of the
-    wiki itself: the script deletes it from the copy, with its pages, before the
-    recording. `--source` ingests another document instead.
+  * `short` (about 75 s; `examples/fairy-tales` in English, `examples/cuentos-de-hadas`
+    in Spanish): a generated page, a cited answer in the pre-retrieval mode, a question
+    the wiki does not cover refused before any model call, and the audit of that refusal.
+  * `long` (about 4 to 5 min; `examples/nutrition` in English, `examples/nutricion` in
+    Spanish): the picker, the ingestion of one document, the reading screen, the
+    relations, the vocabulary, one data table, the domain package of the Tools tab, a
+    calculation of a tool in the agent mode, a refusal and its audit, a figure of a data
+    table with the rows the model received, the save of a conversation, the lint and
+    repair, and the history. The document it ingests is `ods-magnesium.md` of the wiki
+    itself: the script deletes it from the copy, with its pages, before the recording.
+    `--source` ingests another document instead.
 
 `stills` writes the README screenshot of the reading screen with two real answers,
 `docs/assets/web_read_chat_{en,es}.png`, and the screenshot of the history after four
@@ -83,21 +87,149 @@ FPS = 30
 
 @dataclass(frozen=True)
 class Video:
+    """One recording: `name` names the work directory and the output file, `kind` the
+    scenes (`short` or `long`), `texts` the captions, cards, questions and names of the
+    language of the video."""
     name: str
     wiki: str
     language: str
     cards: tuple[tuple[str, str], tuple[str, str]]
+    kind: str = ""
+    texts: dict[str, str] = field(default_factory=dict)
 
 
-VIDEOS = {
-    "short": Video("short", "fairy-tales", "en", (
-        ("LLM Wiki", "Your documents, compiled once into a wiki you can read and question. "
-                     "Every answer cites the pages it comes from."),
-        ("Local-first. Cited.", "github.com/Clod/harnessed-llmwiki"))),
-    "long": Video("long", "nutricion", "es", (
-        ("LLM Wiki", "Recorrido completo: ingesta, lectura, datos, herramientas, chat, mantenimiento e historial."),
-        ("Local-first. Con citas.", "github.com/Clod/harnessed-llmwiki"))),
+REPO = "github.com/Clod/harnessed-llmwiki"
+
+# The texts of each video, by language. The scenes are the same in both languages;
+# only these texts, and the wiki of that language, change.
+TEXTS = {
+    ("short", "en"): {
+        "page": "cinderella",
+        "intro": "A model wrote every page of this wiki from three PDF tales.",
+        "intro_links": "Each page names its sources and links to the related pages.",
+        "mode": "Pre-retrieval mode: the code searches the wiki first, then passes the pages to the model.",
+        "q_covered": "What do Cinderella and Snow White have in common?",
+        "cited": "Each claim cites the page it comes from. The answer took {took:.0f} s.",
+        "home": "A new conversation, from the home screen: the question is about the whole wiki.",
+        "off_intro": "Now a question the wiki does not cover.",
+        "q_off": "What is the capital of France?",
+        "refused": "Refused in {took:.1f} s. The question names no topic of the wiki, and the model was never called.",
+        "audit": "The audit shows the path of the question through the checks of the code.",
+    },
+    ("short", "es"): {
+        "page": "cenicienta",
+        "intro": "Un modelo escribió cada página de esta wiki a partir de tres cuentos en PDF.",
+        "intro_links": "Cada página nombra sus fuentes y enlaza las páginas relacionadas.",
+        "mode": "Modo Recuperación previa: el código busca primero en la wiki y después le pasa las páginas al modelo.",
+        "q_covered": "¿Qué tienen en común Cenicienta y Blancanieves?",
+        "cited": "Cada afirmación cita la página de la que sale. La respuesta tardó {took:.0f} s.",
+        "home": "Una conversación nueva, desde la pantalla de inicio: la pregunta es sobre toda la wiki.",
+        "off_intro": "Ahora, una pregunta que la wiki no cubre.",
+        "q_off": "¿Cuál es la capital de Francia?",
+        "refused": "Rechazada en {took:.1f} s. La pregunta no nombra ningún tema de la wiki, y el modelo nunca se llamó.",
+        "audit": "La auditoría muestra el camino de la pregunta por las comprobaciones del código.",
+    },
+    ("long", "en"): {
+        "page": "calcium",
+        "picker": "The web interface opens any wiki folder of the machine, and ships example wikis.",
+        "picker_wiki": "A nutrition wiki: eight fact sheets, and the pages the model wrote from them.",
+        "ingest": "Ingest: one document is added to the wiki, the magnesium fact sheet.",
+        "ingest_run": "The model writes the summary and the concept pages, and links them to the existing ones.",
+        "ingest_log": "Each line of the log is a step of the ingestion.",
+        "read": "Each sentence of a page names the document it comes from.",
+        "verify": "Verify compares each sentence of the page with the text of its sources.",
+        "verified": "The unsupported sentences are marked. The text of the page does not change.",
+        "relations": "Relations: the graph of the pages and of the links between them.",
+        "vocabulary": "Vocabulary: the names the wiki covers and their aliases.",
+        "alias": "capsicum",
+        "alias_caption": "The table says «Red bell pepper». The alias «capsicum» takes an Australian's question to that row.",
+        "data": "Data: tables with the figures as published, separate from the pages.",
+        "data_table": "legumes.md: the figures per 100 g of each legume, with their date and source.",
+        "tools": "Tools: the nutrition package calculates with code functions, not with the model.",
+        "tools_enabled": "Each wiki decides which packages it enables.",
+        "agent": "A question that needs a calculation, in the agent mode.",
+        "q_tool": "How much protein and fibre do 150 g of cooked lentils and 200 g of skim milk provide?",
+        "tool_done": "The code calculated the table with meal_totals, over legumes.md and dairy.md ({took:.0f} s).",
+        "off_intro": "A question the wiki does not cover.",
+        "q_off": "What is the capital of France?",
+        "refused": "Refused in {took:.1f} s: the code decided that the wiki does not cover it, and did not call the model.",
+        "audit": "The audit shows the path of the question through the checks.",
+        "pre": "Pre-retrieval: the code searches the wiki and the tables, and passes what it found to the model.",
+        "q_data": "How many calories does a capsicum have?",
+        "rows": "Under the answer, the rows the model received, to compare them with the figure.",
+        "save": "Save: the model drafts a page with the conversation.",
+        "save_title": "Calories of a capsicum",
+        "save_review": "The draft is reviewed, and can be edited, before the page is written.",
+        "maintain": "Maintain: review and repair the whole wiki.",
+        "maintain_run": "The model reviews each page and repairs the problems it finds.",
+        "history": "History: each ingestion, saved page and repair is a point of the wiki.",
+        "history_confirm": "The confirmation says which pages change before going back.",
+        "history_done": "The wiki went back to that point, and going back is also a new point.",
+        "fake_page": "Magnesium is a mineral that the body needs. ",
+    },
+    ("long", "es"): {
+        "page": "calcio",
+        "picker": "La interfaz web abre cualquier carpeta de wiki de la máquina, y trae wikis de ejemplo.",
+        "picker_wiki": "Una wiki de nutrición: ocho fichas en inglés, y sus páginas en castellano.",
+        "ingest": "Ingestar: se agrega un documento a la wiki, la ficha del magnesio.",
+        "ingest_run": "El modelo escribe el resumen y las páginas de concepto, y las enlaza con las existentes.",
+        "ingest_log": "Cada línea del registro es un paso de la ingesta.",
+        "read": "Cada oración de una página nombra el documento del que salió.",
+        "verify": "Verificar compara cada oración de la página con el texto de sus fuentes.",
+        "verified": "Las oraciones sin respaldo quedan marcadas. El texto de la página no cambia.",
+        "relations": "Relaciones: el grafo de las páginas y de los enlaces entre ellas.",
+        "vocabulary": "Vocabulario: los nombres que la wiki cubre y sus alias.",
+        "alias": "palta",
+        "alias_caption": "La tabla dice «Aguacate». El alias «palta» lleva la pregunta de un argentino a esa fila.",
+        "data": "Datos: tablas con las cifras tal como se publicaron, separadas de las páginas.",
+        "data_table": "legumes.md: las cifras cada 100 g de cada legumbre, con su fecha y su fuente.",
+        "tools": "Herramientas: el paquete de nutrición calcula con funciones de código, no con el modelo.",
+        "tools_enabled": "Cada wiki decide qué paquetes habilita.",
+        "agent": "Una pregunta que necesita una cuenta, en el modo agente.",
+        "q_tool": "¿Cuánta proteína y cuánta fibra dan 150 g de lentejas y 200 g de leche descremada?",
+        "tool_done": "El código calculó la tabla con meal_totals, sobre legumes.md y dairy.md ({took:.0f} s).",
+        "off_intro": "Una pregunta que la wiki no cubre.",
+        "q_off": "¿Cuál es la capital de Francia?",
+        "refused": "Rechazada en {took:.1f} s: el código decidió que la wiki no la cubre y no llamó al modelo.",
+        "audit": "La auditoría muestra el camino de la pregunta por las comprobaciones.",
+        "pre": "Recuperación previa: el código busca en la wiki y en las tablas, y le pasa lo que encontró al modelo.",
+        "q_data": "¿Cuántas calorías tiene la palta?",
+        "rows": "Debajo de la respuesta, las filas que recibió el modelo, para compararlas con la cifra.",
+        "save": "Guardar: el modelo redacta una página con la conversación.",
+        "save_title": "Calorías de la palta",
+        "save_review": "El borrador se revisa y se puede editar antes de escribir la página.",
+        "maintain": "Mantener: revisar y reparar toda la wiki.",
+        "maintain_run": "El modelo revisa cada página y repara los problemas que encuentra.",
+        "history": "Historial: cada ingesta, página guardada y reparación es un punto de la wiki.",
+        "history_confirm": "La confirmación dice qué páginas cambian antes de volver.",
+        "history_done": "La wiki volvió a ese punto, y la vuelta es también un punto nuevo.",
+        "fake_page": "El magnesio es un mineral que el cuerpo necesita. ",
+    },
 }
+
+CARDS = {
+    ("short", "en"): (("LLM Wiki", "Your documents, compiled once into a wiki you can read and question. "
+                                   "Every answer cites the pages it comes from."),
+                      ("Local-first. Cited.", REPO)),
+    ("short", "es"): (("LLM Wiki", "Tus documentos, compilados una sola vez en una wiki que podés leer y "
+                                   "consultar. Cada respuesta cita las páginas de las que sale."),
+                      ("Local-first. Con citas.", REPO)),
+    ("long", "en"): (("LLM Wiki", "Full tour: ingestion, reading, data, tools, chat, maintenance and history."),
+                     ("Local-first. Cited.", REPO)),
+    ("long", "es"): (("LLM Wiki", "Recorrido completo: ingesta, lectura, datos, herramientas, chat, "
+                                  "mantenimiento e historial."),
+                     ("Local-first. Con citas.", REPO)),
+}
+
+WIKIS = {("short", "en"): "fairy-tales", ("short", "es"): "cuentos-de-hadas",
+         ("long", "en"): "nutrition", ("long", "es"): "nutricion"}
+LANGUAGES = ("en", "es")
+
+# VIDEOS[kind][language]: `demo_<kind>_<language>.mp4`.
+VIDEOS = {kind: {lang: Video(f"{kind}_{lang}", WIKIS[kind, lang], lang, CARDS[kind, lang], kind,
+                             TEXTS[kind, lang])
+                 for lang in LANGUAGES}
+          for kind in ("short", "long")}
 
 
 @dataclass
@@ -146,11 +278,11 @@ def _serve(video: Video, dry_run: bool):
     home = work / "home"
     wiki_dir = home / video.wiki
     shutil.copytree(_PROJECT_ROOT / "examples" / video.wiki, wiki_dir, ignore=shutil.ignore_patterns(".git"))
-    if video.name == "long":
+    if video.kind == "long":
         _take_out_source(wiki_dir, LONG_SOURCE, work)
     settings = replace(WebSettings.from_env(), wiki_path=str(wiki_dir), wiki_home=home,
                        recent_file=work / "recent_wikis.json")
-    factory = _simulate(wiki_dir, video.language) if dry_run else None
+    factory = _simulate(wiki_dir, video) if dry_run else None
     if not dry_run:
         missing = [name for name, value in (("LLM_BASE_URL", settings.llm_base_url),
                                             ("LLM_API_KEY", settings.llm_api_key),
@@ -195,7 +327,7 @@ def _take_out_source(wiki_dir: Path, filename: str, work: Path) -> None:
         raise SystemExit(f"could not take {filename} out of the copy: {result.message}")
 
 
-def _simulate(wiki_dir: Path, language: str):
+def _simulate(wiki_dir: Path, video: Video):
     """Simulated chat agents, ingestion, lint and save draft, as the E2E tests use them."""
     from domain.chat.config import load_config
     from domain.chat import wiki_tools
@@ -214,7 +346,7 @@ def _simulate(wiki_dir: Path, language: str):
                 time.sleep(1)
             stem = Path(upload.name).stem
             create_page(wiki.db_path, wiki.path, "/wiki/summaries/", stem, stem.replace("-", " ").title(),
-                        "El magnesio es un mineral que el cuerpo necesita. " * 6, [])
+                        video.texts.get("fake_page", "") * 6, [])
             init_wiki_repo(wiki.path)
             auto_commit(wiki.path, f"ingest: {upload.name}")
         return [SimpleNamespace(status="ingested", doc_id=None) for _ in uploads]
@@ -229,7 +361,7 @@ def _simulate(wiki_dir: Path, language: str):
     ingest.ingest_uploads = fake_ingest
     ingest.lint_and_repair = fake_lint
     wiki_tools.draft_wiki_page = fake_draft
-    simulated = fake_agents(answer_for, language=language)
+    simulated = fake_agents(answer_for, language=video.language)
     simulated.agent.delay = 1.0
     simulated.agent.grounded = True
     agents = replace(simulated, config=load_config(wiki_dir))
@@ -272,10 +404,11 @@ document.addEventListener('DOMContentLoaded', () => {
 class Demo:
     """The recorded page, the timeline and the language of the captions."""
 
-    def __init__(self, page: Page, base: str):
+    def __init__(self, page: Page, base: str, texts: dict[str, str] | None = None):
         self.page = page
         self.base = base
         self.tl = Timeline()
+        self.t = texts or {}
 
     def say(self, text: str, hold: float = 0) -> None:
         # A click can start a navigation, or a redirect, that the caller did not wait for.
@@ -389,135 +522,128 @@ class Demo:
 
 # ── the two scripts ───────────────────────────────────────────────────────────
 
-SHORT_COVERED = "What do Cinderella and Snow White have in common?"
-SHORT_OFF_CORPUS = "What is the capital of France?"
-
-
 def drive_short(d: Demo) -> None:
-    page = d.page
-    page.goto(f"{d.base}/pages/concepts/cinderella")
+    page, t = d.page, d.t
+    page.goto(f"{d.base}/pages/concepts/{t['page']}")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(1200)
-    d.say("A model wrote every page of this wiki from three PDF tales.", 3.5)
-    d.say("Each page names its sources and links to the related pages.", 0)
+    d.say(t["intro"], 3.5)
+    d.say(t["intro_links"], 0)
     d.scroll(600, 2.5)
     d.scroll(-600, 0.8)
     d.say("")
 
-    d.say("Pre-retrieval mode: the code searches the wiki first, then passes the pages to the model.", 4.0)
+    d.say(t["mode"], 4.0)
     d.say("")
-    took = d.ask(SHORT_COVERED)
-    d.say(f"Each claim cites the page it comes from. The answer took {took:.0f} s.", 5.0)
+    took = d.ask(t["q_covered"])
+    d.say(t["cited"].format(took=took), 5.0)
 
     d.tab(_("Read"))                     # the home screen: no page goes with the question
-    d.say("A new conversation, from the home screen: the question is about the whole wiki.", 3.5)
+    d.say(t["home"], 3.5)
     d.clear()
-    d.say("Now a question the wiki does not cover.", 2.5)
+    d.say(t["off_intro"], 2.5)
     d.say("")
-    took = d.ask_refused(SHORT_OFF_CORPUS)
-    d.say(f"Refused in {took:.1f} s. The question names no topic of the wiki, and the model was never called.", 5.5)
+    took = d.ask_refused(t["q_off"])
+    d.say(t["refused"].format(took=took), 5.5)
 
-    d.say("The audit shows the path of the question through the checks of the code.", 0)
+    d.say(t["audit"], 0)
     d.audit()
     page.wait_for_timeout(3500)
     d.say("")
 
 
 LONG_SOURCE = "ods-magnesium.md"
-LONG_TOOL_QUESTION = "¿Cuánta proteína y cuánta fibra dan 150 g de lentejas y 200 g de leche descremada?"
-LONG_OFF_CORPUS = "¿Cuál es la capital de Francia?"
-LONG_DATA_QUESTION = "¿Cuántas calorías tiene la palta?"
 
 
 def drive_long(d: Demo, source: Path) -> None:
-    page = d.page
+    page, t = d.page, d.t
 
     # 1. The picker.
     page.goto(d.base.rsplit("/w/", 1)[0] + "/")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(800)
-    d.say("La interfaz web abre cualquier carpeta de wiki de la máquina, y trae wikis de ejemplo.", 3.5)
+    d.say(t["picker"], 3.5)
     d.glide(page.locator("a.wiki-name").first)
     page.wait_for_load_state("networkidle")
-    d.say("Una wiki de nutrición: ocho fichas en inglés, y sus páginas en castellano.", 3.5)
+    d.say(t["picker_wiki"], 3.5)
     d.say("")
 
     # 2. The ingestion of one document.
     d.tab(_("Ingest"))
-    d.say("Ingestar: se agrega un documento a la wiki, la ficha del magnesio.", 3.0)
+    d.say(t["ingest"], 3.0)
     page.locator("input[type=file]").set_input_files(str(source))
     page.wait_for_timeout(1200)
     d.glide(page.get_by_role("button", name=_("Ingest"), exact=True))
-    d.say("El modelo escribe el resumen y las páginas de concepto, y las enlaza con las existentes.", 0)
+    d.say(t["ingest_run"], 0)
     d.wait_fast(18, d.log_closed)
-    d.say("Cada línea del registro es un paso de la ingesta.", 3.0)
+    d.say(t["ingest_log"], 3.0)
     d.say("")
 
     # 3. The reading screen: a concept page, its citations, its verification.
-    page.goto(f"{d.base}/pages/concepts/calcio")
+    page.goto(f"{d.base}/pages/concepts/{t['page']}")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(800)
-    d.say("Cada oración de una página nombra el documento del que salió.", 4.0)
+    d.say(t["read"], 4.0)
     d.scroll(700, 2.0)
     d.scroll(-700, 0.6)
     verify = page.locator("form").get_by_role("button", name=_("Verify"), exact=True)
     if verify.count() and verify.is_enabled():
         before = page.locator("#verification-state").inner_text()
-        d.say("Verificar compara cada oración de la página con el texto de sus fuentes.", 0)
+        d.say(t["verify"], 0)
         d.glide(verify)
         d.wait_fast(8, lambda: page.locator("#verification-state").count() > 0
                     and page.locator("#verification-state").inner_text() != before)
-        d.say("Las oraciones sin respaldo quedan marcadas. El texto de la página no cambia.", 3.5)
+        d.say(t["verified"], 3.5)
     d.say("")
 
     # 4. Relations and vocabulary.
     d.tab(pgettext_tab("Relations"))
     page.wait_for_function("document.getElementById('relations')?.dataset.settled === '1'", timeout=30_000)
-    d.say("Relaciones: el grafo de las páginas y de los enlaces entre ellas.", 4.5)
+    d.say(t["relations"], 4.5)
     d.tab(_("Vocabulary"))
-    d.say("Vocabulario: los nombres que la wiki cubre y sus alias.", 3.0)
-    palta = page.get_by_text("palta", exact=True).first
-    if palta.count():
-        d.glide(palta, click=False)
-        d.say("La tabla dice «Aguacate». El alias «palta» lleva la pregunta de un argentino a esa fila.", 4.5)
+    d.say(t["vocabulary"], 3.0)
+    alias = page.get_by_text(t["alias"], exact=True).first
+    if alias.count():
+        d.glide(alias, click=False)
+        d.say(t["alias_caption"], 4.5)
     d.say("")
 
     # 5. One data table, and the domain package that calculates with it.
     d.tab(pgettext_tab("Data"))
-    d.say("Datos: tablas con las cifras tal como se publicaron, separadas de las páginas.", 3.0)
+    d.say(t["data"], 3.0)
     d.glide(page.locator("a[href*='category=legumes']").first)
     page.wait_for_load_state("networkidle")
-    d.say("legumes.md: las cifras cada 100 g de cada legumbre, con su fecha y su fuente.", 4.0)
+    d.say(t["data_table"], 4.0)
     d.tab(pgettext_tab("Tools"))
     domain = page.locator("details.domain").filter(has_text="nutrition").first
     d.glide(domain.locator("> summary"))
     page.wait_for_timeout(800)
-    d.say("Herramientas: el paquete de nutrición calcula con funciones de código, no con el modelo.", 4.0)
+    d.say(t["tools"], 4.0)
     d.glide(domain.locator("input[type=checkbox]").first, click=False)
-    d.say("Cada wiki decide qué paquetes habilita.", 3.0)
+    d.say(t["tools_enabled"], 3.0)
     d.say("")
 
     # 6. A calculation of a tool, in the agent mode.
     d.tab(_("Read"))                     # the home screen: the question is about the whole wiki
     d.mode("agent")
-    d.say("Una pregunta que necesita una cuenta, en el modo agente.", 2.5)
+    d.say(t["agent"], 2.5)
     d.say("")
-    took = d.ask(LONG_TOOL_QUESTION)
+    took = d.ask(t["q_tool"])
     table = page.locator("#messages .a").last.locator("table").last
     if table.count():
         d.glide(table, click=False)
-    d.say(f"El código calculó la tabla con meal_totals, sobre legumes.md y dairy.md ({took:.0f} s).", 6.0)
+    d.say(t["tool_done"].format(took=took), 6.0)
     d.say("")
 
     # 7. A refusal and its audit.
     d.clear()
     d.mode("pre-retrieval")
-    d.say("Una pregunta que la wiki no cubre.", 2.0)
+    d.say(t["off_intro"], 2.0)
     d.say("")
     reading = page.url
-    took = d.ask_refused(LONG_OFF_CORPUS)
-    d.say(f"Rechazada en {took:.1f} s: el código decidió que la wiki no la cubre y no llamó al modelo.", 5.0)
-    d.say("La auditoría muestra el camino de la pregunta por las comprobaciones.", 0)
+    took = d.ask_refused(t["q_off"])
+    d.say(t["refused"].format(took=took), 5.0)
+    d.say(t["audit"], 0)
     d.audit()
     page.wait_for_timeout(3500)
     d.say("")
@@ -527,25 +653,25 @@ def drive_long(d: Demo, source: Path) -> None:
 
     # 8. A figure of a data table, and the rows the model received.
     d.clear()
-    d.say("Recuperación previa: el código busca en la wiki y en las tablas, y le pasa lo que encontró al modelo.", 4.0)
+    d.say(t["pre"], 4.0)
     d.say("")
-    d.ask(LONG_DATA_QUESTION)
+    d.ask(t["q_data"])
     rows = page.locator("#messages .a").last.locator("details.data-tables > summary")
     if rows.count():
         d.glide(rows)
         page.wait_for_timeout(800)
-        d.say("Debajo de la respuesta, las filas que recibió el modelo, para compararlas con la cifra.", 4.5)
+        d.say(t["rows"], 4.5)
     d.say("")
 
     # 9. The save of the conversation, after the review of the draft.
-    d.say("Guardar: el modelo redacta una página con la conversación.", 2.5)
+    d.say(t["save"], 2.5)
     d.glide(page.locator("#save-btn"))
     title = page.locator("#save-panel input[name=title]")
     d.glide(title)
-    title.press_sequentially("Calorías de la palta", delay=40)
+    title.press_sequentially(t["save_title"], delay=40)
     d.glide(page.locator("#save-panel .primary"))
     d.wait_fast(5, lambda: page.locator("dialog.review[open]").count() > 0)
-    d.say("El borrador se revisa y se puede editar antes de escribir la página.", 4.0)
+    d.say(t["save_review"], 4.0)
     d.glide(page.locator("dialog.review").get_by_role("button", name=_("Save to wiki")))
     expect(page.locator("#save-result .ok")).to_be_visible(timeout=60_000)
     page.wait_for_timeout(2500)
@@ -553,26 +679,26 @@ def drive_long(d: Demo, source: Path) -> None:
 
     # 10. Lint and repair.
     d.tab(_("Maintain"))
-    d.say("Mantener: revisar y reparar toda la wiki.", 2.5)
+    d.say(t["maintain"], 2.5)
     d.glide(page.get_by_role("button", name=_("Run Wiki Lint & Repair")))
     page.wait_for_timeout(1000)
     d.glide(page.locator("#confirm-lint").get_by_role("button", name=_("Review and repair")))
-    d.say("El modelo revisa cada página y repara los problemas que encuentra.", 0)
+    d.say(t["maintain_run"], 0)
     d.wait_fast(25, d.log_closed)
     d.say("", 2.5)
 
     # 11. History: back to an earlier point.
     d.tab(_("History"))
-    d.say("Historial: cada ingesta, página guardada y reparación es un punto de la wiki.", 4.0)
+    d.say(t["history"], 4.0)
     point = page.locator("li.commit").nth(1)
     d.glide(point.get_by_role("button", name=_("Go back to this point")))
     expect(point.locator(".confirm")).to_be_visible()
-    d.say("La confirmación dice qué páginas cambian antes de volver.", 3.5)
+    d.say(t["history_confirm"], 3.5)
     go_back = point.locator(".confirm").get_by_role("button", name=_("Go back to this point"))
     page.wait_for_function("b => b['htmx-internal-data']?.initHash", arg=go_back.element_handle())
     d.glide(go_back)
     expect(page.locator("#progress .log")).to_contain_text("🏁", timeout=120_000)
-    d.say("La wiki volvió a ese punto, y la vuelta es también un punto nuevo.", 4.0)
+    d.say(t["history_done"], 4.0)
     d.say("")
 
 
@@ -620,9 +746,9 @@ def record(video: Video, url: str, dry_run: bool, source: Path | None) -> tuple[
         ctx.add_init_script(_OVERLAY)
         ctx.set_default_timeout(30_000)
         page = ctx.new_page()
-        demo = Demo(page, f"{url}/w/{video.wiki}")
+        demo = Demo(page, f"{url}/w/{video.wiki}", video.texts)
         try:
-            if video.name == "short":
+            if video.kind == "short":
                 drive_short(demo)
             else:
                 drive_long(demo, source)
@@ -771,8 +897,8 @@ def main() -> None:
     parser.add_argument("--source", type=Path, help="the document the long video ingests "
                         f"(default: {LONG_SOURCE}, taken out of the copy of the wiki)")
     parser.add_argument("--dry-run", action="store_true", help="simulated model: checks the script")
-    parser.add_argument("--lang", choices=sorted(STILLS), action="append",
-                        help="stills only: the language to capture (default: all)")
+    parser.add_argument("--lang", choices=LANGUAGES, action="append",
+                        help="the language to record (default: all, one after the other)")
     args = parser.parse_args()
     if args.video == "stills":
         for lang in args.lang or sorted(STILLS):
@@ -783,20 +909,24 @@ def main() -> None:
                 capture_stills(url, out_dir, lang)
             print(f"wrote web_read_chat_{lang}.png and web_history_{lang}.png in {out_dir}")
         return
-    video = VIDEOS[args.video]
     if args.source and not args.source.is_file():
         raise SystemExit(f"--source: {args.source} is not a file")
-    source = args.source or (WORK / video.name / LONG_SOURCE)
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not on PATH")
-    i18n.set_language(video.language)   # the labels the script clicks, in the language of the interface
+    for lang in args.lang or LANGUAGES:
+        record_video(VIDEOS[args.video][lang], args.dry_run, args.source)
 
-    with _serve(video, args.dry_run) as url:
+
+def record_video(video: Video, dry_run: bool, source: Path | None) -> None:
+    """Record one video in one language, post-produce it, and write `demo_<kind>_<lang>.mp4`."""
+    source = source or (WORK / video.name / LONG_SOURCE)
+    i18n.set_language(video.language)   # the labels the script clicks, in the language of the interface
+    with _serve(video, dry_run) as url:
         print(f"recording the {video.name} video…")
-        raw, tl = record(video, url, args.dry_run, source)
+        raw, tl = record(video, url, dry_run, source)
     work = WORK / video.name
     (work / "timeline.json").write_text(json.dumps({"spans": tl.spans}, indent=2))
-    out = (work if args.dry_run else ASSETS) / f"demo_{video.name}.mp4"
+    out = (work if dry_run else ASSETS) / f"demo_{video.name}.mp4"
     print(f"post-producing ({len(tl.spans)} sped-up span(s))…")
     build(video, raw, tl, out)
     duration = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",

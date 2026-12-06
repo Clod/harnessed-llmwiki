@@ -314,6 +314,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The demo videos in English and Spanish** (`scripts/record_demo.py --lang`). A
+  reader of the Spanish README opened the 1-minute demo and saw the interface and the
+  captions in English. Each video now exists in both languages, over the example wiki
+  of that language: `demo_short_{en,es}.mp4` and `demo_long_{en,es}.mp4`. Each README
+  links the two videos of its language.
 - **The chat no longer sends the user to a save form that does not exist.** A user
   who asked the chat to save an answer was told to fill in the form «Save last
   response to wiki» below the chat, a form of the marimo interface. The default
