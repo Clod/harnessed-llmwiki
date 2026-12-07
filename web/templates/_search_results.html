@@ -1,0 +1,13 @@
+{% if found is not none %}
+  {% if found.widened %}<p class="search-note" role="status">{{ _("No page contains every word. These pages contain some of them.") }}</p>{% endif %}
+  {% if found.hits %}
+  <ol class="search-results" aria-label="{{ _('Pages that contain the words') }}">
+    {% for hit in found.hits %}<li>
+      <a href="/w/{{ wiki_id }}/pages/{{ hit.page }}" title="wiki/{{ hit.page }}.md">
+        <span class="search-title">{{ hit.title }}</span>{% if hit.section %}<span class="search-section">{{ hit.section }}</span>{% endif %}
+        <span class="search-snippet">{% for text, marked in hit.snippet %}{% if marked %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</span>
+      </a>
+    </li>{% endfor %}
+  </ol>
+  {% else %}<p class="search-note" role="status">{{ _("No page contains those words.") }}</p>{% endif %}
+{% endif %}

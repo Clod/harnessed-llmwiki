@@ -12,7 +12,7 @@ Las capturas muestran la interfaz en castellano y la wiki de ejemplo
 
 | Capítulo | Qué hace el usuario |
 |---|---|
-| [1. Primeros pasos](01_primeros_pasos.md) | Instala la aplicación, elige una wiki, encuentra las pestañas |
+| [1. Primeros pasos](01_primeros_pasos.md) | Instala la aplicación, elige una wiki, encuentra las pestañas, busca en las páginas |
 | [2. Hacer preguntas](02_hacer_preguntas.md) | Hace una pregunta a la wiki, lee las citas y las marcas, guarda una respuesta como página |
 | [3. Agregar documentos](03_agregar_documentos.md) | Sube un documento, o escanea la carpeta `sources/` |
 | [4. Tablas de datos](04_tablas_de_datos.md) | Guarda cifras en tablas y pide una |

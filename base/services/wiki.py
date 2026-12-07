@@ -17,6 +17,7 @@ from pathlib import Path
 from domain.datasets.frontmatter import parse_frontmatter, render_frontmatter, split_frontmatter
 from domain.messages import M_
 from domain.tools.db import get_connection, open_db, seed_workspace_row
+from domain.tools.search import PageSearch, search_pages
 from domain.wiki_registry import copy_destination, is_wiki_dir
 from domain.wiki_settings import load_wiki_language, write_language
 
@@ -570,3 +571,9 @@ def graph(wiki: Wiki) -> dict:
         dst["degree"] += 1
         edges.append({"source": src["id"], "target": dst["id"], "type": r["reference_type"]})
     return {"nodes": sorted(nodes.values(), key=lambda n: (n["kind"], n["id"])), "edges": edges}
+
+
+def search_page_text(wiki: Wiki, text: str) -> PageSearch:
+    """The pages of `wiki` whose text matches `text`, one entry per page, for the
+    text search of the reading screen (`domain.tools.search.search_pages`)."""
+    return search_pages(wiki.db_path, text, wiki.language)

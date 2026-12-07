@@ -1309,6 +1309,18 @@ msgstr "Escribir la página en la wiki tal como está en el editor"
 msgid "Save to wiki"
 msgstr "Guardar en la wiki"
 
+#: web/templates/_search_results.html
+msgid "No page contains every word. These pages contain some of them."
+msgstr "Ninguna página contiene todas las palabras. Estas páginas contienen algunas."
+
+#: web/templates/_search_results.html
+msgid "Pages that contain the words"
+msgstr "Páginas que contienen las palabras"
+
+#: web/templates/_search_results.html
+msgid "No page contains those words."
+msgstr "Ninguna página contiene esas palabras."
+
 #: web/templates/_sources_panel.html web/templates/picker.html
 msgid "Sources"
 msgstr "Fuentes"
@@ -2610,9 +2622,9 @@ msgstr "Chat"
 msgid "Index of pages"
 msgstr "Índice de páginas"
 
-#: web/templates/page.html web/templates/relations.html
-msgid "Search for a page…"
-msgstr "Buscar una página…"
+#: web/templates/page.html
+msgid "Search titles…"
+msgstr "Buscar títulos…"
 
 #: web/templates/page.html
 msgid "Filter pages"
@@ -2621,6 +2633,30 @@ msgstr "Filtrar páginas"
 #: web/templates/page.html
 msgid "Filter the index by page title"
 msgstr "Filtrar el índice por el título de la página"
+
+#: web/templates/page.html
+msgid "Search the text…"
+msgstr "Buscar en texto…"
+
+#: web/templates/page.html
+msgid "Search the text of the pages"
+msgstr "Buscar en el texto de las páginas"
+
+#: web/templates/page.html
+msgid ""
+"Search words in the text of the pages. Accents and case do not count. A phrase between double quotes must appear "
+"exactly as written"
+msgstr ""
+"Busca palabras en el texto de las páginas. Los tildes y las mayúsculas no cuentan. Una frase entre comillas tiene que"
+" aparecer tal como está escrita"
+
+#: web/templates/page.html
+msgid "Search the text of the pages instead of their titles"
+msgstr "Buscar en el texto de las páginas en lugar de sus títulos"
+
+#: web/templates/page.html
+msgid "Text"
+msgstr "Texto"
 
 #: web/templates/page.html
 msgid "Go to the Home screen of the wiki: a question asked there is about the whole wiki, with no page open"
@@ -2931,6 +2967,10 @@ msgstr "{nodes} nodos · {edges} relaciones"
 #: web/templates/relations.html
 msgid "Graph controls"
 msgstr "Controles del grafo"
+
+#: web/templates/relations.html
+msgid "Search for a page…"
+msgstr "Buscar una página…"
 
 #: web/templates/relations.html
 msgid "Search for a page in the graph"

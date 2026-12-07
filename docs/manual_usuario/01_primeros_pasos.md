@@ -76,6 +76,43 @@ El encabezado tiene, de izquierda a derecha:
 - **EN | ES**: el idioma de la interfaz. El idioma de la interfaz no cambia el
   idioma de la wiki.
 
+## Buscar una página
+
+El índice lista las páginas por título. Un usuario que quiere leer sobre la
+absorción del hierro escribe «absorción» en el campo del índice y no encuentra
+ninguna página: ningún título de la wiki `nutricion` tiene esa palabra. El
+switch **Texto** hace que el mismo campo busque en el texto de las páginas.
+
+![La pestaña Leer con el índice abierto: el campo tiene «absorción», el switch
+Texto está encendido y una lista reemplaza al índice. La primera entrada es
+Hierro, sección Definición, con un fragmento donde «absorción» está
+resaltada.](imagenes/01_3-buscar.png)
+
+1. Si el índice está oculto, hacer clic en **Índice** en el encabezado.
+2. Escribir una palabra en el campo «Buscar títulos…». El índice deja las
+   páginas cuyo título la contiene.
+3. Para buscar en el texto de las páginas, marcar **Texto**. El campo pasa a
+   decir «Buscar en texto…», y una lista de páginas reemplaza al índice.
+4. Hacer clic en una entrada de la lista para abrir su página. La página abierta
+   muestra la misma búsqueda, así que las otras entradas siguen a un clic.
+5. Desmarcar **Texto** para volver a ver el índice.
+
+Cada entrada de la lista da el título de la página, su sección y un fragmento de
+su texto con las palabras resaltadas. «absorción» lista 7 páginas. La primera es
+Hierro: «cuya absorción depende de su origen: hemo (animal) o no hemo
+(vegetal)».
+
+- **Los tildes y las mayúsculas** no cuentan, y una palabra coincide en
+  cualquiera de sus formas: «absorcion» lista las mismas 7 páginas que
+  «absorción».
+- **Una frase entre comillas** tiene que aparecer tal como está escrita, con sus
+  tildes. `"vitamina D"` lista las 13 páginas que tienen esas dos palabras
+  juntas.
+- **Ninguna página con todas las palabras**: la lista muestra las páginas que
+  tienen algunas, debajo del aviso «Ninguna página contiene todas las palabras.
+  Estas páginas contienen algunas.» «absorción hierro zinc» lista 11 páginas con
+  ese aviso.
+
 ## Ejemplo
 
 La wiki `nutricion` tiene ocho documentos en inglés sobre nutrientes y 35
@@ -86,6 +123,7 @@ documento del que salió la oración.
 
 ## Lo que este capítulo no cubre
 
+- **Las páginas index, overview y log.** El switch **Texto** no busca en ellas.
 - **Usuarios.** La aplicación no tiene cuentas ni contraseña. Escucha solo en
   `localhost`, para un usuario en una máquina.
 - **El idioma de una wiki.** El idioma se elige al crear la wiki. La pestaña

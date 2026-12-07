@@ -27,6 +27,49 @@ function filterIndex(q) {
     g.hidden = !any;
   });
 }
+// One box, two modes. With the "Text" switch off, the box filters the index by
+// title; on, it searches the text of the pages and a list replaces the index.
+// The mode and the text are kept for the tab's session, per wiki, so a page
+// opened from the list shows the same search.
+(() => {
+  const box = document.getElementById("index-search"), mode = document.getElementById("index-mode");
+  if (!box || !mode) return;
+  const groups = document.getElementById("index-groups"), results = document.getElementById("search-results");
+  const key = "llmwiki." + box.dataset.wiki + ".search";
+  const session = { get() { try { return JSON.parse(sessionStorage.getItem(key)) || {}; } catch { return {}; } },
+                    set(v) { try { sessionStorage.setItem(key, JSON.stringify(v)); } catch {} } };
+  let timer = null;
+  function labels() {
+    const d = box.dataset, on = mode.checked;
+    box.placeholder = on ? d.textPlaceholder : d.titlePlaceholder;
+    box.setAttribute("aria-label", on ? d.textLabel : d.titleLabel);
+    box.title = on ? d.textTip : d.titleTip;
+  }
+  function run() {
+    clearTimeout(timer);
+    const q = box.value.trim();
+    session.set({ text: mode.checked, q: box.value });
+    if (!mode.checked || !q) {
+      results.hidden = true; results.innerHTML = ""; groups.hidden = false;
+      filterIndex(mode.checked ? "" : box.value);
+      return;
+    }
+    filterIndex("");
+    groups.hidden = true; results.hidden = false;
+    htmx.ajax("GET", "/w/" + encodeURIComponent(box.dataset.wiki) + "/search?q=" + encodeURIComponent(q), { target: results, swap: "innerHTML" });
+  }
+  box.addEventListener("input", () => {
+    if (!mode.checked) { run(); return; }
+    clearTimeout(timer);
+    timer = setTimeout(run, 300);
+  });
+  mode.addEventListener("change", () => { labels(); run(); });
+  const saved = session.get();
+  if (saved.text || saved.q) {
+    mode.checked = !!saved.text; box.value = saved.q || "";
+    labels(); run();
+  }
+})();
 function toggleConfirm(open) {
   const panel = document.getElementById("confirm-delete");
   panel.hidden = !open;
