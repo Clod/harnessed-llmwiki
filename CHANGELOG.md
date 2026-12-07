@@ -745,6 +745,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **The summary pages no longer end in a stray footnote line.** The page «12 Cauciones
+  Bursátiles» ended in `[^1]: 12 Cauciones Bursátiles.docx`, a line that repeated the
+  «Archivo» of the source information: the generator writes it, the text never cites it,
+  and the interface rendered it as plain text. The interface now leaves out a footnote
+  definition that the text does not cite (`web/render.py`, `drop_uncited_footnotes`). The
+  page files do not change.
 - **A figure check that marked the basis of a food table in red.** The answer «113 mg
   of calcium per 100 g» showed «100» underlined in red, as a figure without support,
   although every food table declares `per: 100 g`. The rows the model receives now

@@ -109,6 +109,28 @@ def blank_before_lists(body: str) -> str:
     return "\n".join(out)
 
 
+# A footnote definition (`[^1]: 12 Cauciones Bursátiles.docx`, the last line of a summary
+# page), with the private-use marks of a verification that may open the line.
+_FOOTNOTE_DEF = re.compile(r"^([\ue000-\uf8ff]*)\[\^([^\]\s]+)\]:[^\n]*$", re.M)
+_MARKS = re.compile(r"[\ue000-\uf8ff]")
+
+
+def drop_uncited_footnotes(body: str) -> str:
+    """`body` without the footnote definitions that its text never cites.
+
+    The generator ends each summary page with `[^1]: <source file>`, and the text
+    of the page does not cite `[^1]`: the line only repeated the «Archivo» of the
+    source information. A cited footnote stays. The private-use marks of a
+    verification inside a dropped line stay, so every mark keeps its pair."""
+    definitions = {m.group(2) for m in _FOOTNOTE_DEF.finditer(body)}
+    if not definitions:
+        return body
+    rest = _FOOTNOTE_DEF.sub("", body)
+    cited = {label for label in definitions if f"[^{label}]" in rest}
+    return _FOOTNOTE_DEF.sub(
+        lambda m: m.group(0) if m.group(2) in cited else "".join(_MARKS.findall(m.group(0))), body)
+
+
 def render_markdown(wiki_id: str, text: str, page: str | None, pages: Collection[str],
                     sources: Collection[str] = frozenset()) -> str:
     """Render markdown to HTML with every internal reference pointing into the app.
@@ -124,11 +146,13 @@ def render_markdown(wiki_id: str, text: str, page: str | None, pages: Collection
     new tab; it stays a source when a page has the same name (`notas.md`). An image kept from a PDF source
     (`![Imagen, página 3](.llmwiki/cache/local/<id>/images/<file>)`) becomes the route that serves it, and so
     does a link to one (the thumbnails of a summary's "Figures" section). A link to an external address, a mail address or an anchor stays
-    untouched.
+    untouched. A footnote definition that the text never cites is dropped
+    (`drop_uncited_footnotes`).
     """
     pages = set(pages)
     sources = set(sources)
     _block, body = split_frontmatter(text)
+    body = drop_uncited_footnotes(body)
     base_dir = posixpath.dirname(page) if page else ""
 
     def resolve(target: str) -> str | None:

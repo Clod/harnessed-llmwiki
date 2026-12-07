@@ -349,3 +349,32 @@ def test_a_list_marker_inside_a_code_block_or_a_list_item_continuation_is_left_a
     assert "<li>" not in code
     continued = render("- uno\n  sigue el uno\n- dos")
     assert continued.count("<li>") == 2 and "<p>" not in continued
+
+
+# ── footnotes: the `[^1]: <file>` line of a summary page ─────────────────────
+
+SUMMARY_END = "## Información de la fuente\n\n- **Archivo:** 12 Cauciones Bursátiles.docx\n\n[^1]: 12 Cauciones Bursátiles.docx\n"
+
+
+def test_a_footnote_the_text_never_cites_is_not_shown():
+    html = render(SUMMARY_END, page="summaries/tale")
+    assert "[^1]" not in html
+    assert "12 Cauciones Bursátiles.docx" in html          # the «Archivo» line stays
+
+
+def test_a_cited_footnote_is_rendered_as_before():
+    # Markdown reads the definition as a link reference, so the citation becomes a link.
+    html = render("Cinderella lost a slipper.[^1]\n\n[^1]: tale.pdf\n", page="concepts/cinderella")
+    assert '<a href="tale.pdf">^1</a>' in html
+
+
+def test_a_verified_page_does_not_show_an_uncited_footnote():
+    html = marked("Cinderella lost a slipper.\n\n[^1]: tale.pdf\n",
+                  [("Cinderella lost a slipper.", "tale.pdf")])
+    assert "[^1]" not in html and "Cinderella lost a slipper." in html
+
+
+def test_a_mark_over_the_dropped_line_keeps_its_pair():
+    html = marked("Cinderella lost a slipper.\n\n[^1]: tale.pdf\n",
+                  [("[^1]: tale.pdf", None)])
+    assert "[^1]" not in html and "" not in html and "" not in html
