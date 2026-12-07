@@ -12,7 +12,7 @@ The examples use the two nutrition example wikis: `nutrition`, in English, and
 
 | Chapter | What the user does |
 |---|---|
-| [1. Getting started](01_getting_started.md) | Install the application, choose a wiki, find the tabs |
+| [1. Getting started](01_getting_started.md) | Install the application, choose a wiki, find the tabs, search the pages |
 | [2. Asking questions](02_asking_questions.md) | Ask the wiki a question, read the citations and the marks, save an answer as a page |
 | [3. Adding documents](03_adding_documents.md) | Upload a document, or scan the folder `sources/` |
 | [4. Data tables](04_data_tables.md) | Keep figures in tables and ask for one |

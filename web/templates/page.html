@@ -23,10 +23,16 @@ try {
   <aside class="index" id="index" aria-label="{{ _('Index of pages') }}">
     <div class="column panel">
       <div class="index-filter">
-        <input class="field index-search" type="search" placeholder="{{ _('Search for a page…') }}" aria-label="{{ _('Filter pages') }}" title="{{ _('Filter the index by page title') }}"
-               oninput="filterIndex(this.value)">
+        <input class="field index-search" id="index-search" type="search" placeholder="{{ _('Search titles…') }}" aria-label="{{ _('Filter pages') }}" title="{{ _('Filter the index by page title') }}"
+               data-wiki="{{ wiki_id }}"
+               data-title-placeholder="{{ _('Search titles…') }}" data-title-label="{{ _('Filter pages') }}" data-title-tip="{{ _('Filter the index by page title') }}"
+               data-text-placeholder="{{ _('Search the text…') }}" data-text-label="{{ _('Search the text of the pages') }}"
+               data-text-tip="{{ _('Search words in the text of the pages. Accents and case do not count. A phrase between double quotes must appear exactly as written') }}">
+        <label class="index-mode" title="{{ _('Search the text of the pages instead of their titles') }}">
+          <input type="checkbox" role="switch" id="index-mode">{{ _("Text") }}
+        </label>
       </div>
-      <nav class="column-body index-nav" aria-label="{{ _('Pages') }}"><div id="index-groups">{% include "_index_groups.html" %}</div></nav>
+      <nav class="column-body index-nav" aria-label="{{ _('Pages') }}"><div id="index-groups">{% include "_index_groups.html" %}</div><div id="search-results" hidden></div></nav>
     </div>
   </aside>
 

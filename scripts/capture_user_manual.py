@@ -54,6 +54,7 @@ class Language:
     names: dict[str, str]       # the English name of each shot → its file name
     pages: dict[str, str]       # calcium, iron → the slug of the concept page
     questions: dict[str, str]   # the shot → the question it asks
+    search: str                 # the words the search shot types with the switch «Text» on
     sentences: tuple[str, str]  # the sentences the history shot adds to calcium and iron
 
 
@@ -69,6 +70,7 @@ LANGUAGES = {
             "tool_answer": "How much protein and fibre do 150 g of lentils and 200 g of skim milk give?",
             "audit": "What is heme iron?",
         },
+        search="absorption",
         sentences=("Dairy foods are the main source of calcium in the diet.",
                    "Vitamin C helps the body absorb nonheme iron."),
     ),
@@ -76,7 +78,7 @@ LANGUAGES = {
         images=_PROJECT_ROOT / "docs" / "manual_usuario" / "imagenes",
         wiki="nutricion",
         names={
-            "01_1-picker": "01_1-selector", "01_2-read": "01_2-leer", "02_1-answer": "02_1-respuesta",
+            "01_1-picker": "01_1-selector", "01_2-read": "01_2-leer", "01_3-search": "01_3-buscar", "02_1-answer": "02_1-respuesta",
             "03_1-ingest": "03_1-ingestar", "04_1-data": "04_1-datos", "04_2-figure": "04_2-cifra",
             "05_1-vocabulary": "05_1-vocabulario", "06_1-tools": "06_1-herramientas",
             "06_2-tool-answer": "06_2-respuesta-herramienta", "07_1-maintain": "07_1-mantener",
@@ -90,6 +92,7 @@ LANGUAGES = {
             "tool_answer": "¿Cuánta proteína y cuánta fibra dan 150 g de lentejas y 200 g de leche descremada?",
             "audit": "¿Qué es el hierro hemo?",
         },
+        search="absorción",
         sentences=("Los lácteos son la fuente principal de calcio en la dieta.",
                    "La vitamina C ayuda al cuerpo a absorber el hierro no hemo."),
     ),
@@ -180,6 +183,18 @@ def read(page: Page, url: str) -> None:
     _open(page, f"{url}/w/{LANG.wiki}/pages/concepts/{LANG.pages['calcium']}")
 
 
+def search(page: Page, url: str) -> None:
+    """The index open, the switch «Text» on and the list of the pages whose text has the words."""
+    _open(page, f"{url}/w/{LANG.wiki}/pages/concepts/{LANG.pages['calcium']}")
+    if page.locator("#index-btn").get_attribute("aria-pressed") != "true":
+        page.locator("#index-btn").click()
+    page.locator("#index-mode").check()
+    page.locator("#index-search").fill(LANG.search)
+    expect(page.locator("#search-results a").first).to_be_visible()
+    page.locator("#index-search").blur()          # the focus shows the help text over the list
+    page.wait_for_timeout(500)                     # the help text fades out
+
+
 def answer(page: Page, url: str) -> None:
     _open(page, f"{url}/w/{LANG.wiki}/pages/concepts/{LANG.pages['calcium']}")
     ask(page, LANG.questions["answer"], "pre-retrieval")
@@ -259,6 +274,7 @@ def audit(page: Page, url: str) -> None:
 SHOTS = (
     Shot("01_1-picker", False, picker),
     Shot("01_2-read", False, read),
+    Shot("01_3-search", False, search),
     Shot("02_1-answer", True, answer),
     Shot("03_1-ingest", False, ingest),
     Shot("04_1-data", False, data),

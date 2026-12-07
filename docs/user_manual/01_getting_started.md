@@ -76,6 +76,38 @@ The header holds, from left to right:
 - **EN | ES**: the language of the interface. The language of the interface does
   not change the language of the wiki.
 
+## Find a page
+
+The index lists the pages by title. A user who wants to read about the
+absorption of iron types «absorption» in the index field and finds no page: no
+title of the wiki `nutrition` has that word. The switch **Text** makes the same
+field search the text of the pages.
+
+![The tab Read with the index open: the field holds «absorption», the switch Text
+is on, and a list replaces the index. The first entry is Heme Iron, section
+Definition, with a fragment where «absorption» is highlighted.](images/01_3-search.png)
+
+1. If the index is hidden, click **Index** in the header.
+2. Type a word in the field «Search titles…». The index keeps the pages whose
+   title contains it.
+3. To search the text of the pages, tick **Text**. The field becomes «Search the
+   text…», and a list of pages replaces the index.
+4. Click an entry of the list to open its page. The page opened shows the same
+   search, so the other entries stay one click away.
+5. Untick **Text** to see the index again.
+
+Each entry of the list gives the title of the page, its section and a fragment
+of its text with the words highlighted. «absorption» lists 9 pages. The first
+one is Heme Iron: «Vitamin C improves the absorption of plant iron».
+
+- **Accents and case** do not count, and a word matches in any form. In the
+  wiki `nutricion`, «absorcion» lists the same 7 pages as «absorción».
+- **A phrase between double quotes** must appear as written, accents included.
+  `"vitamin D"` lists the 12 pages that hold those two words together.
+- **No page with every word**: the list shows the pages that hold some of the
+  words, under the note «No page contains every word. These pages contain some
+  of them.» «absorption iron zinc» lists 14 pages with that note.
+
 ## Example
 
 The wiki `nutrition` holds eight documents about nutrients and 34 pages. The
@@ -85,6 +117,8 @@ is a link to the document the sentence came from.
 
 ## What this chapter does not cover
 
+- **The pages index, overview and log.** The switch **Text** does not search
+  them.
 - **Users.** The application has no accounts and no password. It listens on
   `localhost` only, for one user on one machine.
 - **The language of a wiki.** The language is chosen when the wiki is created.

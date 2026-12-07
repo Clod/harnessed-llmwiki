@@ -18,8 +18,18 @@ body.chat-hidden .chat { display: none; }
 
 /* ── Index: hidden until the user opens it ── */
 .index .column { height: 100%; }
-.index-filter { flex: none; padding: var(--space-2); }
-.index-search { height: var(--control-h-sm); border-color: var(--color-border); }
+.index-filter { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); }
+.index-search { flex: 1; min-width: 0; height: var(--control-h-sm); border-color: var(--color-border); }
+/* The "Text" switch of the index box: same look as the verify toggle of the chat. */
+.index-mode { flex: none; display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); cursor: pointer; }
+.search-note { margin: 0; padding: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+.search-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.search-results a { display: flex; flex-direction: column; gap: 2px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; }
+.search-results a:hover { background: var(--color-canvas); }
+.search-title { font-weight: var(--weight-semibold); }
+.search-section { font-size: var(--text-2xs); color: var(--color-text-muted); }
+.search-snippet { font-size: var(--text-xs); color: var(--color-text-muted); }
+.search-snippet mark { background: var(--color-selected); color: var(--color-text); }
 .index-nav { padding: var(--space-1) var(--space-2) var(--space-3); }
 .index-group { display: flex; flex-direction: column; gap: 1px; }
 .index-group h4 { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); font: var(--weight-semibold) var(--text-2xs)/var(--leading-tight) var(--font-sans);

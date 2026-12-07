@@ -26,6 +26,7 @@ from services.wiki import (
     page_version,
     read_page,
     save_page,
+    search_page_text,
     source_names,
     source_view,
     topic_suggestions,
@@ -111,6 +112,16 @@ def view_page(request: Request, wiki_id: str, page: str, deleted: str = "", noti
         html=check.get("html") or html, check=check,
         title=page_title(text, page) if text else page)
     return templates.TemplateResponse(request, "page.html", context, status_code=200 if text else 404)
+
+
+@router.get("/w/{wiki_id}/search", response_class=HTMLResponse)
+def search(request: Request, wiki_id: str, q: str = "", state: AppState = Depends(get_state),
+           templates: Jinja2Templates = Depends(get_templates)):
+    """The text search of the index column: the pages whose text matches `q`, one per
+    page, as the partial that replaces the index. An empty `q` returns nothing."""
+    found = search_page_text(state.get_wiki(wiki_id).wiki, q) if q.strip() else None
+    return templates.TemplateResponse(request, "_search_results.html",
+                                      {"wiki_id": wiki_id, "found": found})
 
 
 @router.post("/w/{wiki_id}/verify/{page:path}")

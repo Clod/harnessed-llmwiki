@@ -13,6 +13,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **A text search in the index column** (`GET /w/{wiki_id}/search`). A user who typed
+  «tasa» in the index box found only the pages with «tasa» in their title: «Plazo fijo»,
+  which mentions the rate in its text, did not appear. A «Text» switch beside the box now
+  searches the text of the pages, and a list replaces the index: one entry per page, with
+  its section and a fragment where the words are highlighted. Accents and case do not
+  count, and a word matches in any form. A phrase between double quotes must appear as
+  written. When no page has every word, the list shows the pages with some of them, under
+  a note that says so (`domain.tools.search.search_pages`).
 - **The user manual in Spanish** (`docs/manual_usuario/`). A user with the interface
   in Spanish read a manual that said «Go back to this point», while the screen showed
   «Volver a este punto». The eleven chapters now exist in Spanish, with screenshots of

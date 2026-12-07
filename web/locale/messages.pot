@@ -1279,6 +1279,18 @@ msgstr ""
 msgid "Save to wiki"
 msgstr ""
 
+#: web/templates/_search_results.html
+msgid "No page contains every word. These pages contain some of them."
+msgstr ""
+
+#: web/templates/_search_results.html
+msgid "Pages that contain the words"
+msgstr ""
+
+#: web/templates/_search_results.html
+msgid "No page contains those words."
+msgstr ""
+
 #: web/templates/_sources_panel.html web/templates/picker.html
 msgid "Sources"
 msgstr ""
@@ -2516,8 +2528,8 @@ msgstr ""
 msgid "Index of pages"
 msgstr ""
 
-#: web/templates/page.html web/templates/relations.html
-msgid "Search for a page…"
+#: web/templates/page.html
+msgid "Search titles…"
 msgstr ""
 
 #: web/templates/page.html
@@ -2526,6 +2538,28 @@ msgstr ""
 
 #: web/templates/page.html
 msgid "Filter the index by page title"
+msgstr ""
+
+#: web/templates/page.html
+msgid "Search the text…"
+msgstr ""
+
+#: web/templates/page.html
+msgid "Search the text of the pages"
+msgstr ""
+
+#: web/templates/page.html
+msgid ""
+"Search words in the text of the pages. Accents and case do not count. A phrase between double quotes must appear "
+"exactly as written"
+msgstr ""
+
+#: web/templates/page.html
+msgid "Search the text of the pages instead of their titles"
+msgstr ""
+
+#: web/templates/page.html
+msgid "Text"
 msgstr ""
 
 #: web/templates/page.html
@@ -2822,6 +2856,10 @@ msgstr ""
 
 #: web/templates/relations.html
 msgid "Graph controls"
+msgstr ""
+
+#: web/templates/relations.html
+msgid "Search for a page…"
 msgstr ""
 
 #: web/templates/relations.html
