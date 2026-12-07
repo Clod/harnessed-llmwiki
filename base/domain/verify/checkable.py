@@ -22,6 +22,14 @@ _CITATION_LINE = re.compile(
     r"^[\s>*_\-]*(referencias?|fuentes?|sources?|references?)"
     r"(\s+(según|according to)\b[^:\n]*)?\s*[*_]*\s*:", re.IGNORECASE,
 )
+
+
+def is_citation_line(line: str) -> bool:
+    """True when `line` is a citation line, in any of the forms `_CITATION_LINE`
+    accepts. The figure check skips the same lines (`domain.chat.figure_check`)."""
+    return bool(_CITATION_LINE.match(line))
+
+
 # The note of the injected pages when the answer has a reference line
 # (`postprocess._INJECTED_EXTRA`): a line the code wrote, like a citation line.
 _INJECTED_EXTRA = re.compile(r"^(además, el modelo recibió|in addition, the model received)\b", re.IGNORECASE)

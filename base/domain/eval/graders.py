@@ -22,7 +22,7 @@ _CITATION = re.compile(r"\((?P<ref>wiki/[^)]*\.md|[^)]*\.pdf[^)]*)\)", re.IGNORE
 # alongside the inline parenthesized "(…​.md)" form — otherwise a correctly cited
 # answer reads as uncited.
 _CITATION_LINE = re.compile(
-    r"(?:Referencia|Fuente)\s*:\s*(?P<ref>\S.*\S|\S)", re.IGNORECASE
+    r"(?:Referencia|Fuente|Reference|Source)s?\s*:\s*(?P<ref>\S.*\S|\S)", re.IGNORECASE
 )
 
 
@@ -52,7 +52,8 @@ def _canonical_ref(ref: str) -> str:
 
 
 def _line_refs(answer: str) -> list[str]:
-    """References from any 'Referencia:'/'Fuente:' lines (comma-split, trimmed)."""
+    """References from any 'Referencia:'/'Fuente:' line, or its English form
+    'Reference:'/'Source:' (comma-split, trimmed)."""
     refs: list[str] = []
     for m in _CITATION_LINE.finditer(answer or ""):
         for part in m.group("ref").split(","):

@@ -109,3 +109,9 @@ def test_a_fuente_line_of_prose_around_a_link_still_yields_two_refs() -> None:
 
 def test_extract_citations_empty_when_none() -> None:
     assert graders.extract_citations("No citation here at all.") == []
+
+
+def test_english_citation_lines_count() -> None:
+    text = "Calcium builds bones.\n\nSource: USDA FoodData Central\nReference: calcium.md"
+    assert graders.citation_count(text) == 2
+    assert graders.extract_citations(text) == ["USDA FoodData Central", "calcium.md"]

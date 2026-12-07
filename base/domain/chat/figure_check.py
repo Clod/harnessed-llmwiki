@@ -15,7 +15,6 @@ Pure module: no I/O, no model call.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -23,11 +22,10 @@ from typing import Any
 from domain.chat.postprocess import TABLE_NOTE
 from domain.extensions import roles
 from domain.i18n import SUPPORTED_LANGUAGES, get_locale
+from domain.verify.checkable import is_citation_line
 from domain.verify.figures import FigureReport, check_figures
 from domain.verify.models import ContextPassage
 
-# The labels of the citation lines `ensure_citation` appends.
-_CITATION_LINE = re.compile(r"^[ \t]*(?:Fuente|Referencia)s?:.*$", re.MULTILINE)
 
 # The origin of a value that a message of the user wrote.
 QUESTION = "pregunta"
@@ -63,13 +61,26 @@ def _occurrences(text: str, part: str) -> list[tuple[int, int]]:
     return spans
 
 
+def _citation_line_spans(answer: str) -> list[tuple[int, int]]:
+    """The spans of the citation lines of `answer`, by the rule of the sentence verifier
+    (`checkable.is_citation_line`): `Fuente:`, `**Source:**`, `- Referencia:`,
+    `Referencia según el modelo:`, in Spanish and English."""
+    spans, at = [], 0
+    for line in answer.splitlines(keepends=True):
+        text = line.rstrip("\r\n")
+        if is_citation_line(text):
+            spans.append((at, at + len(text)))
+        at += len(line)
+    return spans
+
+
 def appended_spans(answer: str, generated: Sequence[str]) -> list[tuple[int, int]]:
     """The spans of `answer` the code wrote: the generated texts, the note above the
     advisory table (`postprocess.TABLE_NOTE`), the citation lines and the Tier-2
     warning. They are not prose."""
     spans = [span for text in generated for span in _occurrences(answer, text)]
     spans += [span for pair in TABLE_NOTE.values() for sentence in pair for span in _occurrences(answer, sentence)]
-    spans += [m.span() for m in _CITATION_LINE.finditer(answer)]
+    spans += _citation_line_spans(answer)
     for language in SUPPORTED_LANGUAGES:
         spans += _occurrences(answer, get_locale(language).tier2_warning)
     return spans

@@ -211,16 +211,30 @@ _REFERENCE_CITED = re.compile(
 _FUENTE_LABEL = re.compile(r"\b(fuentes?|sources?)\b[*_]*\s*:", re.IGNORECASE)
 
 
+# The labels of the citation lines `ensure_citation` appends: (external origin, wiki
+# page or dataset file), by the language of the wiki.
+_CITATION_LABELS = {"es": ("Fuente", "Referencia"), "en": ("Source", "Reference")}
+
+
+def _note_language(language: str | None) -> str:
+    """`es` for a Spanish wiki, `en` for any other: the key of the notes of this module."""
+    return "es" if (language or "en").lower().startswith("es") else "en"
+
+
 def ensure_citation(
     answer: str,
     messages: list[ModelMessage],
     *,
     extra_references: Iterable[str] = (),
     extra_fuentes: Iterable[str] = (),
+    language: str | None = "es",
 ) -> str:
     """Append attribution the answer is missing, distinguishing the internal
     artifact from the external origin: `Referencia:` for a wiki page or dataset
-    file, `Fuente:` for a dataset's external origin.
+    file, `Fuente:` for a dataset's external origin. The labels follow the
+    language of the wiki, as the other notes of this module do: `Reference:` and
+    `Source:` in a wiki that is not in Spanish (`_CITATION_LABELS`). A caller that
+    passes no language gets the Spanish labels, as before the labels had a language.
 
     Each label is decided independently, so a dólar answer that already mentions
     its origin inline still gets its dataset `Referencia:` added. No-op when the
@@ -240,11 +254,12 @@ def ensure_citation(
     add_refs = [] if (_REFERENCE_CITED.search(answer) or any(r in answer for r in references)) else references
     if not add_fuentes and not add_refs:
         return answer
+    source_label, reference_label = _CITATION_LABELS[_note_language(language)]
     lines: list[str] = []
     if add_fuentes:
-        lines.append(f"Fuente: {', '.join(add_fuentes)}")
+        lines.append(f"{source_label}: {', '.join(add_fuentes)}")
     if add_refs:
-        lines.append(f"Referencia: {', '.join(add_refs)}")
+        lines.append(f"{reference_label}: {', '.join(add_refs)}")
     return f"{answer.rstrip()}\n\n" + "\n".join(lines)
 
 
@@ -269,7 +284,7 @@ def mark_uncited(answer: str, messages: list[ModelMessage], language: str | None
     low = (answer or "").lower()
     if references or fuentes or "referencia" in low or "fuente" in low or looks_cited(answer):
         return answer
-    note = _UNCITED_NOTE["es" if (language or "en").lower().startswith("es") else "en"]
+    note = _UNCITED_NOTE[_note_language(language)]
     return f"{answer.rstrip()}\n\n{note}"
 
 
