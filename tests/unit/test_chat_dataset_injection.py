@@ -171,3 +171,17 @@ def test_answer_that_already_names_a_key_is_left_alone():
     answer = "Comafi no figura; sí tengo datos del Banco Nación y de Brubank."
     calls = [_dataset_call("plazo_fijo", "Banco Comafi")]
     assert offer_available_keys(answer, calls, injection, "es") == answer
+
+
+def test_ensure_citation_labels_follow_the_language_of_the_wiki():
+    """A wiki in English gets `Source:` and `Reference:`; a Spanish one keeps its labels."""
+    english = ensure_citation(
+        "Calcium builds bones.", [],
+        extra_references=["calcium.md"], extra_fuentes=["USDA FoodData Central"], language="en",
+    )
+    assert english.endswith("Source: USDA FoodData Central\nReference: calcium.md")
+    spanish = ensure_citation(
+        "El calcio forma los huesos.", [],
+        extra_references=["calcio.md"], extra_fuentes=["USDA FoodData Central"], language="es",
+    )
+    assert spanish.endswith("Fuente: USDA FoodData Central\nReferencia: calcio.md")

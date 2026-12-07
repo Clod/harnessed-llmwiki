@@ -745,6 +745,16 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **The citation line of the chat follows the language of the wiki.** In the wiki
+  `nutrition`, in English, an answer about calcium ended in `Fuente: USDA FoodData
+  Central…`. `ensure_citation` now writes `Source:` and `Reference:` in a wiki that is
+  not in Spanish, as the other notes of the chat already did. The figure check and the
+  citation count of the evaluation recognize the labels in both languages. The figure
+  check now skips a citation line by the rule of the sentence verifier
+  (`checkable.is_citation_line`), which also accepts `**Fuente:**`, `- Referencia:` and
+  `Referencia según el modelo:`. Before, the «1.0» of `Source: USDA FoodData Central, SR
+  Legacy (April 2018), CC0 1.0` was checked as a figure of the answer, and marked as
+  unsupported when the context held only the rows of `dairy.md`.
 - **The summary pages no longer end in a stray footnote line.** The page «12 Cauciones
   Bursátiles» ended in `[^1]: 12 Cauciones Bursátiles.docx`, a line that repeated the
   «Archivo» of the source information: the generator writes it, the text never cites it,

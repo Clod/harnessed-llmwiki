@@ -614,6 +614,7 @@ async def citation(ctx: OutCtx) -> AnswerChecks:
     checks.answer = ensure_citation(
         checks.tabled, checks.messages,
         extra_references=injection.references, extra_fuentes=injection.fuentes,
+        language=checks.language,
     )
     tracing.mark("Q_CITE_TOOLS", R, citation_added=checks.answer != checks.tabled)
     return checks
@@ -735,7 +736,7 @@ async def agent_citation(ctx: OutCtx) -> AnswerChecks:
     """The source citation is guaranteed whether or not the model wrote it. No-op
     on a refusal."""
     checks = ctx.state
-    cited = ensure_citation(checks.answer, checks.messages)
+    cited = ensure_citation(checks.answer, checks.messages, language=checks.language)
     tracing.mark("T_CITE_TOOLS", R, citation_added=cited != checks.answer)
     checks.answer = cited
     return checks

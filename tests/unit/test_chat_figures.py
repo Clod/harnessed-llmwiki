@@ -270,3 +270,23 @@ def test_the_figures_of_the_table_note_are_not_checked(monkeypatch):
     checked = chat.check_turn_figures(result, [msg("user", "q")], config("es"))
     assert [f.figure.text for f in checked.figures.findings] == ["1.187,5", "1.187,5"]
     assert checked.figures.unsupported() == ()
+
+
+def test_an_english_source_line_is_a_text_the_code_wrote():
+    """The figures of a `Source:` line are not checked, as those of a `Fuente:` line."""
+    from domain.chat.figure_check import appended_spans
+    answer = "Calcium builds bones.\n\nSource: USDA FoodData Central, SR Legacy (April 2018), CC0 1.0"
+    line = answer.index("Source:")
+    assert (line, len(answer)) in appended_spans(answer, [])
+
+
+@pytest.mark.parametrize("line", [
+    "**Source:** USDA, CC0 1.0", "- Fuente: USDA, CC0 1.0", "**Fuente**: USDA, CC0 1.0",
+    "Referencia según el modelo: USDA, CC0 1.0",
+])
+def test_a_citation_line_in_any_form_is_a_text_the_code_wrote(line):
+    """The figure check skips the citation lines the sentence verifier skips."""
+    from domain.chat.figure_check import appended_spans
+    answer = f"Milk has calcium.\n\n{line}\nMore text."
+    start = answer.index(line)
+    assert (start, start + len(line)) in appended_spans(answer, [])

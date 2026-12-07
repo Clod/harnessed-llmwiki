@@ -120,13 +120,17 @@ Tests: `tests/unit/test_chat_retrieve.py` —
 - `Referencia: <wiki page or source file>` — from a curated page or a document
 - `Fuente: <external origin>` — for a datum's external origin (e.g. `ambito.com`)
 
+In a wiki that is not in Spanish (`[wiki].language`), the code writes the English
+labels `Reference:` and `Source:`. The language of the wiki decides, not the language
+of the answer: a question in Spanish in the wiki `nutrition` gets `Source:`.
+
 This is specified in every wiki's `wiki_config.toml` system prompt and emitted
 deterministically by `domain.chat.postprocess.ensure_citation`. An inline
 parenthesized `(wiki/….md)` may *also* appear, but is **not** the guaranteed
 form.
 
 **Any code that detects, counts, or extracts citations MUST recognize the
-line form** (and source-doc extensions `.docx`/`.pdf`, not only `.md`).
+line form, with the labels in both languages** (and source-doc extensions `.docx`/`.pdf`, not only `.md`).
 Reference: `domain.eval.graders._CITATION_LINE` / `_line_refs`, and
 `domain.chat.postprocess._CITATION_MARKERS` / `looks_cited`.
 
