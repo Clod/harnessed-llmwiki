@@ -1,6 +1,6 @@
 # Servidor MCP: consultar una wiki desde Claude
 
-*[English version](mcp_server.md)* · *[Tutorial para desarrolladores](mcp_tutorial.md) (en inglés)*
+*[English version](mcp_server.md)*
 
 Escribís un informe en Claude Desktop y necesitás un dato de tu wiki. Sin este servidor,
 abrís la interfaz web, hacés la pregunta y copiás la respuesta. Con este servidor, Claude

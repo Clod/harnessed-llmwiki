@@ -1,6 +1,6 @@
 # MCP server: query a wiki from Claude
 
-*[Versión en castellano](servidor_mcp.md)* · *[Developer tutorial](mcp_tutorial.md)*
+*[Versión en castellano](servidor_mcp.md)*
 
 You write a report in Claude Desktop and need a figure from your wiki. Without this server
 you open the web interface, ask the question and copy the answer. With this server, Claude

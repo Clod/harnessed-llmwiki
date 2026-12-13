@@ -17,7 +17,7 @@ each call and the start of its result.
 
 The server changes no page, source or dataset. It calls no model, so it needs no `LLM_*`
 setting. One process serves one wiki: a second wiki needs a second entry in the client.
-Guide: docs/mcp_server.md. Tutorial for developers: docs/mcp_tutorial.md.
+Guide: docs/mcp_server.md.
 """
 
 from __future__ import annotations
