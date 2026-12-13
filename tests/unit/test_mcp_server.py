@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -265,6 +266,33 @@ def test_verify_text_marks_the_sentence_no_page_supports(copy_of):
     assert not result.is_error and len(lines) == 2
     assert lines[0].startswith("- [supported by wiki/concepts/puente.md] El puente")
     assert lines[1].startswith("- [NOT SUPPORTED by any page] Los astronautas")
+
+
+def test_two_calls_to_verify_text_run_one_after_the_other(copy_of):
+    """Each call keeps the local model busy for seconds: two at once would compete for it."""
+    from services.mcp_server import build_server
+    from services.wiki import open_wiki
+
+    class Slow(FakeVerifier):
+        running = most = 0
+
+        def entailment(self, *args, **kwargs):
+            self.running += 1
+            self.most = max(self.most, self.running)
+            time.sleep(0.2)
+            self.running -= 1
+            return super().entailment(*args, **kwargs)
+
+    verifier = Slow()
+
+    async def conversation():
+        async with Client(build_server(open_wiki(copy_of("cuentos-de-hadas")), verifier)) as client:
+            call = {"text": "El lobo sopló la casa de paja."}
+            return await asyncio.gather(*(client.call_tool("verify_text", call) for _ in range(2)))
+
+    results = asyncio.run(conversation())
+    assert not any(r.is_error for r in results)
+    assert len(verifier.calls) >= 2 and verifier.most == 1
 
 
 def test_without_a_verifier_there_is_no_verify_text(copy_of):
