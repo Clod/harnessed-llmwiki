@@ -22,6 +22,8 @@ dependencies = [
     "pypdfium2>=5.14.0",
     "pillow>=12.3.0",
     "tomlkit>=0.13",
+    # The MCP server of a wiki (`services/mcp_server.py`).
+    "mcp>=2.3,<3",
 ]
 
 [project.urls]

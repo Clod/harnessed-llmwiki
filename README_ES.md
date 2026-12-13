@@ -27,7 +27,7 @@
 
 LLM Wiki tiene dos propósitos, y cada propósito tiene su propio lector:
 
-- **Una implementación de la LLM Wiki de Karpathy.** Un modelo de lenguaje grande (LLM) convierte tus documentos en una wiki de páginas Markdown enlazadas entre sí. Leés la wiki y le hacés preguntas, en tu propia máquina. La aplicación tiene su propio agente: no hay que conectar un agente externo (Claude Desktop, Cursor, un cliente MCP).
+- **Una implementación de la LLM Wiki de Karpathy.** Un modelo de lenguaje grande (LLM) convierte tus documentos en una wiki de páginas Markdown enlazadas entre sí. Leés la wiki y le hacés preguntas, en tu propia máquina. La aplicación tiene su propio agente y no necesita uno externo. Si ya usás Claude Desktop, Claude Code u otro cliente MCP, un [servidor MCP](docs/servidor_mcp.md) opcional le permite consultar la wiki.
 - **Un banco de pruebas para sistemas RAG.** Antes de construir un sistema de recuperación, probá modelos, salvaguardas, verificación y costos en tokens sobre una muestra de tus propios documentos.
 
 El proyecto implementa [la idea de la LLM Wiki de Karpathy](https://x.com/karpathy/status/2039805659525644595). La extracción de PDF y algunas piezas de bajo nivel de la ingesta están adaptadas de [la LLM Wiki de Lucas Astorian](https://github.com/lucasastorian/llmwiki) (Apache-2.0). Ver [`NOTICE`](NOTICE).
@@ -43,7 +43,7 @@ Le das tus documentos a la aplicación. Un modelo de lenguaje grande (LLM) lee c
 | Agregado | Qué te da |
 | --- | --- |
 | **Una opción completamente local** | La aplicación, los documentos y la wiki quedan en tu máquina, lo que preserva la confidencialidad si hace falta. Con un servidor de modelos local (Ollama o LM Studio), las llamadas al modelo también quedan ahí. |
-| **Un agente integrado** | La ingesta, la recuperación, el mantenimiento y la interfaz web son una sola aplicación. No hay que conectar un agente externo (Claude Desktop, Cursor, un cliente MCP). |
+| **Un agente integrado** | La ingesta, la recuperación, el mantenimiento y la interfaz web son una sola aplicación. No necesita un agente externo. Si ya usás uno (Claude Desktop, Cursor), un [servidor MCP](docs/servidor_mcp.md) opcional le permite consultar la wiki. |
 | **Cifras además de prosa** | Una wiki puede tener conjuntos de datos fechados (tasas, precios, estadísticas). El agente del chat los consulta con herramientas, y el que calcula sobre las cifras es código Python, no el LLM. |
 | **Un historial automático, con el índice** | La idea de Karpathy ya guarda la wiki en git. Acá cada operación que cambia la wiki es un commit, y la pestaña Historial devuelve las páginas y el índice de búsqueda juntos a un punto anterior, sin llamar al LLM. |
 | **Un grafo de la wiki** | La pestaña Ver relaciones dibuja las páginas y las fuentes con los enlaces y las citas entre ellas. Un campo de búsqueda encuentra una página, y el grafo local de una página muestra sus vecinas. |
@@ -187,6 +187,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | Documento | Para quién |
 | --- | --- |
 | [Manual del usuario](docs/manual_usuario/README.md) ([inglés](docs/user_manual/README.md)) | La persona que lee una wiki, hace preguntas y agrega documentos |
+| [Servidor MCP](docs/servidor_mcp.md) ([inglés](docs/mcp_server.md)) | La persona que consulta una wiki desde Claude Desktop, Claude Code u otro cliente MCP |
 | [Referencia](docs/referencia.md) ([inglés](docs/reference.md)) | Modelos, configuración, formatos de documento, archivos en disco, tests |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |
 | [From Idea to Product](docs/from_idea_to_product.md) (en inglés) | Por qué un agente genérico apuntado a una carpeta de notas no alcanza: diecisiete casos |

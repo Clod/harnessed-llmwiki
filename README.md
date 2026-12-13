@@ -25,7 +25,7 @@
 
 LLM Wiki serves two purposes, and each purpose has its own reader:
 
-- **An implementation of Karpathy's LLM Wiki.** A large language model (LLM) turns your documents into a wiki of interlinked Markdown pages. You read the wiki and ask it questions, on your own machine. The application has its own agent: there is no external agent (Claude Desktop, Cursor, an MCP client) to connect.
+- **An implementation of Karpathy's LLM Wiki.** A large language model (LLM) turns your documents into a wiki of interlinked Markdown pages. You read the wiki and ask it questions, on your own machine. The application has its own agent and needs no external one. If you already use Claude Desktop, Claude Code or another MCP client, an optional [MCP server](docs/mcp_server.md) lets it query the wiki.
 - **A test bench for RAG systems.** Before you build a retrieval system, try models, guardrails, verification and token costs on a sample of your own documents.
 
 The project implements [Karpathy's LLM Wiki idea](https://x.com/karpathy/status/2039805659525644595). The PDF extraction and a few low-level ingestion pieces are adapted from [Lucas Astorian's LLM Wiki](https://github.com/lucasastorian/llmwiki) (Apache-2.0). See [`NOTICE`](NOTICE).
@@ -41,7 +41,7 @@ You give the application your documents. The LLM reads each document and writes 
 | Addition | What it gives you |
 | --- | --- |
 | **A fully local option** | The application, the documents and the wiki stay on your machine preserving confidentiality if required. With a local model server (Ollama or LM Studio), the model calls stay there too. |
-| **An embedded agent** | Ingestion, retrieval, maintenance and the web interface are one application. There is no external agent (Claude Desktop, Cursor, an MCP client) to connect. |
+| **An embedded agent** | Ingestion, retrieval, maintenance and the web interface are one application. It needs no external agent. If you already use one (Claude Desktop, Cursor), an optional [MCP server](docs/mcp_server.md) lets it query the wiki. |
 | **Figures as well as prose** | A wiki can hold dated datasets (rates, prices, statistics). The chat agent queries them with tools, and Python code, not the LLM, computes over the figures. |
 | **An automatic history, with the index** | Karpathy's idea already keeps the wiki in git. Here every operation that changes the wiki is a commit, and the History tab returns the pages and the search index together to an earlier point, without calling the LLM. |
 | **A graph of the wiki** | The Relations tab draws the pages and the sources with the links and citations between them. A search field finds a page, and the local graph of a page shows its neighbours. |
@@ -184,6 +184,7 @@ The full list, with the reason for each cut, is in the [reference](docs/referenc
 | Document | For whom |
 | --- | --- |
 | [User manual](docs/user_manual/README.md) ([Spanish](docs/manual_usuario/README.md)) | The person who reads a wiki, asks questions and adds documents |
+| [MCP server](docs/mcp_server.md) ([Spanish](docs/servidor_mcp.md)) | The person who queries a wiki from Claude Desktop, Claude Code or another MCP client |
 | [Reference](docs/reference.md) | Models, settings, document formats, files on disk, tests |
 | [Programmer manual](docs/manual/programmer_manual.md) | The person who changes the code |
 | [From Idea to Product](docs/from_idea_to_product.md) | Why a generic agent pointed at a folder of notes is not enough: seventeen cases |

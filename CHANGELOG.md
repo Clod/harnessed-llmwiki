@@ -13,6 +13,16 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **An optional MCP server** (`scripts/mcp_server.py`). A user who wrote a report in Claude
+  Desktop and needed a figure of the wiki had to open the web interface, ask and copy the
+  answer. Claude Desktop, Claude Code or another MCP client now queries the wiki. The
+  server opens one wiki, writes nothing and calls no model. It publishes the tools the chat
+  agent of that wiki has, the pages as resources, a prompt that asks for an answer with
+  citations, and `verify_text`, which marks the sentences of a text that no page supports
+  (only with the optional NLI verifier). It speaks the protocol revision `2026-07-28` and
+  also answers clients of `2025-11-25`. It logs each request on stderr, and `--log-level DEBUG`
+  adds the arguments and the results. Guide: `docs/mcp_server.md`. Developer tutorial:
+  `docs/mcp_tutorial.md`.
 - **A text search in the index column** (`GET /w/{wiki_id}/search`). A user who typed
   «tasa» in the index box found only the pages with «tasa» in their title: «Plazo fijo»,
   which mentions the rate in its text, did not appear. A «Text» switch beside the box now
