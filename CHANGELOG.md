@@ -21,8 +21,7 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   citations, and `verify_text`, which marks the sentences of a text that no page supports
   (only with the optional NLI verifier). It speaks the protocol revision `2026-07-28` and
   also answers clients of `2025-11-25`. It logs each request on stderr, and `--log-level DEBUG`
-  adds the arguments and the results. Guide: `docs/mcp_server.md`. Developer tutorial:
-  `docs/mcp_tutorial.md`.
+  adds the arguments and the results. Guide: `docs/mcp_server.md`.
 - **A text search in the index column** (`GET /w/{wiki_id}/search`). A user who typed
   «tasa» in the index box found only the pages with «tasa» in their title: «Plazo fijo»,
   which mentions the rate in its text, did not appear. A «Text» switch beside the box now
