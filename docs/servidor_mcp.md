@@ -50,6 +50,44 @@ claude mcp add mi-wiki -- /ruta/a/llmwiki/.venv/bin/python /ruta/a/llmwiki/scrip
 
 Después hacé una pregunta que nombre la wiki: «Según mi wiki, ¿qué es un plazo fijo?».
 
+## Uso desde otra máquina
+
+La wiki está en tu computadora de escritorio, y trabajás en una notebook. Con `--http`, el
+servidor corre donde está la wiki, y Claude Code se conecta a él. El servidor sigue activo hasta
+que presionás Ctrl+C.
+
+1. En la máquina de la wiki, elegí un token e iniciá el servidor:
+
+   ```bash
+   export LLMWIKI_MCP_TOKEN=$(openssl rand -hex 16)
+   echo $LLMWIKI_MCP_TOKEN
+   /ruta/a/llmwiki/.venv/bin/python /ruta/a/llmwiki/scripts/mcp_server.py --wiki /ruta/a/mi-wiki --http
+   ```
+2. En la notebook, abrí un túnel SSH, que cifra el tráfico:
+
+   ```bash
+   ssh -N -L 8766:127.0.0.1:8766 usuario@escritorio
+   ```
+3. En la notebook, en otra terminal, agregá el servidor con el token del paso 1:
+
+   ```bash
+   claude mcp add --transport http mi-wiki http://127.0.0.1:8766/mcp --header "Authorization: Bearer <token>"
+   ```
+
+| Opción | Qué hace | Valor por defecto |
+| --- | --- | --- |
+| `--http` | Atiende por HTTP, en la ruta `/mcp` | stdio |
+| `--host` | La dirección donde el servidor recibe conexiones | `127.0.0.1`, solo esta máquina |
+| `--port` | El puerto | `8766` |
+| `--auth-server` | El servidor de autorización que anuncia el rechazo de un pedido | Ninguno |
+
+- **El token es el único control de acceso.** Quien lo tiene lee toda la wiki y sus documentos
+  originales. Sin `LLMWIKI_MCP_TOKEN`, el servidor recibe conexiones solo de su propia máquina.
+- **HTTP no cifra.** Con `--host`, el servidor puede usar la dirección de una red privada, como
+  una VPN. En otra red, el token y las páginas se pueden leer en tránsito.
+- **`--auth-server` anuncia y no valida.** Existe para mostrar el paso de autorización del
+  protocolo. El servidor acepta solo el token fijo, y no los que emite el servidor anunciado.
+
 ## Qué publica el servidor
 
 | Herramienta | Qué devuelve | Cuándo aparece |
@@ -72,13 +110,15 @@ El servidor también publica cada página como recurso (`wiki:///concepts/ejempl
 - **`verify_text` compara solo con las páginas de la wiki.** Una oración tomada de un documento
   original o de una tabla de datos puede aparecer sin respaldo. La primera llamada carga el
   verificador: tardó 8 segundos en una prueba con 25 páginas, y la segunda tardó 3.
-- **Solo local.** El servidor se comunica con un asistente de la misma máquina. No tiene
-  acceso remoto ni autenticación.
+- **Sin inicio de sesión.** Por HTTP, el servidor comprueba un token fijo. No tiene usuarios ni
+  permisos por página. No funciona detrás de un proxy de la misma máquina que conserva el
+  encabezado `Host` original: la respuesta es `421`.
 
 ## El registro
 
 Cuando una respuesta es incorrecta, el registro muestra qué herramientas llamó el asistente y
-qué devolvió el servidor. El servidor lo escribe en su salida de error, y el cliente lo guarda:
+qué devolvió el servidor. El servidor lo escribe en su salida de error. Por HTTP aparece en la
+terminal del servidor. Por stdio lo guarda el cliente:
 
 | Cliente | Registro en macOS |
 | --- | --- |
@@ -102,3 +142,9 @@ Para ver también los argumentos y los primeros 300 caracteres de cada resultado
 
 `✗ … is not a wiki: it needs the folder wiki/ and the index .llmwiki/index.db`: la ruta de
 `--wiki` es incorrecta, o la wiki nunca se abrió. Abrí la wiki una vez en la interfaz web.
+
+`✗ the address … is open to the network and needs a token: set LLMWIKI_MCP_TOKEN`: definí esa
+variable en la terminal que inicia el servidor, o quitá `--host`.
+
+`rejected a request with a wrong token`, en el registro del servidor: el token del cliente no es
+el de `LLMWIKI_MCP_TOKEN`.

@@ -10,7 +10,8 @@ It publishes:
   * a prompt, `answer_from_wiki`, and the server instructions: search, cite, and say when
     the wiki does not have the fact (`prompts/mcp_server.<language>.md`).
 
-`scripts/mcp_server.py` starts it over stdio.
+`scripts/mcp_server.py` starts it over stdio (`serve_stdio`), or over HTTP with `--http`
+(`serve_http`). `build_server` is the same for both: it does not know how the messages travel.
 
 The log says what the server offers and follows each request (`_log_request`). INFO has names,
 sizes and times. DEBUG adds the arguments and the start of each result, which can hold private
@@ -21,9 +22,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hmac
 import json
 import logging
 import sys
+import threading
 import time
 import tomllib
 from collections.abc import Callable, Mapping
@@ -32,12 +35,16 @@ from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
 import mcp.types as types
+import uvicorn
 from mcp import MCPError
 from mcp.server import Server, ServerRequestContext
+from mcp.server.auth.provider import AccessToken
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.context import CallNext, HandlerResult
 from mcp.server.stdio import stdio_server
 from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.usage import RunUsage
+from starlette.applications import Starlette
 
 from domain.chat.config import load_config
 from domain.chat.dataset_tools import query_dataset
@@ -62,6 +69,10 @@ _CANDIDATES = 6
 # Characters of an argument or a result that one line of the log shows.
 _LOG_CHARS = 300
 _CLIENT_INFO = "io.modelcontextprotocol/clientInfo"
+TOKEN_VARIABLE = "LLMWIKI_MCP_TOKEN"
+HTTP_PATH = "/mcp"
+_THIS_MACHINE = frozenset({"127.0.0.1", "localhost", "::1"})
+_EVERY_ADDRESS = frozenset({"0.0.0.0", "::"})
 READ_ONLY = types.ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 
@@ -129,10 +140,14 @@ def verify_tool(wiki: Wiki, verifier: Verifier) -> Tool:
     compared with its `_CANDIDATES` most similar passages. A sentence is supported when the
     probability the verifier gives reaches the threshold of the wiki.
 
+    Two calls at the same time run one after the other: each one keeps the local model busy
+    for seconds. Over HTTP, several clients can ask at once.
+
     The docstring of the inner function is part of the interface: the model of the client
     reads it to decide when to call the tool.
     """
     threshold = load_config(wiki.path).verify_threshold
+    one_at_a_time = threading.Lock()        # the tool runs in a thread of its own
 
     def verify_text(ctx: RunContext[str], text: str) -> str:
         """Check a text sentence by sentence against the wiki pages.
@@ -151,8 +166,9 @@ def verify_tool(wiki: Wiki, verifier: Verifier) -> Tool:
         """
         pages = [ContextPassage(page=f"wiki/{page}.md", text=read_page(wiki, page))
                  for page in list_pages(wiki) if page not in _NOT_EVIDENCE]
-        report = verify_answer(text, pages, verifier, threshold=threshold,
-                               candidates=_CANDIDATES, language=wiki.language)
+        with one_at_a_time:
+            report = verify_answer(text, pages, verifier, threshold=threshold,
+                                   candidates=_CANDIDATES, language=wiki.language)
         logger.info("verify_text: %d of %d sentence(s) supported; %d page(s), %d comparison(s), threshold %s",
                     report.supported, report.checked, len(pages), report.pairs, threshold)
         return _verdicts(report)
@@ -334,7 +350,7 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
 
     Returns:
         The server, not connected to any client. `serve_stdio` connects it to stdin and
-        stdout; a test connects a client in memory.
+        stdout, `http_app` to an HTTP address, and a test to a client in memory.
     """
     domain = activate_all(wiki.path)
     tools = wiki_tools(wiki, domain)
@@ -445,3 +461,105 @@ async def serve_stdio(wiki: Wiki, verifier: Verifier | None = None) -> None:
             logger.info("%s %s waits for a client on stdio", SERVER_NAME, server.version)
             await server.run(read, write, server.create_initialization_options())
             logger.info("the client closed the connection")
+
+
+class StaticToken:
+    """Accept the requests that carry one fixed token.
+
+    It shows where the validation of a token goes. With an authorization server, another class
+    takes its place: it checks the signature of the token, its expiry, and that it was issued
+    for this server. Nothing else in the server changes.
+    """
+
+    def __init__(self, expected: str) -> None:
+        self._expected = expected.encode()
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        """The data of the token when it is the right one, or None: the SDK then answers 401.
+
+        `compare_digest` takes the same time for every wrong token of the same length. With
+        `==`, the time of the answer would give hints about the right one.
+        """
+        if not hmac.compare_digest(token.encode(), self._expected):
+            logger.warning("rejected a request with a wrong token")
+            return None
+        return AccessToken(token=token, client_id="static", scopes=[])
+
+
+def check_http(host: str, token: str | None, auth_server: str | None) -> None:
+    """Refuse a configuration that leaves the wiki open, or that publishes a wrong address.
+
+    Raises:
+        ValueError: The server would listen beyond this machine without a token.
+            `auth_server` is not a web address, comes without a token, or comes with a `host`
+            that stands for every address: the metadata must name the address of this server.
+    """
+    if not token and host not in _THIS_MACHINE:
+        raise ValueError(f"the address {host} is open to the network and needs a token: set {TOKEN_VARIABLE}")
+    if auth_server is None:
+        return
+    if not token:
+        raise ValueError(f"an authorization server needs a token to check: set {TOKEN_VARIABLE}")
+    if host in _EVERY_ADDRESS:
+        raise ValueError(f"an authorization server needs the address that clients use, and not {host}")
+    if not auth_server.startswith(("https://", "http://")) or not urlsplit(auth_server).netloc:
+        raise ValueError(f"the authorization server must be an address such as https://auth.example.com: {auth_server}")
+
+
+def http_url(host: str, port: int) -> str:
+    """The address that a client uses: `http://127.0.0.1:8766/mcp`."""
+    return f"http://{f'[{host}]' if ':' in host else host}:{port}{HTTP_PATH}"
+
+
+def http_app(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: int,
+             token: str | None = None, auth_server: str | None = None) -> Starlette:
+    """Build the web application that serves `wiki` to several clients over Streamable HTTP.
+
+    Each request is independent (`stateless_http`): the server keeps nothing between two
+    requests and never sends a message on its own, so it needs no session.
+
+    With a `token`, a request without it receives a 401. With an `auth_server` too, that 401
+    names an address (`resource_metadata`) where the client reads which server gives tokens.
+    `StaticToken` still accepts only the fixed token, not the ones that server issues.
+
+    On an address of this machine, the SDK also refuses a request whose `Host` header names
+    another domain. It stops a page open in the browser from reading the wiki. On other
+    addresses the token does that work: the page does not have it.
+
+    Args:
+        wiki: The open wiki to serve.
+        verifier: The local verifier of sentences. Without it, `verify_text` is not offered.
+        host: The address where the server listens.
+        port: The port where the server listens.
+        token: The token that each request must carry. None admits every request.
+        auth_server: The address of the authorization server to publish.
+
+    Raises:
+        ValueError: `check_http` refuses the configuration.
+    """
+    check_http(host, token, auth_server)
+    auth = None
+    if token:
+        url = http_url(host, port)
+        # `issuer_url` is mandatory. Without `resource_server_url` the SDK does not publish it.
+        auth = AuthSettings(issuer_url=auth_server or url, resource_server_url=url if auth_server else None,
+                            validate_token_resource=False)      # a fixed token names no server
+    return build_server(wiki, verifier).streamable_http_app(
+        streamable_http_path=HTTP_PATH, host=host, stateless_http=True, json_response=True,
+        auth=auth, token_verifier=StaticToken(token) if token else None)
+
+
+async def serve_http(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: int,
+                     token: str | None = None, auth_server: str | None = None) -> None:
+    """Serve `wiki` over HTTP until the process is interrupted (Ctrl+C).
+
+    The arguments are the ones of `http_app`. The messages travel without encryption,
+    the token included: a network that other people use needs a VPN or an SSH tunnel.
+    """
+    app = http_app(wiki, verifier, host=host, port=port, token=token, auth_server=auth_server)
+    logger.info("%s starts on %s, %s", SERVER_NAME, http_url(host, port),
+                "with a token" if token else "without a token, only to this machine")
+    if auth_server:
+        logger.info("authorization server published: %s; only the fixed token is accepted", auth_server)
+    # `log_config=None` keeps the log of the script: uvicorn would replace it with its own.
+    await uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_config=None)).serve()

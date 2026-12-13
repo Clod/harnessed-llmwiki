@@ -22,6 +22,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   (only with the optional NLI verifier). It speaks the protocol revision `2026-07-28` and
   also answers clients of `2025-11-25`. It logs each request on stderr, and `--log-level DEBUG`
   adds the arguments and the results. Guide: `docs/mcp_server.md`.
+- **The MCP server over HTTP** (`--http`). A person who worked on a notebook could not query the
+  wiki of another machine: the server only answered an assistant on its own. Now the server can
+  run where the wiki is. Each request must carry the token of `LLMWIKI_MCP_TOKEN`; without that
+  variable the server only listens on its own machine. `--auth-server` announces an
+  authorization server in the `401`, as the protocol defines. The server does not validate the
+  tokens of that server.
 - **A text search in the index column** (`GET /w/{wiki_id}/search`). A user who typed
   «tasa» in the index box found only the pages with «tasa» in their title: «Plazo fijo»,
   which mentions the rate in its text, did not appear. A «Text» switch beside the box now
