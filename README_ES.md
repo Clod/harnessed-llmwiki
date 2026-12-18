@@ -193,6 +193,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | [Manual del usuario](docs/manual_usuario/README.md) ([inglés](docs/user_manual/README.md)) | La persona que lee una wiki, hace preguntas y agrega documentos |
 | [Servidor MCP](docs/servidor_mcp.md) ([inglés](docs/mcp_server.md)) | La persona que consulta una wiki desde Claude Desktop, Claude Code u otro cliente MCP |
 | [Referencia](docs/referencia.md) ([inglés](docs/reference.md)) | Modelos, configuración, formatos de documento, archivos en disco, tests |
+| [Evaluación de la búsqueda](docs/evaluacion_busqueda.md) ([inglés](docs/search_evaluation.md)) | El lector que busca la medición de las búsquedas por palabras, vectorial e híbrida |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |
 | [From Idea to Product](docs/from_idea_to_product.md) (en inglés) | Por qué un agente genérico apuntado a una carpeta de notas no alcanza: diecisiete casos |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) (en inglés) | Un corpus seguido a lo largo de todo su ciclo de vida, a partir de una ejecución real |

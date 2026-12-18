@@ -11,6 +11,17 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Added
+
+- **A measurement of the search** (`scripts/evaluate_search.py`,
+  [`docs/search_evaluation.md`](docs/search_evaluation.md)). A reader who asked why the hybrid
+  search alternates the two lists found no measurement. A comment of the code also gave the
+  usual method a wrong name. The script runs the searches of the application on 44 questions of
+  three example wikis. It counts how often a fragment that answers reaches the model, and
+  compares the alternation with reciprocal rank fusion. The model receives 4 fragments of the
+  source documents: one answers in 19 of 22 questions with the alternation, and in 17 with the
+  fusion. The script asks no chat model and never writes `examples/`.
+
 ### Changed
 
 - **The CI checks the type annotations** (`[tool.pyright]` in `pyproject.toml`). The code had

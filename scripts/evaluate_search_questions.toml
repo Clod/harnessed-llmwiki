@@ -1,0 +1,307 @@
+# The questions of scripts/evaluate_search.py, over three example wikis of examples/.
+#
+# Each question has the wiki, the text of the question, the scope of the search, and the
+# fragments that answer it:
+#
+# - scope = "sources": the search looks in the fragments of the source documents. A fragment
+#   answers when the file name of its document matches `source` and its text matches `text`.
+#   Both are regular expressions, compared without case.
+# - scope = "wiki": the search looks in the fragments of the wiki pages. A fragment answers when
+#   it belongs to one of `pages`, given as page ids (`concepts/plazo-fijo`).
+#
+# The questions on source documents were written for this measurement. They use words that the
+# document does not use, or they ask in Spanish about a document in English (nutricion), so they
+# favour the vector search. The questions on wiki pages are the first questions of the
+# conversations that the author uses to test the chat. Two conversations of that set are left
+# out: their question refers to the page open on the screen («¿Esto le gana a la inflación?»),
+# and the chat gives the model that page without searching. Two more are left out because the
+# page they expect is a data table, which has no fragments.
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Cómo castigaron a la reina al final de Blancanieves?"
+source = 'Blanca'
+text = 'zapat.*hierro|hierro'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Con qué fruta envenenaron a la niña?"
+source = 'Blanca'
+text = 'librar de mis manzanas'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿De qué material era el féretro?"
+source = 'Blanca'
+text = 'ataúd de vidrio'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Cuál era el trabajo de los enanos?"
+source = 'Blanca'
+text = 'extraían metal'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Qué comida le llevaba la nena a la abuela?"
+source = 'Caperucita'
+text = 'torta'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Qué le pasa a la nena cuando llega a la casa?"
+source = 'Caperucita'
+text = 'se la comió'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿En qué se transformaron los reptiles del jardín?"
+source = 'Cenicienta'
+text = 'lagartos'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿A qué hora tenía que volver del baile?"
+source = 'Cenicienta'
+text = 'medianoche'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "sources"
+question = "¿Qué calzado perdió la muchacha al escapar?"
+source = 'Cenicienta'
+text = 'zapatilla|zapatito'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿Qué pasa si no consumo suficiente magnesio?"
+source = 'magnesium'
+text = 'get enough magnesium\?'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿El exceso de calcio daña el corazón?"
+source = 'calcium\.md'
+text = 'heart disease'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿Qué medicamentos interfieren con la vitamina D?"
+source = 'ods-vitamin-d'
+text = 'Orlistat'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿La cocción destruye la vitamina C?"
+source = 'vitamin-c'
+text = 'cook'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿Qué es la hemocromatosis?"
+source = 'iron'
+text = 'hemochromatosis'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿El potasio ayuda a bajar la presión arterial?"
+source = 'potassium'
+text = 'blood pressure'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿El sol hace que el cuerpo produzca vitamina D?"
+source = 'ods-vitamin-d'
+text = 'exposed to the sun'
+
+[[question]]
+wiki = "nutricion"
+scope = "sources"
+question = "¿Cuánto alcohol se puede tomar?"
+source = 'dga-healthy'
+text = 'Alcoholic beverages'
+
+# In finanzas-argentinas each source document covers one instrument: any fragment of the
+# document that the question is about answers.
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "sources"
+question = "¿Dónde pongo la plata si la puedo necesitar hoy mismo?"
+source = '^07'
+text = '.'
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "sources"
+question = "¿Cómo evito que la suba de precios se coma mis ahorros?"
+source = '^(04|10)'
+text = '.'
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "sources"
+question = "¿Cómo me protejo de una devaluación?"
+source = '^05'
+text = '.'
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "sources"
+question = "¿Qué pasa si el que pide el préstamo no lo devuelve?"
+source = '^12'
+text = '.'
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "sources"
+question = "¿Qué opción conviene para apostar fuerte a largo plazo?"
+source = '^01'
+text = '.'
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Quién es el hada madrina?"
+pages = ["concepts/hada-madrina"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Qué es el espejo mágico?"
+pages = ["concepts/espejo-magico"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Quién fue Wilhelm Grimm?"
+pages = ["concepts/hermanos-grimm"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Qué tienen en común Caperucita Roja y La Cenicienta?"
+pages = ["concepts/charles-perrault"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿En qué se parecen la madrastra de Cenicienta y la de Blancanieves?"
+pages = ["summaries/la-cenicienta", "summaries/blancanieves"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Qué le llevaba Caperucita Roja a su abuela?"
+pages = ["summaries/caperucita-roja"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Qué es la zapatilla de cristal?"
+pages = ["summaries/la-cenicienta"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Qué enseña la moraleja de Caperucita Roja?"
+pages = ["concepts/moraleja", "concepts/caperucita-roja"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Por qué la reina odia a Blancanieves?"
+pages = ["concepts/blancanieves", "concepts/espejo-magico"]
+
+[[question]]
+wiki = "cuentos-de-hadas"
+scope = "wiki"
+question = "¿Quién es Culocenizón?"
+pages = ["concepts/cenicienta"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué es un bono dólar linked?"
+pages = ["concepts/bonos-dolar-linked"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "Si hago un plazo fijo, ¿le estoy ganando a la inflación?"
+pages = ["concepts/plazo-fijo"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Un FCI money market le gana a la inflación?"
+pages = ["concepts/fci-money-market"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué diferencia hay entre un plazo fijo tradicional y uno UVA?"
+pages = ["concepts/plazo-fijo", "concepts/plazo-fijo-uva"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Las cauciones son riesgosas?"
+pages = ["concepts/aforo", "concepts/cauciones-bursatiles"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué son los bonos CER?"
+pages = ["concepts/bonos-cer-y-uva"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué es un FCI money market?"
+pages = ["concepts/fci-money-market"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Cuánto voy a ganar con un bono dólar linked en un año?"
+pages = ["concepts/bonos-dolar-linked"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Cuánto rinde un plazo fijo en dólares?"
+pages = ["concepts/plazo-fijo"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Un bono dólar linked me protege si sube el dólar MEP?"
+pages = ["concepts/bonos-dolar-linked"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué es un plazo fijo UVA?"
+pages = ["concepts/plazo-fijo-uva"]
+
+[[question]]
+wiki = "finanzas-argentinas"
+scope = "wiki"
+question = "¿Qué es una caución bursátil?"
+pages = ["concepts/cauciones-bursatiles"]
