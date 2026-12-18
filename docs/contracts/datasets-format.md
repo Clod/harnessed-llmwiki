@@ -188,6 +188,22 @@ per: 100 g
 
 A file without `per` gets no basis line.
 
+### 3.9 The lowest and the highest value
+
+When a tool returns a whole category, one line per group of rows follows the table
+(`range_lines`, `domain/chat/dataset_tools.py`):
+
+```
+- TNA, plazo=30d: min 30.0 % (Brubank); max 34.5 % (Banco Credicoop)
+```
+
+A group holds the rows with the same metric, unit, dims and date, and at least two keys.
+The code computes the line, so the model does not have to compare the rows. The rows that
+pre-retrieval injects for the keys a question names carry no such line: the highest of
+those rows may not be the highest of the category. A food table of the `nutrition` domain
+gets no line either, because the dims of each food are different; `rank_foods` compares
+them.
+
 ---
 
 ## 4. Activation / Optionality

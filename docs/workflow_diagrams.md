@@ -33,7 +33,7 @@ flowchart TD
   C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept"]
   C_DROP_TABLES["C_DROP_TABLES · Advisory tables removed from the history"]
   C_TRIM_TURNS["C_TRIM_TURNS · History trimmed to the last turns"]
-  C_ORIGIN_LINES["C_ORIGIN_LINES · Data-origin line added to the answers of the history that read data"]
+  C_ORIGIN_LINES["C_ORIGIN_LINES · Origin line added to the answers of the history that read data, pages or documents"]
   Q_QUESTION["Q_QUESTION · The question enters pre-retrieval"]
   Q_NORMALIZE["Q_NORMALIZE · The question normalised (lowercase, no accents)"]
   Q_IN_BLACKLIST["Q_IN_BLACKLIST · Does the question name a blacklisted term?"]
@@ -289,7 +289,7 @@ flowchart TD
   C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept"]
   C_DROP_TABLES["C_DROP_TABLES · Advisory tables removed from the history"]
   C_TRIM_TURNS["C_TRIM_TURNS · History trimmed to the last turns"]
-  C_ORIGIN_LINES["C_ORIGIN_LINES · Data-origin line added to the answers of the history that read data"]
+  C_ORIGIN_LINES["C_ORIGIN_LINES · Origin line added to the answers of the history that read data, pages or documents"]
   Q_IN_BLACKLIST["Q_IN_BLACKLIST · Does the question name a blacklisted term?"]
   after_Q_IN_BLACKLIST{"Does the question name a blacklisted term?"}
   C_OPEN_PAGE_NOTE["C_OPEN_PAGE_NOTE · Note of the open page added to the question"]

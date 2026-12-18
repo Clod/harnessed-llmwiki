@@ -760,6 +760,27 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **The code computes the lowest and the highest value of a data table.** Asked for the
+  bank rates, the model read 40 rows and said that the highest one at 30 days was 34.0 %
+  (Banco Provincia); the table has 34.5 % (Banco Credicoop). The figure check does not mark
+  that error, because 34.0 % is in the table. A data tool that returns a whole category
+  now ends with one line per metric and term, such as «TNA, plazo=30d: min 30.0 % (Brubank);
+  max 34.5 % (Banco Credicoop)» (`range_lines`, `base/domain/chat/dataset_tools.py`).
+- **The model knows which pages and documents its earlier answers read.** An answer quoted
+  a source document, and the next answer took the quote back: «it does not appear in the
+  fragments». The history named the origin of the figures of an answer, and not its pages.
+  Each earlier answer now ends with a line that names the pages and the documents read for
+  it (`text_origin`, `base/domain/chat/history.py`; node `C_ORIGIN_LINES`).
+- **The request to consult the wiki no longer refers to «your previous answer».** In the
+  agent mode, an answer written without consulting the wiki is discarded and asked for
+  again. The model does not see the discarded answer, so it took those words for its answer
+  to the earlier question, and took that one back (`prompts/agent_retry.es.md`, `.en.md`).
+- **In the pre-retrieval mode, the next question receives again what the previous answer
+  read.** The answer about the lackeys of Cenicienta read a fragment of La Cenicienta.pdf.
+  For «¿Y la carroza?» the search found only wiki pages, and the model said that the
+  context did not tell what happens to the carriage at midnight. The code now adds the
+  pages, fragments and data rows of the previous answer that the new search did not find
+  (`previous_blocks`, `base/domain/chat/preretrieval.py`; node `Q_PROMPT`).
 - **The citation line of the chat follows the language of the wiki.** In the wiki
   `nutrition`, in English, an answer about calcium ended in `Fuente: USDA FoodData
   Central…`. `ensure_citation` now writes `Source:` and `Reference:` in a wiki that is

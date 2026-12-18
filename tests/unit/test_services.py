@@ -146,9 +146,10 @@ def test_model_history_ends_a_turn_that_read_data_with_its_origin():
     history = chat.model_history([_msg("user", "¿Qué tasa ofrece el Banco Galicia?"), answered], "es")
     text = history[1].parts[0].content
     assert text.startswith(table)                                   # the table stays
-    assert text.endswith("[Origen de las cifras de esta respuesta: `datasets/plazo_fijo.md`, leído por "
-                         "el código. Esa lectura ocurrió en ese turno y no figura en este historial.]")
-    assert "plazo-fijo-uva" not in text                             # a wiki page is not data
+    data, pages = text.removeprefix(table).strip().split("\n")
+    assert data == ("[Origen de las cifras de esta respuesta: `datasets/plazo_fijo.md`, leído por "
+                    "el código. Esa lectura ocurrió en ese turno y no figura en este historial.]")
+    assert pages.startswith("[Esta respuesta se escribió después de leer `/wiki/concepts/plazo-fijo-uva.md`.")
 
 
 def test_model_history_leaves_a_turn_without_data_as_it_is():

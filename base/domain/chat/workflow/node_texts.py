@@ -18,7 +18,7 @@ NODE_TEXTS: dict[str, str] = {
     "C_MARK_REFUSED": N_("Refused answers replaced by a note in the history; their questions kept"),
     "C_DROP_TABLES": N_("Advisory tables removed from the history"),
     "C_TRIM_TURNS": N_("History trimmed to the last turns"),
-    "C_ORIGIN_LINES": N_("Data-origin line added to the answers of the history that read data"),
+    "C_ORIGIN_LINES": N_("Origin line added to the answers of the history that read data, pages or documents"),
     "C_FIGURES": N_("Figure check: each figure of the prose is exact, rounded or without support"),
     "C_OPEN_PAGE_NOTE": N_("Note of the open page added to the question"),
     "C_VERIFY_SENTENCES": N_("Sentences of the answer checked against the passages of the turn"),

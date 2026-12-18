@@ -712,7 +712,38 @@ def _open_page_block(workspace, open_page: str | None) -> str | None:
     return f"[/wiki/{open_page}.md]\n{text}" if text else None
 
 
-def context_passage(block: str) -> ContextPassage:
+def previous_blocks(prior, blocks) -> list[str]:
+    """The passages that the previous answer read, as blocks `[label]\ntext`, without the ones
+    that `blocks` already holds and without the ones that answer had received again.
+
+    «¿Y la carroza?» found the same six wiki pages as the question before it, and none
+    holds what happens to the carriage at midnight. The previous answer had read it in a
+    fragment of La Cenicienta.pdf, and the model, without that fragment, took the answer
+    back. Only the previous answer: the passages it had received again stay out, so the
+    context does not grow with each question."""
+    previous = next((m for m in reversed(prior or ()) if getattr(m, "role", "") == "assistant"), None)
+    if previous is None:
+        return []
+    held = {(p.page, p.text.strip()) for p in map(context_passage, blocks)}
+    extra: list[str] = []
+    for passage in getattr(previous, "context", ()) or ():
+        key = (passage.page, passage.text.strip())
+        if passage.resent or not key[1] or key in held:
+            continue
+        held.add(key)
+        extra.append(f"[{passage.page}]\n{passage.text.strip()}" if passage.page else passage.text.strip())
+    return extra
+
+
+def with_previous(plan: RetrievalPlan, extra: list[str]) -> RetrievalPlan:
+    """`plan` with the passages of the previous answer after its own blocks."""
+    if plan.action != "invoke" or not extra:
+        return plan
+    blocks = (*plan.blocks, *extra)
+    return RetrievalPlan(plan.action, plan.tier, "\n\n".join(blocks), plan.verify, blocks)
+
+
+def context_passage(block: str, resent: bool = False) -> ContextPassage:
     """The page and text of an injected block `[label]\\ntext`.
 
     A wiki page and a dataset file keep their label (`/wiki/concepts/x.md`,
@@ -720,11 +751,11 @@ def context_passage(block: str) -> ContextPassage:
     """
     match = re.match(r"\[([^\]\n]*)\]\s*(.*)", block, re.DOTALL)
     if not match:
-        return ContextPassage("", block)
+        return ContextPassage("", block, resent=resent)
     label, text = match.group(1).strip(), match.group(2)
     if not label.lstrip("/").startswith(("wiki/", "datasets/")):
         label = label.rsplit("/", 1)[-1]
-    return ContextPassage(label, text)
+    return ContextPassage(label, text, resent=resent)
 
 
 def _hit_labels(hits: list[str]) -> list[str]:
@@ -807,6 +838,12 @@ class PreRetrievalTurn:
     asked: str = ""
     synonyms: str = ""
     prompt: str = ""
+    # The blocks of the previous answer that Q_PROMPT sent again (`previous_blocks`).
+    resent: list[str] = field(default_factory=list)
+
+    def passages(self) -> list[ContextPassage]:
+        """The blocks of the plan as passages, the ones sent again marked."""
+        return [context_passage(block, resent=block in self.resent) for block in self.plan.blocks]
 
     def __post_init__(self) -> None:
         if not self.search:
@@ -958,9 +995,11 @@ def search_sources_for_retry(turn: PreRetrievalTurn, refused_output: str, on_con
         return False
     turn.doc_hits = hits
     turn.plan = tier2_plan([turn.open_block, *hits] if turn.open_block else hits)
+    turn.resent = previous_blocks(turn.prior, turn.plan.blocks)
+    turn.plan = with_previous(turn.plan, turn.resent)
     turn.prompt = build_prompt(turn.plan.context, turn.synonyms, turn.asked, turn.language)
     if on_context is not None:
-        on_context([context_passage(block) for block in turn.plan.blocks])
+        on_context(turn.passages())
     return True
 
 
@@ -995,7 +1034,7 @@ async def _pre_retrieval_turn(
 
     # The nodes C_OPEN_PAGE_NOTE, Q_SYNONYMS and Q_PROMPT of the input workflow built the prompt.
     if on_context is not None:
-        on_context([context_passage(block) for block in turn.plan.blocks])
+        on_context(turn.passages())
     if turn.relevance == relevance_check.EVIDENCE and outcome.node == "Q_AGENT_PAGES":
         turn.prompt = f"{turn.prompt}\n\n{relevance_check.evidence_prompt(language)}"
     # The model workflow calls the model, checks that the wiki pages answer the question, and

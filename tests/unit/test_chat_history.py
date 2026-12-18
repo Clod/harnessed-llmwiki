@@ -10,7 +10,7 @@ builds a LEAN history for the model (the user still sees the full answers):
 Operates on chat messages duck-typed as `.role` ("user"/"assistant") + `.content`.
 """
 
-from domain.chat.history import data_origin, trim_history
+from domain.chat.history import data_origin, text_origin, trim_history, with_origin_lines
 from domain.verify.models import ContextPassage
 
 
@@ -116,3 +116,30 @@ def test_a_compacted_turn_keeps_its_context():
     message = _Msg("assistant", BIG_TABLE_ANSWER)
     message.context = (ContextPassage("estimar_alternativas", "tabla", "estimar_alternativas"),)
     assert trim_history([message])[0].context == message.context
+
+
+# ── origin of the pages and documents of a turn ──────────────────────────────
+
+def test_text_origin_names_each_page_and_document_once_and_no_data():
+    context = (
+        ContextPassage("/wiki/concepts/cenicienta.md", "texto"),
+        ContextPassage("La Cenicienta.pdf", "un fragmento", "search_source_chunks"),
+        ContextPassage("La Cenicienta.pdf", "otro fragmento", "search_source_chunks"),
+        ContextPassage("datasets/plazo_fijo.md", "filas", "query_dataset"),
+        ContextPassage("estimar_alternativas", "| opción | …", "estimar_alternativas"),
+    )
+    assert text_origin(context, "es") == (
+        "[Esta respuesta se escribió después de leer `/wiki/concepts/cenicienta.md`; "
+        "`La Cenicienta.pdf`. No digas que le falta respaldo.]")
+    assert text_origin(context[3:], "es") is None
+    assert text_origin((), "en") is None
+
+
+def test_the_history_ends_each_answer_with_the_lines_of_what_it_read():
+    read = _Msg("assistant", "Respuesta.")
+    read.context = (ContextPassage("datasets/dolar.md", "filas"), ContextPassage("/wiki/concepts/mep.md", "texto"))
+    nothing = _Msg("assistant", "Otra respuesta.")
+    first, second = (m.parts[0].content for m in with_origin_lines([read, nothing], "es"))
+    assert first.startswith("Respuesta.\n\n[Origen de las cifras")
+    assert "`/wiki/concepts/mep.md`" in first.split("\n")[-1]
+    assert second == "Otra respuesta."
