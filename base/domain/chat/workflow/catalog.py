@@ -186,14 +186,14 @@ async def trim_turns(ctx: QCtx) -> QuestionState:
 
 
 async def origin_lines(ctx: QCtx) -> QuestionState:
-    """The history that the model receives. An answer that read data ends with
-    its origin line. Without `prior`, the history the caller passed stays."""
+    """The history that the model receives. An answer that read data, pages or
+    documents ends with its origin lines. Without `prior`, the history the caller passed stays."""
     turn = ctx.state
     lines = 0
     if turn.prior is not None:
         turn.history = history.with_origin_lines(turn.kept, turn.language)
         lines = sum(1 for m in turn.kept if m.role == "assistant"
-                    and history.data_origin(getattr(m, "context", ()), turn.language))
+                    and history.origin_lines(getattr(m, "context", ()), turn.language))
     tracing.mark("C_ORIGIN_LINES", R, origin_lines=lines, history_messages=len(turn.history))
     return turn
 
@@ -506,11 +506,15 @@ async def synonyms(ctx: InCtx) -> PreRetrievalTurn:
 
 
 async def prompt(ctx: InCtx) -> PreRetrievalTurn:
-    """The prompt that the model receives: the injected text of the plan, the
-    synonyms line and the question with the open-page note."""
+    """The prompt that the model receives: the injected text of the plan, the passages
+    that the previous answer read and the search did not find again, the synonyms line
+    and the question with the open-page note."""
     turn = ctx.state
+    turn.resent = preretrieval.previous_blocks(turn.prior, turn.plan.blocks)
+    turn.plan = preretrieval.with_previous(turn.plan, turn.resent)
     turn.prompt = preretrieval.build_prompt(turn.plan.context, turn.synonyms, turn.asked, turn.language)
-    tracing.mark("Q_PROMPT", R, injected=bool(turn.plan.context), prompt_chars=len(turn.prompt))
+    tracing.mark("Q_PROMPT", R, injected=bool(turn.plan.context), prompt_chars=len(turn.prompt),
+                 resent=preretrieval._hit_labels(turn.resent))
     return turn
 
 

@@ -92,7 +92,7 @@ def _query_dataset(
             f", clave='{clave}'" if clave else ""
         ) + (f", metrica='{metrica}'" if metrica else "") + "." + _existing_values(source, categoria, clave, metrica)
 
-    return format_rows_as_table(categoria, rows, basis_of(source, categoria))
+    return format_rows_as_table(categoria, rows, basis_of(source, categoria), ranges=True)
 
 
 def resolve_key(source, categoria: str, clave: str, workspace: Path) -> str:
@@ -149,7 +149,34 @@ def basis_of(source, categoria: str) -> str | None:
     return str(per).strip() or None if per is not None else None
 
 
-def format_rows_as_table(categoria: str, rows: list[DatasetRow], per: str | None = None) -> str:
+def range_lines(rows: list[DatasetRow]) -> list[str]:
+    """The lowest and the highest value of each group of `rows`, one line per group:
+    «- TNA, plazo=30d: min 30.0 % (Brubank); max 34.5 % (Banco Credicoop)».
+
+    A group holds the rows with the same metric, unit, dims and date. A group with one key
+    gets no line: there is nothing to compare. Keys with the same value are all named. The
+    words are `min` and `max`, which read the same in every language of a wiki.
+    """
+    groups: dict[tuple, list[DatasetRow]] = {}
+    for row in rows:
+        dims = tuple((row.dims or {}).items())
+        groups.setdefault((row.metrica, row.unidad, dims, row.as_of), []).append(row)
+    several_dates = len({row.as_of for row in rows}) > 1
+    lines = []
+    for (metrica, unidad, dims, as_of), group in groups.items():
+        if len({row.clave for row in group}) < 2:
+            continue
+        name = ", ".join([metrica, *(f"{k}={v}" for k, v in dims), *([as_of.isoformat()] if several_dates else [])])
+        ends = []
+        for label, value in (("min", min(r.valor for r in group)), ("max", max(r.valor for r in group))):
+            keys = ", ".join(dict.fromkeys(r.clave for r in group if r.valor == value))
+            ends.append(f"{label} {value} {unidad} ({keys})")
+        lines.append(f"- {name}: " + "; ".join(ends))
+    return lines
+
+
+def format_rows_as_table(categoria: str, rows: list[DatasetRow], per: str | None = None, *,
+                         ranges: bool = False) -> str:
     """Render dataset rows as the markdown table `query_dataset` returns.
 
     Also used by the pre-retrieval flow to inject rows into a Tier-1 context
@@ -157,6 +184,11 @@ def format_rows_as_table(categoria: str, rows: list[DatasetRow], per: str | None
     the file declares, a line «Values per <per>.» precedes the table: the model reads
     the basis of each value, and the figure check (`verify/figures.py`) authorises the
     number of the basis («100» of «per 100 g»), which is a line outside the table.
+
+    With `ranges`, the lowest and the highest value of each group follow the table
+    (`range_lines`). The model compared 40 rates by itself and named 34.0 % as the highest
+    one, with a 34.5 % in the table. A caller that passes the rows of some keys only leaves
+    it off: the model would take the highest of those rows for the highest of the category.
     """
     lines = [f"**{len(rows)} dataset row(s)** for categoria='{categoria}':\n"]
     if per:
@@ -169,4 +201,6 @@ def format_rows_as_table(categoria: str, rows: list[DatasetRow], per: str | None
             f"| {row.clave} | {row.metrica} | {row.valor} | {row.unidad} | "
             f"{dims_str} | {row.as_of.isoformat()} | {row.fuente} |"
         )
+    if ranges and (found := range_lines(rows)):
+        lines += ["", *found]
     return "\n".join(lines)

@@ -35,6 +35,9 @@ class ContextPassage:
     text: str
     # The tool that returned the text, or None for text the code injected.
     tool: str | None = None
+    # True when the code sent the passage again because the previous answer had read it
+    # (`preretrieval.previous_blocks`): the next question does not send it once more.
+    resent: bool = False
 
 
 @dataclass(frozen=True)

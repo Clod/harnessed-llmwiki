@@ -119,7 +119,7 @@ def _read(ctx: RunContext[str], categoria: str, key_arg: str, key: str | None,
     rows = source.query(categoria, clave=clave, dims=dims)
     if not rows:
         return f"No se encontró ningún valor en '{categoria}' para esa combinación.", None
-    table = format_rows_as_table(categoria, rows)
+    table = format_rows_as_table(categoria, rows, ranges=True)
     # The currency of the values, from the dataset's `moneda`: without it, the ARS
     # rates of plazo_fijo were presented as dollar rates (fin-19).
     moneda = source.attributes(categoria).get("moneda")

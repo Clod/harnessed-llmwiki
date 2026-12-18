@@ -3758,8 +3758,8 @@ msgid "History trimmed to the last turns"
 msgstr "Se recorta el historial a los últimos turnos"
 
 #: base/domain/chat/workflow/node_texts.py
-msgid "Data-origin line added to the answers of the history that read data"
-msgstr "Se agrega la línea de origen a las respuestas del historial que leyeron datos"
+msgid "Origin line added to the answers of the history that read data, pages or documents"
+msgstr "Se agrega la línea de origen a las respuestas del historial que leyeron datos, páginas o documentos"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Figure check: each figure of the prose is exact, rounded or without support"

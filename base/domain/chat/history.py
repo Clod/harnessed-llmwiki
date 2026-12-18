@@ -57,6 +57,14 @@ _ORIGIN = {
            "the tool `{tool}`"),
 }
 
+# The same line for the wiki pages and the source documents of the turn. Without it, the
+# model took back true statements of its past answer: «the quote I gave does not appear in
+# the fragments», of a quote that the document of that turn did hold.
+_READ = {
+    "es": "[Esta respuesta se escribió después de leer {items}. No digas que le falta respaldo.]",
+    "en": "[This answer was written after reading {items}. Do not say that it lacks support.]",
+}
+
 
 @dataclass(frozen=True)
 class _HistoryMsg:
@@ -85,6 +93,22 @@ def data_origin(context, language: str | None = None) -> str | None:
         if item not in items:
             items.append(item)
     return template.format(items="; ".join(items)) if items else None
+
+
+def text_origin(context, language: str | None = None) -> str | None:
+    """The line that names the wiki pages and the source documents of a turn, each once, or
+    None when the turn read none. The data passages have their own line (`data_origin`)."""
+    names = list(dict.fromkeys(p.page for p in context or ()
+                               if not p.page.startswith("datasets/") and not (p.tool and p.page == p.tool)))
+    if not names:
+        return None
+    return _READ.get(language or "en", _READ["en"]).format(items="; ".join(f"`{name}`" for name in names))
+
+
+def origin_lines(context, language: str | None = None) -> str:
+    """What an earlier answer ends with in the history: the line of its data and the line of
+    its pages and documents. Empty when the turn read nothing."""
+    return "\n".join(line for line in (data_origin(context, language), text_origin(context, language)) if line)
 
 
 def _strip_table(content: str) -> str:
@@ -131,14 +155,14 @@ def trim_history(messages: list, max_turns: int = DEFAULT_MAX_TURNS) -> list:
 
 
 def with_origin_lines(messages: list, language: str | None = None) -> list:
-    """`messages` as Pydantic AI messages. An assistant turn that read data ends
-    with its origin line (`data_origin`)."""
+    """`messages` as Pydantic AI messages. An assistant turn that read data, pages or
+    documents ends with its origin lines (`origin_lines`)."""
     history: list = []
     for message in messages:
         if message.role == "user":
             history.append(ModelRequest(parts=[UserPromptPart(content=message.content)]))
         elif message.role == "assistant":
-            origin = data_origin(getattr(message, "context", ()), language)
+            origin = origin_lines(getattr(message, "context", ()), language)
             content = f"{message.content}\n\n{origin}" if origin else message.content
             history.append(ModelResponse(parts=[TextPart(content=content)]))
     return history
@@ -151,9 +175,9 @@ def model_history(messages: Sequence[Any], language: str | None = None) -> list:
     next question without a citation too (verified), so each refusal is replaced
     by a fixed note before the history is trimmed and converted; its question
     stays, so a follow-up keeps its topic (`mark_refused_exchanges`). An assistant turn that
-    read data ends with its origin line (`data_origin`): the history has no tool
-    call and no injected context, so without the line the model calls the figures
-    of a past answer unsupported.
+    read data, pages or documents ends with its origin lines (`origin_lines`): the history
+    has no tool call and no injected context, so without the lines the model calls the
+    figures and the statements of a past answer unsupported.
     """
     return with_origin_lines(trim_history(mark_refused_exchanges(list(messages), language)), language)
 
