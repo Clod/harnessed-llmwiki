@@ -445,6 +445,8 @@ uv run pytest tests/unit tests/regression -q
 
 It asserts the structural invariants (DB integrity, FTS alignment, deletion cascade, save mechanics, lint logic, git commits) over fake-LLM unit tests plus a **frozen real-ingest "golden corpus"** — so the backbone is checked against a real ingest without re-calling the model.
 
+Suite 1 runs 94 % of the lines of `base/`: 750 of 12,523 lines are not run (measured on 2026-12-18 with `--cov=base`, without the optional sentence verifier, as in CI). The code of `web/` is tested by suite 2, which runs the server in another process. Its coverage is not measured.
+
 **2. Web interface** — routes, rendering, the design checks (contrast, tokens) and Playwright flows over a copy of `tests/fixtures/wikis/finanzas-argentinas`. The agents are simulated: no test calls a model, and none needs Java or LibreOffice.
 
 ```bash
@@ -453,7 +455,7 @@ uv run --group web pytest -q tests/web                # everything, with the bro
 uv run --group web pytest -q tests/web --ignore=tests/web/e2e   # without a browser
 ```
 
-**What CI runs.** `.github/workflows/test.yml` has two jobs on every push and pull request to `master`: `unit` runs suite 1 and `ruff check .`; `web` installs the `web` and `dev` groups and Chromium and runs suite 2. CI has no LibreOffice, so the tests that convert an office document skip there (`tests/unit/test_office_conversion.py`).
+**What CI runs.** `.github/workflows/test.yml` has two jobs on every push and pull request to `master`: `unit` runs suite 1 on Python 3.12 and 3.13, with the coverage report of `base/`, and `ruff check .`; `web` installs the `web` and `dev` groups and Chromium and runs suite 2. CI has no LibreOffice, so the tests that convert an office document skip there (`tests/unit/test_office_conversion.py`).
 
 **3. Model check (manual)** — *is the model you picked good enough?* A one-command check of the models of `.env` (no documents needed — the tests bring their own material). The **Test** buttons of the Settings screen run the same tests:
 

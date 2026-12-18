@@ -410,7 +410,9 @@ uv run pytest tests/unit tests/regression -q
 
 Afirma las invariantes estructurales (integridad de la base, alineación del FTS, borrado en cascada, mecánica del guardado, lógica del lint, commits de git) con tests unitarios de LLM simulado más un **«corpus dorado» congelado de una ingesta real** — así el esqueleto se comprueba contra una ingesta real sin volver a llamar al modelo.
 
-**2. Interfaz web** — rutas, renderizado, las comprobaciones de diseño (contraste, tokens) y flujos de Playwright sobre una copia de `examples/finanzas-argentinas`. Los agentes están simulados: ningún test llama a un modelo, y ninguno necesita Java ni LibreOffice.
+La suite 1 ejecuta el 94 % de las líneas de `base/`: 750 de 12.523 líneas no se ejecutan (medido el 2026-12-18 con `--cov=base`, sin el verificador opcional de oraciones, como en la CI). El código de `web/` lo prueba la suite 2, que corre el servidor en otro proceso. Su cobertura no se mide.
+
+**2. Interfaz web** — rutas, renderizado, las comprobaciones de diseño (contraste, tokens) y flujos de Playwright sobre una copia de `tests/fixtures/wikis/finanzas-argentinas`. Los agentes están simulados: ningún test llama a un modelo, y ninguno necesita Java ni LibreOffice.
 
 ```bash
 uv run playwright install chromium                    # una vez
@@ -418,7 +420,7 @@ uv run --group web pytest -q tests/web                # todo, con los flujos del
 uv run --group web pytest -q tests/web --ignore=tests/web/e2e   # sin navegador
 ```
 
-**Qué corre la CI.** `.github/workflows/test.yml` tiene dos trabajos en cada push y pull request a `master`: `unit` corre la suite 1 y `ruff check .`; `web` instala los grupos `web` y `dev` y Chromium y corre la suite 2. La CI no tiene LibreOffice, así que los tests que convierten un documento de oficina se saltean ahí (`tests/unit/test_office_conversion.py`).
+**Qué corre la CI.** `.github/workflows/test.yml` tiene dos trabajos en cada push y pull request a `master`: `unit` corre la suite 1 con Python 3.12 y 3.13, con el informe de cobertura de `base/`, y `ruff check .`; `web` instala los grupos `web` y `dev` y Chromium y corre la suite 2. La CI no tiene LibreOffice, así que los tests que convierten un documento de oficina se saltean ahí (`tests/unit/test_office_conversion.py`).
 
 **3. Comprobación de modelos (manual)** — *¿alcanza el modelo que elegiste?* Una comprobación de un comando de los modelos de `.env` (no hacen falta documentos — las pruebas traen su propio material). Los botones **Probar** de la pantalla Configuración corren las mismas pruebas:
 
