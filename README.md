@@ -17,16 +17,18 @@
 
 ![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with a citation after each sentence, and on the right a conversation that asks what calcium is for and which foods provide it, answered with citations to the wiki pages and to a data table of dairy foods](docs/assets/web_read_chat_en.png)
 
-[What it is](#what-it-is) · [Two ways to use it](#two-ways-to-use-it) · [Quick start](#quick-start) · [Usage](#basic-usage) · [How it works](#how-it-works) · [Limitations](#limitations--non-goals) · [Docs](#documentation) · [Contributing](#contributing)
+[What it is](#what-it-is) · [Two ways to use it](#two-ways-to-use-it) · [Quick start](#quick-start) · [Usage](#basic-usage) · [How it works](#how-it-works) · [Limitations](#limitations--non-goals) · [Docs](#documentation) · [Contributing](#contributing) · [Author](#author)
 
 ---
 
 ## What it is
 
+In retrieval-augmented generation (RAG), a large language model (LLM) answers from passages retrieved from a knowledge base. A guardrail is a check, written in code, that runs before or after the LLM.
+
 LLM Wiki serves two purposes, and each purpose has its own reader:
 
-- **An implementation of Karpathy's LLM Wiki.** A large language model (LLM) turns your documents into a wiki of interlinked Markdown pages. You read the wiki and ask it questions, on your own machine. The application has its own agent and needs no external one. If you already use Claude Desktop, Claude Code or another MCP client, an optional [MCP server](docs/mcp_server.md) lets it query the wiki.
-- **A test bench for RAG systems.** Before you build a retrieval system, try models, guardrails, verification and token costs on a sample of your own documents.
+- **An implementation of Karpathy's LLM Wiki.** An LLM turns your documents into a wiki of interlinked Markdown pages. You read the wiki and ask it questions, on your own machine. The application has its own agent and needs no external one. MCP (Model Context Protocol) is the protocol through which an assistant such as Claude Desktop calls the tools of another application. If you already use Claude Desktop, Claude Code or another MCP client, an optional [MCP server](docs/mcp_server.md) lets that client query the wiki.
+- **A test bench for RAG systems.** Before you build one, try models, guardrails, verification and token costs on a sample of your own documents.
 
 The project implements [Karpathy's LLM Wiki idea](https://x.com/karpathy/status/2039805659525644595). The PDF extraction and a few low-level ingestion pieces are adapted from [Lucas Astorian's LLM Wiki](https://github.com/lucasastorian/llmwiki) (Apache-2.0). See [`NOTICE`](NOTICE).
 
@@ -36,35 +38,37 @@ The project implements [Karpathy's LLM Wiki idea](https://x.com/karpathy/status/
 
 ### 1. An implementation of Karpathy's LLM Wiki
 
-You give the application your documents. The LLM reads each document and writes a wiki: a set of interlinked Markdown pages that summarise the documents and record their concepts, cross-references and contradictions. The LLM keeps the wiki up to date as you add documents. You read the wiki and ask questions about it in a chat. Compared with [Karpathy's original idea](https://x.com/karpathy/status/2039805659525644595), this implementation adds:
+You give the application your documents. The LLM reads each document and writes a wiki. The wiki is a set of interlinked Markdown pages that summarise the documents and record their concepts, cross-references and contradictions. The LLM keeps the wiki up to date as you add documents. You read the wiki and ask questions about it in a chat. Compared with Karpathy's original idea, this implementation adds:
 
 | Addition | What it gives you |
 | --- | --- |
-| **A fully local option** | The application, the documents and the wiki stay on your machine preserving confidentiality if required. With a local model server (Ollama or LM Studio), the model calls stay there too. |
-| **An embedded agent** | Ingestion, retrieval, maintenance and the web interface are one application. It needs no external agent. If you already use one (Claude Desktop, Cursor), an optional [MCP server](docs/mcp_server.md) lets it query the wiki. |
+| **A fully local option** | The application, the documents and the wiki stay on your machine. With a local model server (Ollama or LM Studio), the model calls stay there too. |
+| **An embedded agent** | Ingestion, retrieval, maintenance and the web interface are one application. It needs no external agent. |
 | **Figures as well as prose** | A wiki can hold dated datasets (rates, prices, statistics). The chat agent queries them with tools, and Python code, not the LLM, computes over the figures. |
-| **An automatic history, with the index** | Karpathy's idea already keeps the wiki in git. Here every operation that changes the wiki is a commit, and the History tab returns the pages and the search index together to an earlier point, without calling the LLM. |
+| **An automatic history, with the index** | Karpathy's idea already keeps the wiki in git. Here every operation that changes the wiki is a commit. The History tab returns the pages and the search index together to an earlier point, without calling the LLM. |
 | **A graph of the wiki** | The Relations tab draws the pages and the sources with the links and citations between them. A search field finds a page, and the local graph of a page shows its neighbours. |
-| **Self-maintenance** | Sixteen lint checks find contradictions, stale pages, orphan pages and sentences that no source supports. The repair step fixes the safe ones automatically. |
+| **Self-maintenance** | Sixteen lint checks (automatic checks of the pages) find contradictions, stale pages, orphan pages and sentences that no source supports. The repair step fixes the safe ones automatically. |
 
-The main limitations: ingestion runs in one pass, so the LLM does not discuss a source with you before it writes the pages, as in Karpathy's ingest flow (the conversation comes afterwards: you chat about the wiki and save the conversation as a page, which you review and edit before it is written); the wiki is Markdown pages only; and deleting a source does not remove its text from pages that also cite other sources. The chat agent does not search the web, by design: a web page is untrusted text, and the wiki takes in only the documents you choose to ingest. The full list is in [Limitations & non-goals](#limitations--non-goals), below.
+The limitations of this implementation are in [Limitations & non-goals](#limitations--non-goals), below.
 
-**The wiki writes its pages in the language of the wiki, whatever the language of the source documents.** A Spanish wiki that ingests an English PDF writes Spanish pages. The language of the wiki is chosen when the wiki is created, in the folder browser of the start page, and the wiki stores it as `language` in the `[wiki]` section of `wiki_config.toml`. More in [Wiki content language](docs/reference.md#wiki-content-language).
+**The wiki writes in its own language.** A Spanish wiki that ingests an English PDF writes Spanish pages. You choose the language when you create the wiki, in the folder browser of the start page. The wiki stores the language as `language` in the `[wiki]` section of `wiki_config.toml`. More in [Wiki content language](docs/reference.md#wiki-content-language).
 
 ### 2. A test bench for RAG systems
 
-**Prototype before you build.** Before starting the development of a RAG system, ingest a sample of your own documents, choose a model and ask the questions your users would ask. In hours, not weeks, you see which model is good enough, which questions the guardrails refuse, where the answers lose their citations and what a conversation costs in tokens. You also compare three searches on your own documents: by keywords, by vectors, and hybrid. A vector is a list of numbers that a model computes from a text, so that texts with similar meanings get similar vectors. Each answer shows the fragments the model received and the search that found each one. The vector search is optional and off by default. It is made for a wiki on one computer, not for production scale: see [chapter 7](docs/user_manual/07_maintaining.md#the-vector-search) of the manual. The guardrails are declared as workflows: each check of the prototype is a named function you can carry into the final product, and the generated diagrams document the flow you are porting. More about the workflows in [How it works](#how-it-works), below.
+**Prototype a RAG system before you build it.** Ingest a sample of your documents, choose a model and ask the questions your users would ask. In hours, not weeks, you see which model is good enough and which questions the guardrails refuse. You also see where the answers lose their citations and what a conversation costs in tokens. The guardrails are declared as workflows: each check of the prototype is a named function you can carry into the final product. The generated diagrams document the flow you are porting. More about the workflows in [How it works](#how-it-works), below.
 
-Retrieval-augmented generation (RAG) is the pattern in which a system retrieves passages from a knowledge base and passes them to an LLM, and the LLM answers from those passages. The retrieval and answering side of this project follows the RAG pattern (see [How it works](#how-it-works), below). The project therefore lets you try out and observe the parts that surround a RAG system:
+You also compare three searches on your own documents: by keywords, by vectors, and hybrid. A vector is a list of numbers that a model computes from a text, so that texts with similar meanings get similar vectors. Each answer shows the fragments the model received and the search that found each one. The vector search is optional and off by default. It is made for a wiki on one computer, not for production scale: see [chapter 7](docs/user_manual/07_maintaining.md#the-vector-search) of the manual.
+
+The retrieval and answering side of this project follows the RAG pattern (see [How it works](#how-it-works), below). The project therefore lets you try out and observe the parts that surround a RAG system:
 
 | Part | What you can try or observe |
 | --- | --- |
-| **Input guardrail** | A guardrail is a check, written in code, that runs before or after the LLM. An input guardrail runs before the LLM: it decides whether the question reaches the LLM. In this project, in Pre-retrieval mode, the code refuses a question before the LLM writes an answer in three cases. The question names a blacklisted term, names nothing the wiki covers, or names a topic for which the search finds no text. What the wiki covers is the list of names of the Vocabulary tab, with their aliases. Each criterion is a step of the retrieval workflow, written as a Python function: you can change the code of a step, and add steps with new criteria. |
+| **Input guardrail** | An input guardrail runs before the LLM: it decides whether the question reaches the LLM. In this project, in Pre-retrieval mode, the code refuses a question before the LLM writes an answer in three cases. The question names a blacklisted term, names nothing the wiki covers, or names a topic for which the search finds no text. What the wiki covers is the list of names of the Vocabulary tab, with their aliases. Each criterion is a step of the retrieval workflow, written as a Python function. You can change the code of a step, and add steps with new criteria. |
 | **Output guardrails** | An output guardrail runs after the LLM: it compares the answer with the texts that should support the answer. In this project, the figure check marks in red each figure of the answer that no passage, table or question supports. The Verify the sentences box marks each sentence that no page supports. |
 | **Calculation tools** | The LLM does not do arithmetic: it calls tools whose calculation functions are Python code. The Tools tab lists each tool and the source code of its functions. |
-| **An audit of every answer** | The **audit page**, one button away from each answer, shows the path of the question on the flow diagram of the system, the passages the wiki gave the LLM, and the text of the LLM before the code replaced it. For developers, `WIKI_TRACE=1` writes an OpenTelemetry span for each step to `spans.jsonl`. |
+| **An audit of every answer** | The **audit page**, one button away from each answer, shows the path of the question on the flow diagram of the system. The audit page also shows the passages the wiki gave the LLM and the text of the LLM before the code replaced it. For developers, `WIKI_TRACE=1` writes an OpenTelemetry span for each step to `spans.jsonl`. |
 | **Token accounting** | Under each answer, one line gives the tokens of the turn and of the whole conversation. The application does not convert tokens into money: multiply the counts by your provider's prices to estimate the cost. |
-| **Model evaluation** | **Switching models is a setting, not a code change**: the Settings tab sets the chat, ingestion and vision models separately, any OpenAI-compatible endpoint, local or hosted, and the next question uses the new model without a restart. Ask the same questions with two models and compare the answers, their audit and their tokens. The Test buttons of the Settings tab, or one command, check whether a model can answer from a page and cite it, decline a question the page does not answer, search with the tools, and ingest a text. |
+| **Model evaluation** | **Switching models is a setting, not a code change.** The Settings tab sets the chat, ingestion and vision models separately. Each model can use any OpenAI-compatible endpoint, local or hosted, and the next question uses the new model without a restart. Ask the same questions with two models and compare the answers, their audit and their tokens. The Test buttons of the Settings tab, or one command, check whether a model can answer from a page and cite it. Both also check whether the model can decline a question the page does not answer, search with the tools and ingest a text. |
 | **LLM-as-judge evaluation** | One command generates an eval packet: the questions, the answers, the cited pages and a fixed 1–5 rubric. You paste it into the judge models you choose, and they score the answers. A second command, `scripts/verify_battery.py`, evaluates without a judge model. It asks a list of questions several times (three by default) and checks each answer with the same verification as the Verify the sentences box. Per question, it lists the sentences that no passage given to the LLM supports. |
 | **A test knowledge base in one step** | Ingestion turns a folder of documents into a knowledge base, without manual chunking or tagging. The `examples/` folder ships ready-made wikis. |
 
@@ -119,11 +123,11 @@ The server listens on `localhost` and has no authentication: it is for one user 
 
 ## Basic usage
 
-1. **Open a wiki.** The first page lists your wikis and the examples. **Open a copy** puts a fresh copy of an example beside your wikis.
+1. **Open a wiki.** The first page lists your wikis and the examples. The **Open a copy** button puts a fresh copy of an example beside your wikis.
 2. **Read.** The **Read** tab shows the page index on the left and the open page in the middle. Each sentence of a page cites the document it came from.
 3. **Ask.** Type a question in the chat on the right. The answer ends with a reference line that names the pages it cites.
 4. **Audit.** Under the answer, **Criterion**, **Sources** and **Model answer** open the audit page of that answer.
-5. **Add documents.** In the **Ingest** tab, upload a file, or copy it to the `sources/` folder of the wiki and click **Scan sources/ for changes**.
+5. **Add documents.** In the **Ingest** tab, upload a file. You can also copy the file to the `sources/` folder of the wiki and click **Scan sources/ for changes**.
 6. **Save.** **Save** turns the conversation into a wiki page, after you review the draft.
 7. **Maintain.** The **Maintain** tab runs lint and repair. The **History** tab returns the wiki to an earlier point.
 
@@ -159,7 +163,7 @@ flowchart LR
 - **The diagram is the code.** The audit page draws each turn on the diagram generated from the same graphs.
 - **Each node is an OpenTelemetry span.** Start the server with the environment variable `WIKI_TRACE=1`: `WIKI_TRACE=1 uv run --group web uvicorn web.app:app --port 8765`. Each chat turn and each ingestion then appends one span per node to `.llmwiki/traces/spans.jsonl`, inside the wiki folder. A trace therefore records the path of the turn, node by node, and `scripts/render_trace.py` renders it.
 
-**Difference from classic RAG.** In retrieval-augmented generation (RAG), a system retrieves passages from a knowledge base and the LLM answers from them. A classic RAG system indexes the raw chunks of each document. LLM Wiki has the LLM write the documents into curated pages first, and searches those pages before the raw chunks. The search is full-text (SQLite FTS5) by default. An optional vector search (the SQLite extension `sqlite-vec` and a local embedding model) replaces it or alternates with it, per question.
+**Difference from classic RAG.** A classic RAG system indexes the raw chunks of each document. LLM Wiki has the LLM write the documents into curated pages first, and searches those pages before the raw chunks. The search is full-text (SQLite FTS5) by default. An optional vector search (the SQLite extension `sqlite-vec` and a local embedding model) replaces it or alternates with it, per question.
 
 **Stack.** Python 3.12, FastAPI, Jinja2 and HTMX for a server-rendered interface with no JavaScript build step, Server-Sent Events for streaming, Pydantic AI and pydantic-graph for the agent and the workflows, SQLite FTS5 for search, with `sqlite-vec` for the optional vector search, opendataloader-pdf and LibreOffice for extraction, `uv` for dependencies, and Playwright for the interface tests.
 
@@ -204,6 +208,14 @@ uv run --group web pytest -q tests/web           # web interface, with Playwrigh
 - **Setup, test workflow and conventions:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - **Security model and how to report an issue:** [`SECURITY.md`](SECURITY.md)
 - **Changes per version:** [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## Author
+
+**Claudio Grasso** designs, builds and evaluates RAG systems as a consultant, for organizations that need answers from their own documents.
+
+[LinkedIn](https://www.linkedin.com/in/claudio-grasso-a211116/) · [grasso.net.ar](https://grasso.net.ar)
 
 ---
 
