@@ -19,16 +19,18 @@
 
 ![La pantalla de lectura de la interfaz web sobre la wiki de ejemplo de nutrición: el índice de páginas a la izquierda, la página "Calcio" en el centro con una cita después de cada oración y, a la derecha, una conversación que pregunta para qué sirve el calcio y qué alimentos lo aportan, respondida con citas y una tabla de lácteos](docs/assets/web_read_chat_es.png)
 
-[Qué es](#qué-es) · [Dos maneras de usarla](#dos-maneras-de-usarla) · [Inicio rápido](#inicio-rápido) · [Uso](#uso-básico) · [Cómo funciona](#cómo-funciona) · [Limitaciones](#limitaciones-y-objetivos-excluidos) · [Documentación](#documentación) · [Contribuir](#contribuir)
+[Qué es](#qué-es) · [Dos maneras de usarla](#dos-maneras-de-usarla) · [Inicio rápido](#inicio-rápido) · [Uso](#uso-básico) · [Cómo funciona](#cómo-funciona) · [Limitaciones](#limitaciones-y-objetivos-excluidos) · [Documentación](#documentación) · [Contribuir](#contribuir) · [Autor](#autor)
 
 ---
 
 ## Qué es
 
+En la generación aumentada por recuperación (RAG), un modelo de lenguaje grande (LLM) responde a partir de pasajes recuperados de una base de conocimiento. Una salvaguarda (*guardrail*) es una comprobación, escrita en código, que corre antes o después del LLM.
+
 LLM Wiki tiene dos propósitos, y cada propósito tiene su propio lector:
 
-- **Una implementación de la LLM Wiki de Karpathy.** Un modelo de lenguaje grande (LLM) convierte tus documentos en una wiki de páginas Markdown enlazadas entre sí. Leés la wiki y le hacés preguntas, en tu propia máquina. La aplicación tiene su propio agente y no necesita uno externo. Si ya usás Claude Desktop, Claude Code u otro cliente MCP, un [servidor MCP](docs/servidor_mcp.md) opcional le permite consultar la wiki.
-- **Un banco de pruebas para sistemas RAG.** Antes de construir un sistema de recuperación, probá modelos, salvaguardas, verificación y costos en tokens sobre una muestra de tus propios documentos.
+- **Una implementación de la LLM Wiki de Karpathy.** Un LLM convierte tus documentos en una wiki de páginas Markdown enlazadas entre sí. Leés la wiki y le hacés preguntas, en tu propia máquina. La aplicación tiene su propio agente y no necesita uno externo. MCP (Model Context Protocol) es el protocolo con el que un asistente como Claude Desktop llama a las herramientas de otra aplicación. Si ya usás Claude Desktop, Claude Code u otro cliente MCP, un [servidor MCP](docs/servidor_mcp.md) opcional le permite a ese cliente consultar la wiki.
+- **Un banco de pruebas para sistemas RAG.** Antes de construir uno, probá modelos, salvaguardas, verificación y costos en tokens. Usá una muestra de tus propios documentos.
 
 El proyecto implementa [la idea de la LLM Wiki de Karpathy](https://x.com/karpathy/status/2039805659525644595). La extracción de PDF y algunas piezas de bajo nivel de la ingesta están adaptadas de [la LLM Wiki de Lucas Astorian](https://github.com/lucasastorian/llmwiki) (Apache-2.0). Ver [`NOTICE`](NOTICE).
 
@@ -38,35 +40,37 @@ El proyecto implementa [la idea de la LLM Wiki de Karpathy](https://x.com/karpat
 
 ### 1. Una implementación de la LLM Wiki de Karpathy
 
-Le das tus documentos a la aplicación. Un modelo de lenguaje grande (LLM) lee cada documento y escribe una wiki: un conjunto de páginas Markdown enlazadas entre sí que resumen los documentos y registran sus conceptos, sus referencias cruzadas y sus contradicciones. El LLM mantiene la wiki al día a medida que agregás documentos. Vos leés la wiki y le hacés preguntas en un chat. Frente a [la idea original de Karpathy](https://x.com/karpathy/status/2039805659525644595), esta implementación agrega:
+Le das tus documentos a la aplicación. El LLM lee cada documento y escribe una wiki. La wiki es un conjunto de páginas Markdown enlazadas entre sí, que resumen los documentos y registran sus conceptos, referencias cruzadas y contradicciones. El LLM mantiene la wiki al día a medida que agregás documentos. Vos leés la wiki y le hacés preguntas en un chat. Frente a la idea original de Karpathy, esta implementación agrega:
 
 | Agregado | Qué te da |
 | --- | --- |
-| **Una opción completamente local** | La aplicación, los documentos y la wiki quedan en tu máquina, lo que preserva la confidencialidad si hace falta. Con un servidor de modelos local (Ollama o LM Studio), las llamadas al modelo también quedan ahí. |
-| **Un agente integrado** | La ingesta, la recuperación, el mantenimiento y la interfaz web son una sola aplicación. No necesita un agente externo. Si ya usás uno (Claude Desktop, Cursor), un [servidor MCP](docs/servidor_mcp.md) opcional le permite consultar la wiki. |
+| **Una opción completamente local** | La aplicación, los documentos y la wiki quedan en tu máquina. Con un servidor de modelos local (Ollama o LM Studio), las llamadas al modelo también quedan ahí. |
+| **Un agente integrado** | La ingesta, la recuperación, el mantenimiento y la interfaz web son una sola aplicación. No necesita un agente externo. |
 | **Cifras además de prosa** | Una wiki puede tener conjuntos de datos fechados (tasas, precios, estadísticas). El agente del chat los consulta con herramientas, y el que calcula sobre las cifras es código Python, no el LLM. |
-| **Un historial automático, con el índice** | La idea de Karpathy ya guarda la wiki en git. Acá cada operación que cambia la wiki es un commit, y la pestaña Historial devuelve las páginas y el índice de búsqueda juntos a un punto anterior, sin llamar al LLM. |
+| **Un historial automático, con el índice** | La idea de Karpathy ya guarda la wiki en git. Acá cada operación que cambia la wiki es un commit. La pestaña Historial devuelve las páginas y el índice de búsqueda juntos a un punto anterior, sin llamar al LLM. |
 | **Un grafo de la wiki** | La pestaña Ver relaciones dibuja las páginas y las fuentes con los enlaces y las citas entre ellas. Un campo de búsqueda encuentra una página, y el grafo local de una página muestra sus vecinas. |
-| **Automantenimiento** | Dieciséis comprobaciones de lint encuentran contradicciones, páginas desactualizadas, páginas huérfanas y oraciones que ninguna fuente respalda. El paso de reparación arregla automáticamente las seguras. |
+| **Automantenimiento** | Dieciséis comprobaciones de lint (comprobaciones automáticas de las páginas) encuentran contradicciones, páginas desactualizadas, páginas huérfanas y oraciones que ninguna fuente respalda. El paso de reparación arregla automáticamente las seguras. |
 
-Las principales limitaciones: la ingesta se hace en una pasada, así que el LLM no discute una fuente con vos antes de escribir las páginas, como en el flujo de ingesta de Karpathy (la conversación viene después: conversás sobre la wiki y guardás la conversación como página, que revisás y editás antes de que se escriba); la wiki es solo de páginas Markdown; y borrar una fuente no quita su texto de las páginas que también citan otras fuentes. El agente del chat no busca en la web, a propósito: una página web es texto no confiable, y la wiki solo incorpora los documentos que elegís ingerir. La lista completa está en [Limitaciones y objetivos excluidos](#limitaciones-y-objetivos-excluidos), más abajo.
+Las limitaciones de esta implementación están en [Limitaciones y objetivos excluidos](#limitaciones-y-objetivos-excluidos), más abajo.
 
-**La wiki escribe sus páginas en el idioma de la wiki, sea cual sea el idioma de los documentos fuente.** Una wiki en castellano que ingiere un PDF en inglés escribe páginas en castellano. El idioma de la wiki se elige al crear la wiki, en el explorador de carpetas de la página de inicio, y la wiki lo guarda como `language` en la sección `[wiki]` de `wiki_config.toml`. Más en [Idioma de contenido de la wiki](docs/referencia.md#idioma-de-contenido-de-la-wiki).
+**La wiki escribe en su propio idioma.** Una wiki en castellano que ingiere un PDF en inglés escribe páginas en castellano. Elegís el idioma al crear la wiki, en el explorador de carpetas de la página de inicio. La wiki guarda el idioma como `language` en la sección `[wiki]` de `wiki_config.toml`. Más en [Idioma de contenido de la wiki](docs/referencia.md#idioma-de-contenido-de-la-wiki).
 
 ### 2. Un banco de pruebas para sistemas RAG
 
-**Prototipá antes de construir.** Antes de empezar el desarrollo de un sistema RAG, ingerí una muestra de tus propios documentos, elegí un modelo y hacé las preguntas que harían tus usuarios. En horas, no en semanas, ves qué modelo alcanza, qué preguntas rechazan las salvaguardas, dónde las respuestas pierden sus citas y cuánto cuesta una conversación en tokens. También comparás tres búsquedas sobre tus propios documentos: por palabras, vectorial e híbrida. Un vector es una lista de números que un modelo calcula a partir de un texto, de modo que los textos de significado parecido tienen vectores parecidos. Cada respuesta muestra los fragmentos que recibió el modelo y la búsqueda que encontró cada uno. La búsqueda vectorial es opcional y viene apagada. Está hecha para una wiki en una computadora, no para la escala de producción: ver el [capítulo 7](docs/manual_usuario/07_mantener.md#la-búsqueda-vectorial) del manual. Las salvaguardas están declaradas como flujos de trabajo: cada comprobación del prototipo es una función con nombre que podés llevar al producto final, y los diagramas generados documentan el flujo que estás portando. Más sobre los flujos en [Cómo funciona](#cómo-funciona), más abajo.
+**Prototipá un sistema RAG antes de construirlo.** Ingerí una muestra de tus documentos, elegí un modelo y hacé las preguntas que harían tus usuarios. En horas, no en semanas, ves qué modelo alcanza y qué preguntas rechazan las salvaguardas. También ves dónde las respuestas pierden sus citas y cuánto cuesta una conversación en tokens. Las salvaguardas están declaradas como flujos de trabajo: cada comprobación del prototipo es una función con nombre que podés llevar al producto final. Los diagramas generados documentan el flujo que estás portando. Más sobre los flujos en [Cómo funciona](#cómo-funciona), más abajo.
 
-La generación aumentada por recuperación (RAG) es el patrón en que un sistema recupera pasajes de una base de conocimiento y se los pasa a un LLM, y el LLM responde a partir de esos pasajes. El lado de recuperación y respuesta de este proyecto sigue el patrón RAG (ver [Cómo funciona](#cómo-funciona), más abajo). El proyecto permite, por lo tanto, probar y observar las partes que rodean a un sistema RAG:
+También comparás tres búsquedas sobre tus propios documentos: por palabras, vectorial e híbrida. Un vector es una lista de números que un modelo calcula a partir de un texto. Los textos de significado parecido tienen vectores parecidos. Cada respuesta muestra los fragmentos que recibió el modelo y la búsqueda que encontró cada uno. La búsqueda vectorial es opcional y viene apagada. Está hecha para una wiki en una computadora, no para la escala de producción: ver el [capítulo 7](docs/manual_usuario/07_mantener.md#la-búsqueda-vectorial) del manual.
+
+El lado de recuperación y respuesta de este proyecto sigue el patrón RAG (ver [Cómo funciona](#cómo-funciona), más abajo). El proyecto permite, por lo tanto, probar y observar las partes que rodean a un sistema RAG:
 
 | Parte | Qué podés probar u observar |
 | --- | --- |
-| **Salvaguarda de entrada** | Una salvaguarda (*guardrail*) es una comprobación, escrita en código, que corre antes o después del LLM. Una salvaguarda de entrada corre antes del LLM: decide si la pregunta llega al LLM. En este proyecto, en el modo Recuperación previa, el código rechaza una pregunta antes de que el LLM escriba una respuesta en tres casos. La pregunta nombra un término de la lista negra, no nombra nada de lo que la wiki cubre, o nombra un tema para el que la búsqueda no encuentra texto. Lo que la wiki cubre es la lista de nombres de la pestaña Vocabulario, con sus alias. Cada criterio es un paso del flujo de recuperación, escrito como una función de Python: podés cambiar el código de un paso y agregar pasos con criterios nuevos. |
+| **Salvaguarda de entrada** | Una salvaguarda de entrada corre antes del LLM: decide si la pregunta llega al LLM. En este proyecto, en el modo Recuperación previa, el código rechaza una pregunta antes de que el LLM escriba una respuesta en tres casos. La pregunta nombra un término de la lista negra, no nombra nada que la wiki cubra, o nombra un tema que la búsqueda no encuentra. Lo que la wiki cubre es la lista de nombres de la pestaña Vocabulario, con sus alias. Cada criterio es un paso del flujo de recuperación, escrito como una función de Python. Podés cambiar el código de un paso y agregar pasos con criterios nuevos. |
 | **Salvaguardas de salida** | Una salvaguarda de salida corre después del LLM: compara la respuesta con los textos que deberían respaldar la respuesta. En este proyecto, la comprobación de cifras marca en rojo cada cifra de la respuesta que ningún pasaje, tabla o pregunta respalda. La casilla Verificar las oraciones marca cada oración que ninguna página respalda. |
 | **Herramientas de cálculo** | El LLM no hace cuentas: llama a herramientas cuyas funciones de cálculo son código Python. La pestaña Herramientas lista cada herramienta y el código fuente de sus funciones. |
-| **Una auditoría de cada respuesta** | La **página de auditoría**, a un botón de cada respuesta, muestra el camino de la pregunta sobre el diagrama de flujo del sistema, los pasajes que la wiki le dio al LLM y el texto del LLM antes de que el código lo reemplazara. Para desarrolladores, `WIKI_TRACE=1` escribe un span de OpenTelemetry por cada paso en `spans.jsonl`. |
+| **Una auditoría de cada respuesta** | La **página de auditoría**, a un botón de cada respuesta, muestra el camino de la pregunta sobre el diagrama de flujo del sistema. También muestra los pasajes que la wiki le dio al LLM y el texto del LLM antes de que el código lo reemplazara. Para desarrolladores, `WIKI_TRACE=1` escribe un span de OpenTelemetry por cada paso en `spans.jsonl`. |
 | **Cuenta de tokens** | Bajo cada respuesta, una línea da los tokens del turno y de toda la conversación. La aplicación no convierte tokens en dinero: multiplicá las cuentas por los precios de tu proveedor para estimar el costo. |
-| **Evaluación de modelos** | **Cambiar de modelo es una configuración, no un cambio de código**: la pestaña Configuración fija por separado los modelos del chat, de la ingesta y de visión, cualquier endpoint compatible con OpenAI, local o alojado, y la siguiente pregunta usa el modelo nuevo sin reiniciar. Hacé las mismas preguntas con dos modelos y compará las respuestas, su auditoría y sus tokens. Los botones Probar de la pestaña Configuración, o un comando, comprueban si un modelo puede responder a partir de una página y citarla, declinar una pregunta que la página no responde, buscar con las herramientas e ingerir un texto. |
+| **Evaluación de modelos** | **Cambiar de modelo es una configuración, no un cambio de código.** La pestaña Configuración fija aparte los modelos del chat, la ingesta y la visión. Cada modelo puede usar cualquier endpoint compatible con OpenAI, local o alojado, y la siguiente pregunta usa el modelo nuevo sin reiniciar. Hacé las mismas preguntas con dos modelos y compará las respuestas, su auditoría y sus tokens. Los botones Probar de la pestaña Configuración, o un comando, comprueban si un modelo puede responder a partir de una página y citarla. Ambos comprueban también si el modelo puede declinar una pregunta que la página no responde, buscar con las herramientas e ingerir un texto. |
 | **Evaluación con un LLM como juez** | Un comando genera un paquete de evaluación: las preguntas, las respuestas, las páginas citadas y una rúbrica fija de 1 a 5. Lo pegás en los modelos jueces que elijas, y ellos puntúan las respuestas. Un segundo comando, `scripts/verify_battery.py`, evalúa sin un modelo juez. Hace una lista de preguntas varias veces (tres por omisión) y comprueba cada respuesta con la misma verificación que la casilla Verificar las oraciones. Por pregunta, lista las oraciones que ningún pasaje entregado al LLM respalda. |
 | **Una base de conocimiento de prueba en un paso** | La ingesta convierte una carpeta de documentos en una base de conocimiento, sin trocear ni etiquetar a mano. La carpeta `examples/` trae wikis listas. |
 
@@ -122,11 +126,11 @@ El servidor escucha en `localhost` y no tiene autenticación: es para un usuario
 
 ## Uso básico
 
-1. **Abrir una wiki.** La primera página lista tus wikis y los ejemplos. **Abrir una copia** pone una copia nueva de un ejemplo junto a tus wikis.
+1. **Abrir una wiki.** La primera página lista tus wikis y los ejemplos. El botón **Abrir una copia** pone una copia nueva de un ejemplo junto a tus wikis.
 2. **Leer.** La pestaña **Leer** muestra el índice de páginas a la izquierda y la página abierta en el centro. Cada oración de una página cita el documento del que salió.
 3. **Preguntar.** Escribí una pregunta en el chat de la derecha. La respuesta termina con una línea de referencia que nombra las páginas que cita.
 4. **Auditar.** Bajo la respuesta, **Criterio**, **Fuentes** y **Respuesta** abren la página de auditoría de esa respuesta.
-5. **Agregar documentos.** En la pestaña **Ingestar**, subí un archivo, o copialo a la carpeta `sources/` de la wiki y hacé clic en **Escanear sources/**.
+5. **Agregar documentos.** En la pestaña **Ingestar**, subí un archivo. También podés copiar el archivo a la carpeta `sources/` de la wiki y hacer clic en **Escanear sources/**.
 6. **Guardar.** **Guardar** convierte la conversación en una página de la wiki, después de que revisás el borrador.
 7. **Mantener.** La pestaña **Mantener** ejecuta el lint y la reparación. La pestaña **Historial** devuelve la wiki a un punto anterior.
 
@@ -162,9 +166,9 @@ flowchart LR
 - **El diagrama es el código.** La página de auditoría dibuja cada turno sobre el diagrama generado a partir de los mismos grafos.
 - **Cada nodo es un span de OpenTelemetry.** Se arranca el servidor con la variable de entorno `WIKI_TRACE=1`: `WIKI_TRACE=1 uv run --group web uvicorn web.app:app --port 8765`. Cada turno del chat y cada ingesta agregan entonces un span por nodo a `.llmwiki/traces/spans.jsonl`, dentro de la carpeta de la wiki. Una traza registra así el camino del turno, nodo por nodo, y `scripts/render_trace.py` la muestra.
 
-**Diferencia con el RAG clásico.** En la generación aumentada por recuperación (RAG), un sistema recupera pasajes de una base de conocimiento y el LLM responde a partir de ellos. Un sistema RAG clásico indexa los fragmentos crudos de cada documento. LLM Wiki hace que el LLM escriba primero los documentos en páginas curadas, y busca en esas páginas antes que en los fragmentos crudos. La búsqueda es de texto completo (SQLite FTS5) por defecto. Una búsqueda vectorial opcional (la extensión de SQLite `sqlite-vec` y un modelo de embeddings local) la reemplaza o se alterna con ella, en cada pregunta.
+**Diferencia con el RAG clásico.** Un sistema RAG clásico indexa los fragmentos crudos de cada documento. LLM Wiki hace que el LLM escriba primero los documentos en páginas curadas, y busca en esas páginas antes que en los fragmentos crudos. La búsqueda es de texto completo (SQLite FTS5) por defecto. Una búsqueda vectorial opcional (la extensión de SQLite `sqlite-vec` y un modelo de embeddings local) la reemplaza o se alterna con ella, en cada pregunta.
 
-**Tecnologías.** Python 3.12, FastAPI, Jinja2 y HTMX para una interfaz generada en el servidor sin paso de compilación de JavaScript, Server-Sent Events para el streaming, Pydantic AI y pydantic-graph para el agente y los flujos de trabajo, SQLite FTS5 para la búsqueda, opendataloader-pdf y LibreOffice para la extracción, `uv` para las dependencias, y Playwright para los tests de la interfaz.
+**Tecnologías.** Python 3.12, FastAPI, Jinja2 y HTMX para una interfaz generada en el servidor sin paso de compilación de JavaScript, Server-Sent Events para el streaming, Pydantic AI y pydantic-graph para el agente y los flujos de trabajo, SQLite FTS5 para la búsqueda, con `sqlite-vec` para la búsqueda vectorial opcional, opendataloader-pdf y LibreOffice para la extracción, `uv` para las dependencias, y Playwright para los tests de la interfaz.
 
 La [referencia](docs/referencia.md) cubre la arquitectura y las prácticas de ingeniería en detalle.
 
@@ -174,7 +178,7 @@ La [referencia](docs/referencia.md) cubre la arquitectura y las prácticas de in
 
 - **Sin búsqueda web.** El chat responde solo a partir de los documentos que ingerís. Una página web es texto no confiable.
 - **La ingesta se hace en una pasada.** El LLM no discute una fuente con vos antes de escribir las páginas. La wiki se orienta después, con el chat, las ediciones y las conversaciones guardadas.
-- **La búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo, cada pregunta se compara con todos los vectores, y ningún modelo reordena los resultados. El código de este proyecto, y no la base de datos, une las dos listas de la búsqueda híbrida. Sus resultados sobre la calidad de la búsqueda orientan una decisión. No reemplazan una medición sobre la arquitectura del sistema final.
+- **La búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo, y cada pregunta se compara con todos los vectores. Ningún modelo reordena los resultados. El código de este proyecto, y no la base de datos, une las dos listas de la búsqueda híbrida. Sus resultados sobre la calidad de la búsqueda orientan una decisión. No reemplazan una medición sobre la arquitectura del sistema final.
 - **Borrar una fuente puede dejar su texto** en las páginas que también citan otras fuentes.
 - **Las imágenes y el OCR están apagados por defecto.** Un PDF escaneado necesita un motor de OCR fijado en **Configuración**.
 
@@ -207,6 +211,14 @@ uv run --group web pytest -q tests/web           # interfaz web, con flujos de P
 - **Instalación, flujo de tests y convenciones:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - **Modelo de seguridad y cómo reportar un problema:** [`SECURITY.md`](SECURITY.md)
 - **Cambios por versión:** [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## Autor
+
+**Claudio Grasso** diseña, construye y evalúa sistemas RAG como consultor, para organizaciones que necesitan respuestas a partir de sus propios documentos.
+
+[LinkedIn](https://www.linkedin.com/in/claudio-grasso-a211116/) · [grasso.net.ar](https://grasso.net.ar)
 
 ---
 
