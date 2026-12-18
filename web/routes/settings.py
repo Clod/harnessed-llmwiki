@@ -9,11 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from domain.chat.config import MAX_FRAGMENTS
 from domain.ingestion.ocr import ENGINE_NAMES, ENGINE_NONE
 from domain.modeltest import Check, Report
 from services import model_test
 from services import settings as wiki_settings
-from web.deps import BUSY, get_state, get_templates, page_context
+from web.deps import BUSY, SEARCHES, get_state, get_templates, page_context
 from web.i18n import N_, _, format_value
 from web.settings import read_models, write_models
 from web.state import AppState
@@ -27,13 +28,15 @@ FIELDS = {
     "system_prompt": "assistant.system_prompt", "suggested_prompts": "assistant.suggested_prompts",
     "min_coverage": "pre_retrieval.min_coverage",
     "condense_question": "pre_retrieval.condense_question",
+    "wiki_fragments": "pre_retrieval.wiki_fragments", "source_fragments": "pre_retrieval.source_fragments",
+    "vectors_enabled": "vectors.enabled", "vectors_search": "vectors.search",
     "threshold": "verify.threshold", "candidates": "verify.candidates",
     "ignore": "images.ignore", "describe": "images.describe",
     "min_side_px": "images.min_side_px", "min_bytes": "images.min_bytes",
     "max_per_document": "images.max_per_document",
     "number_tolerance": "verify.number_tolerance",
 }
-CHECKBOXES = ("condense_question", "ignore", "describe")
+CHECKBOXES = ("condense_question", "vectors_enabled", "ignore", "describe")
 
 MODELS_SAVED = N_("Saved in .env. The models apply from the next question and the next ingestion.")
 # Form field → key of `.env`: the reading model (chat), the ingestion model, the vision
@@ -55,6 +58,7 @@ def error_text(code: str) -> str:
         "not_a_number": _("Write a number."),
         "out_of_range": _("The value must be between 0 and 1."),
         "not_positive": _("Write a whole number, 1 or more."),
+        "not_fragments": _("Write a whole number, from 1 to %(max)s.", max=MAX_FRAGMENTS),
         "negative": _("Write a whole number, 0 or more."),
     }.get(code, _("The value is not valid."))
 
@@ -87,7 +91,8 @@ def _context(state: AppState, wiki_id: str, **extra) -> dict:
     language, current, defaults = wiki_settings.read_settings(state.get_wiki(wiki_id).wiki)
     context = page_context(state, wiki_id, "", section="settings")
     context.update({"language": language, "defaults": display(defaults), "values": display(current),
-                    "errors": {}, "message": None, "models": models_context(state), **extra})
+                    "errors": {}, "message": None, "models": models_context(state), "searches": SEARCHES,
+                    "max_fragments": MAX_FRAGMENTS, **extra})
     return context
 
 

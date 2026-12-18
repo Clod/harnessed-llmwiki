@@ -348,3 +348,25 @@ def test_a_defect_of_a_tool_leaves_its_traceback_in_the_log(copy_of, caplog):
     assert result.is_error and "the model is broken" in text_of(result)
     failed = [r for r in caplog.records if r.message == "tool verify_text failed"]
     assert len(failed) == 1 and failed[0].exc_info
+
+
+def test_the_search_tools_use_the_search_mode_of_the_wiki(copy_of):
+    from domain.vectors import store
+    from services.mcp_server import build_server
+    from services.wiki import open_wiki
+    from tests.helpers.embedding import FakeEmbedder
+
+    if not store.extension_loads():
+        pytest.skip("sqlite-vec does not load in this Python")
+    path = copy_of("cuentos-de-hadas")
+    config = path / "wiki_config.toml"
+    wiki, embedder = open_wiki(path), FakeEmbedder()
+    store.embed_missing(wiki.db_path, embedder)
+
+    async def conversation():
+        async with Client(build_server(wiki, embedder=embedder)) as client:
+            return text_of(await client.call_tool("search_source_chunks", {"query": "castigaron"}))
+
+    assert "by meaning" not in asyncio.run(conversation())
+    config.write_text(config.read_text(encoding="utf-8") + '\n[vectors]\nsearch = "vector"\n', encoding="utf-8")
+    assert "by meaning" in asyncio.run(conversation())

@@ -92,7 +92,7 @@ Ctrl+C.
 
 | Tool | What it returns | When it appears |
 | --- | --- | --- |
-| `search_wiki_fts` | Fragments of the wiki pages that match the words | Always |
+| `search_wiki_fts` | Fragments of the wiki pages that match the words, or the nearest by meaning when the wiki sets `[vectors] search` | Always |
 | `read_wiki_page` | A whole page | Always |
 | `search_source_chunks` | Fragments of the original documents | Always |
 | `query_dataset` | Rows of a data table, with their date and source | The wiki has [datasets](contracts/datasets-format.md), and no domain replaces this tool |

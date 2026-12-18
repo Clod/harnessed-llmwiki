@@ -95,7 +95,7 @@ Which ideas from Karpathy's original note this project implements. ✅ done ·
 | Lint: contradictions · stale · orphans · missing concepts · missing xrefs · data gaps | ✅ | §6.1 — all six |
 | Auto-repair of flagged issues | ✅➕ | §6.2 — the concept doc only *flags* |
 | `index.md` catalog · `log.md` timeline · git repo | ✅ | §3, §13 |
-| Search engine over the wiki | 🟡 | SQLite FTS5 (`search_chunks`); no vector/rerank/MCP — [why partial](#why-the-wiki-search-engine-is-partial) |
+| Search engine over the wiki | 🟡 | SQLite FTS5 (`search_chunks`), optional vector and hybrid search (`retrieval.combine`), MCP server; no rerank — [why partial](#why-the-wiki-search-engine-is-partial) |
 | Interactive / HITL ingest ("discuss, then write") | 🟡 | auto today; the chat of the reading screen + save-to-wiki (§6.8) partly compensates → ROADMAP |
 | Web search (query Phase 4 + data-gap fill) | ❌ | external search + manual add compensates → ROADMAP |
 | Image handling (download + vision) | 🟡 | the images of a PDF, DOCX or Markdown source are kept, and a vision model describes them (opt-in, `[images]`, [`design_image_handling.md`](../design_image_handling.md)); no download of the images of a web page |
@@ -114,26 +114,26 @@ the ✅-full bar at four named properties.
 **What exists.** `tools/search.py:search_chunks` runs a single SQLite **FTS5** query
 (`chunks_fts → document_chunks → documents`), scopeable to `wiki` / `sources` / `all`
 and ordered by FTS5 `rank` (BM25). It's wired into the agent as `search_wiki_fts` (§6.7).
-So there *is* a working keyword search engine over the wiki — strictly more than "just
-read `index.md`", which is why this isn't ❌.
+An optional vector search (`domain/vectors/`, `sqlite-vec` and a local embedding model) replaces
+it in the chat or alternates with it, by question (`tools/retrieval.py:combine`). Two pieces of
+the bar are covered, and one is not, which is why this is neither ✅ nor ❌.
 
-**What's missing for ✅** — every piece of the concept's "proper search" definition:
+**The four properties of the bar:**
 
 | Karpathy's bar | Here |
 | --- | --- |
-| **Vector / semantic** retrieval | ❌ FTS5 is purely lexical — matches tokens, not meaning. A query for "central bank" won't surface a page that only says "the Fed". (Snowball stemming, per wiki language, handles word forms, not synonyms.) |
-| **Hybrid** BM25 + vector fusion | ❌ BM25 only |
-| **LLM re-ranking** | ❌ raw FTS5 `rank` order, no rerank pass |
-| **CLI + MCP** surface | ❌ an internal Python function, not a standalone tool an external LLM can shell out to or call over MCP |
+| **Vector / semantic** retrieval | ✅ optional, off by default: `store.nearest` compares the question with every vector of the scope. Without it, FTS5 matches tokens, not meaning: a query for "central bank" does not surface a page that only says "the Fed" |
+| **Hybrid** BM25 + vector fusion | ✅ optional, joined in Python: SQLite runs the two searches, and `retrieval.alternate` takes one fragment of each list in turn. It is not the rank fusion of a database with a hybrid query: with the sum of ranks, a fragment first in one list and sixth in the other fell out of the four that the model receives |
+| **LLM re-ranking** | ❌ the order of each search, no rerank pass |
+| **CLI + MCP** surface | 🟡 the MCP server publishes the search tools ([`mcp_server.md`](../mcp_server.md)); there is no CLI |
 
 **Why it's also a deliberate scope choice, not just unfinished work.** The same concept
 doc notes the `index.md` catalog *"works surprisingly well at moderate scale (~100
 sources) and avoids the need for embedding-based RAG infrastructure"*, and the project
 leans into exactly that: the agent's retrieval cascade is **`index.md` → wiki FTS → raw
 source chunks** (wiki-first RAG, §6.7). At PoC scale, keyword FTS plus the curated index
-covers the need; vector/rerank/MCP is the "as the wiki grows" upgrade that hasn't been
-needed yet. If revisited, the on-brand path is a local hybrid engine (e.g. qmd) exposed
-as an MCP tool, alongside — not replacing — the index-first cascade.
+covers the need. The vector search exists so that a user of the test bench can compare both
+searches on their own documents, and it is not built for scale.
 
 ---
 

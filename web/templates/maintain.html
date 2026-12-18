@@ -18,6 +18,9 @@
       <div><dt>{{ _("NLI verifier") }}</dt>
         <dd>{% if verifier_status == "installed" %}<span title="{{ _('The local model that checks each sentence of an answer or a page against its passages') }}">{{ _("Installed") }}</span>{% else %}<span class="missing" title="{{ _('Without the verifier, the checkboxes and buttons that verify sentences are disabled') }}">{% if verifier_status == "packages" %}{{ _("Packages installed, the model is missing") }}{% else %}{{ _("Not installed") }}{% endif %}</span>
           <button class="btn btn-sm" type="button" id="install-verifier" aria-controls="confirm-verifier" title="{{ _('Install the packages and the model of the verifier; asks for confirmation') }}" onclick="toggle('confirm-verifier', true)">{{ _("Install the verifier") }}</button>{% endif %}</dd></div>
+      <div><dt>{{ _("Vector search") }}</dt>
+        <dd>{% if vectors_status == "installed" %}<span title="{{ _('The SQLite extension that compares vectors, and the local model that computes them') }}">{{ _("Installed") }}</span>{% elif vectors_status == "unsupported" %}<span class="missing" title="{{ search_problem }}">{{ _("This Python cannot run it") }}</span>{% else %}<span class="missing" title="{{ _('Without it, the wiki is searched by keywords') }}">{% if vectors_status == "packages" %}{{ _("Packages installed, the model is missing") }}{% else %}{{ _("Not installed") }}{% endif %}</span>
+          <button class="btn btn-sm" type="button" id="install-vectors" aria-controls="confirm-vectors" title="{{ _('Install the packages and the model of the vector search; asks for confirmation') }}" onclick="toggle('confirm-vectors', true)">{{ _("Install the vector search") }}</button>{% endif %}</dd></div>
     </dl>
     {% if verifier_status != "installed" %}
     <div class="confirm panel panel-body" id="confirm-verifier" hidden>
@@ -26,6 +29,17 @@
         <button class="btn btn-primary" title="{{ _('Start the installation; progress appears in the console') }}" hx-post="/w/{{ wiki_id }}/verifier/install" hx-target="#progress" hx-swap="innerHTML"
                 onclick="toggle('confirm-verifier', false)">{{ _("Install") }}</button>
         <button class="btn cancel" type="button" title="{{ _('Close without installing') }}" onclick="toggle('confirm-verifier', false)">{{ _("Cancel") }}</button>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if vectors_status in ("missing", "packages") %}
+    <div class="confirm panel panel-body" id="confirm-vectors" hidden>
+      <p>{{ _("Install the vector search? It downloads its packages (the ones of the NLI verifier, between 0.5 and 1 GB when that is not installed) and the embedding model (about 470 MB) into this computer, and can take several minutes. The server keeps running.") }}</p>
+      <div class="actions">
+        <button class="btn btn-primary" title="{{ _('Start the installation; progress appears in the console') }}" hx-post="/w/{{ wiki_id }}/vectors/install" hx-target="#progress" hx-swap="innerHTML"
+                onclick="toggle('confirm-vectors', false)">{{ _("Install") }}</button>
+        <button class="btn cancel" type="button" title="{{ _('Close without installing') }}" onclick="toggle('confirm-vectors', false)">{{ _("Cancel") }}</button>
       </div>
     </div>
     {% endif %}
@@ -123,6 +137,12 @@
           </div>
         </section>
         {% endif %}
+
+        <section class="task panel panel-body" id="vectors-panel">
+          <h2 class="card-title">{{ _("Vectors of the fragments") }} · {{ vectors_done }}/{{ vectors_total }}</h2>
+          <p class="task-text">{{ _("Computes the vector of each fragment that has none, for the vector search of the chat. It runs on this computer, without calling the language model, and changes no page.") }}</p>
+          <button class="btn task-action" type="button" {% if vectors_status != "installed" %}disabled title="{{ _('The vector search is not installed') }}"{% elif vectors_done == vectors_total %}disabled title="{{ _('Every fragment has its vector') }}"{% else %}title="{{ _('Compute the missing vectors; progress appears in the console') }}" hx-post="/w/{{ wiki_id }}/vectors/compute" hx-target="#progress" hx-swap="innerHTML"{% endif %}>{{ _("Compute the vectors") }}</button>
+        </section>
 
         <section class="task panel panel-body">
           <h2 class="card-title">{{ _("Index of the wiki") }}</h2>

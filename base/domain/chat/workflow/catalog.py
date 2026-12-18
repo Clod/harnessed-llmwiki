@@ -50,6 +50,7 @@ from domain.chat.refusal import Refusal, RefusalCause, is_refusal
 from domain.chat.scope import blacklist_term
 from domain.i18n import get_locale
 from domain.text.stemming import stem_text
+from domain.tools import retrieval
 from domain.verify.context import context_from_messages
 
 R = tracing.READING
@@ -152,7 +153,7 @@ async def history_counts(ctx: QCtx) -> QuestionState:
 
 
 async def mode(ctx: QCtx) -> QuestionState:
-    tracing.mark("C_WHICH_MODE", R, mode=ctx.state.mode)
+    tracing.mark("C_WHICH_MODE", R, mode=ctx.state.mode, search=retrieval.current_mode())
     return ctx.state
 
 
@@ -325,7 +326,8 @@ async def condense(ctx: InCtx) -> PreRetrievalTurn:
 
 async def wiki_search(ctx: InCtx) -> PreRetrievalTurn:
     """The wiki search runs only for a question in the roster: the plan uses its
-    pages only then (decision 14)."""
+    pages only then (decision 14). In the vector and hybrid search modes it also
+    runs for a question that names no topic (Q_BEYOND_ROSTER)."""
     turn = ctx.state
     with tracing.node("Q_SEARCH_WIKI", R, fts_query=preretrieval._fts_query(turn.search, turn.language)) as q6:
         # The pages the question names come first, whole: the summaries of the topic,
@@ -335,7 +337,9 @@ async def wiki_search(ctx: InCtx) -> PreRetrievalTurn:
             turn.workspace, turn.db_path, turn.matched, turn.config.data_aliases, turn.keys,
             language=turn.stem_language)
         turn.wiki_hits = preretrieval.retrieve_wiki(turn.db_path, turn.search, language=turn.stem_language,
-                                                    summaries=summaries, named=named, topical=topical)
+                                                    limit=preretrieval.wiki_limit(turn), summaries=summaries,
+                                                    named=named, topical=topical)
+        turn.wiki_hits = preretrieval.beyond_roster_hits(turn, turn.wiki_hits)
         if turn.open_block is not None:
             open_label = preretrieval._hit_labels([turn.open_block])[0]
             turn.wiki_hits = [turn.open_block] + [
@@ -343,7 +347,8 @@ async def wiki_search(ctx: InCtx) -> PreRetrievalTurn:
             ]
         q6.set(pages=preretrieval._hit_labels(turn.wiki_hits),
                summaries=preretrieval._hit_labels(summaries),
-               named=preretrieval._hit_labels(named), topical=preretrieval._hit_labels(topical))
+               named=preretrieval._hit_labels(named), topical=preretrieval._hit_labels(topical),
+               **retrieval.attributes())
     return turn
 
 
@@ -354,9 +359,10 @@ async def source_search(ctx: InCtx) -> PreRetrievalTurn:
     query = preretrieval.source_query(turn)
     with tracing.node("Q_SEARCH_SOURCES", R, fts_query=preretrieval._fts_query(query, turn.language)) as q8:
         turn.doc_hits = preretrieval.retrieve_source_chunks(
-            turn.db_path, query, language=turn.stem_language,
+            turn.db_path, query, language=turn.stem_language, limit=preretrieval.source_limit(turn),
         )
-        q8.set(fragments=preretrieval._hit_labels(turn.doc_hits))
+        turn.doc_hits = preretrieval.beyond_roster_hits(turn, turn.doc_hits)
+        q8.set(fragments=preretrieval._hit_labels(turn.doc_hits), **retrieval.attributes())
     return turn
 
 
@@ -440,6 +446,8 @@ async def dataset_rows(ctx: InCtx) -> PreRetrievalTurn:
         if origin not in turn.injection.fuentes:
             turn.injection.fuentes.append(origin)
     # `rows_block` gives one origin per injected row.
+    if origins:
+        retrieval.record_data_rows()
     tracing.mark("Q_KEY_ROWS", R, category=categoria, keys=named_keys, rows=len(origins))
     return turn
 
@@ -478,11 +486,22 @@ async def data_question(ctx: InCtx) -> PreRetrievalTurn:
     return turn
 
 
-async def source_fragments(ctx: InCtx) -> PreRetrievalTurn:
-    """The source search returned a fragment, for a question in the roster: the
-    Tier-2 plan from the fragments."""
+async def beyond_roster(ctx: InCtx) -> PreRetrievalTurn:
+    """The question names no topic of the wiki, no data and not the whole wiki. The search by
+    keywords refuses it: one shared word would bring a fragment of another subject. The vector
+    search looks for the nearest fragments anyway, and the model decides whether they answer
+    («¿Quién fue Wilhelm Grimm?» finds the page «Hermanos Grimm»)."""
     turn = ctx.state
-    found = bool(turn.doc_hits and turn.in_roster)
+    turn.beyond_roster = True
+    tracing.mark("Q_BEYOND_ROSTER", R, search=retrieval.current_mode())
+    return turn
+
+
+async def source_fragments(ctx: InCtx) -> PreRetrievalTurn:
+    """The source search returned a fragment, for a question in the roster or a
+    vector search without it (Q_BEYOND_ROSTER): the Tier-2 plan from the fragments."""
+    turn = ctx.state
+    found = bool(turn.doc_hits and turn.answers_from_search)
     tracing.mark("Q_FRAGMENT_FOUND", R, answer=found, source_fragments=len(turn.doc_hits), in_roster=turn.in_roster)
     if found:
         turn.plan = preretrieval.tier2_plan(turn.doc_hits)
@@ -796,6 +815,7 @@ CATALOG = {
     "Q_PAGE_FOUND": wiki_pages,
     "Q_NAMES_CATEGORY": dataset_categories,
     "Q_NAMES_KEY": dataset_keys,
+    "Q_BEYOND_ROSTER": beyond_roster,
     "Q_KEY_ROWS": dataset_rows,
     "Q_KEY_NAMES": dataset_key_names,
     "Q_IS_COLLECTION": collection,

@@ -17,9 +17,11 @@ toda la wiki · 13».](imagenes/05_1-vocabulario.png)
 - **Padrón**: los nombres que cubre la wiki. Salen de cuatro lugares: las
   categorías y las claves de las tablas de datos, los títulos de las páginas de
   concepto, y los temas que declaran las páginas. Cada nombre muestra su origen,
-  como «tema de página» o «clave de dataset». Una pregunta que no nombra ninguno
-  se rechaza. El padrón solo se lee: cambia con las páginas y con las tablas de
-  datos.
+  como «tema de página» o «clave de dataset». En el modo
+  Recuperación previa con la búsqueda por palabras, una pregunta que no nombra
+  ninguno se rechaza. Las búsquedas vectorial e híbrida buscan igual ([capítulo
+  2](02_hacer_preguntas.md#las-tres-búsquedas)). El padrón solo se lee: cambia
+  con las páginas y con las tablas de datos.
 - **Alias**: los otros nombres de cada nombre del padrón. Un alias marcado
   «generado» lo propuso el modelo durante una ingesta. Un alias marcado «manual»
   se escribió desde esta pestaña o en `wiki_config.toml`.

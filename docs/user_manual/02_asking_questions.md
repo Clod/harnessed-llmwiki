@@ -17,8 +17,10 @@ The conversation is the panel at the right of the tab **Read**.
    a click sends one.
 3. Choose the **Mode** before sending (the next section compares the three
    modes).
-4. To check each sentence of the answer, tick **Verify the sentences**.
-5. Click **Send**.
+4. Choose the **Search**, if the wiki has vectors. The section [The three
+   searches](#the-three-searches) compares them.
+5. To check each sentence of the answer, tick **Verify the sentences**.
+6. Click **Send**.
 
 The conversation keeps the earlier questions, so a second question can say «and
 for women over 50?». **Clear** forgets the conversation. A new browser tab
@@ -49,6 +51,56 @@ A failed check keeps the answer and shows it with a warning that names the
 check. **Jev — not implemented** is disabled: it names an alternative that is not
 built.
 
+## The three searches
+
+A user asks «How was the queen punished at the end of Snow White?». The tale says
+that the queen had to dance in iron shoes, and does not use the word «punish».
+The search by keywords does not hand that fragment to the model. The vector
+search does, because it compares meanings.
+
+| Search | Which fragments the model receives |
+|---|---|
+| **By keywords** | the ones that hold the words of the question, or their stems |
+| **Vector** | the ones with the nearest meaning, also when they share no word with the question |
+| **Hybrid** | one of the vector list, one of the keyword list, and so on until the number is complete |
+
+The application joins the two lists of the hybrid search, not the database
+([chapter 7](07_maintaining.md#a-pocket-rag)).
+
+The vector search compares vectors. A vector is a list of numbers that a model
+computes from a text. Two texts with a similar meaning have near vectors.
+
+The options **Vector** and **Hybrid** are disabled until the vector search is
+installed and the vectors of the wiki are computed ([chapter
+7](07_maintaining.md#the-vector-search)). The tooltip of the selector says what
+is missing. The chat starts with the search that the wiki sets ([chapter
+10](10_settings.md)).
+
+**The risk of the vector search: it always finds fragments.** The question «How
+do I fix a dripping tap?», asked in the wiki of fairy tales, has no answer there.
+The search by keywords finds nothing. The vector search brings the nearest
+fragments, about tales. The model decides whether they answer. The code discards
+none by its distance, because the distances of questions about the wiki and about
+other subjects overlap.
+
+To see the risk:
+
+1. Choose the search **Vector**.
+2. Ask a question about another subject.
+3. Open «Fragments the model received (N)», under the answer.
+
+**Each search fails in a different direction.** The mode **Pre-retrieval** shows
+the difference, with two questions asked in the wiki of fairy tales:
+
+| Question | By keywords | Vector or Hybrid |
+|---|---|---|
+| «Who was Wilhelm Grimm?» The wiki has the page «Hermanos Grimm» | The code refuses the question before it searches, because it names no topic of the wiki | The search finds the page, and the model can answer |
+| «Give me a recipe for empanadas.» The wiki has none | The code refuses the question before it searches | The search brings fragments of tales, and the model decides whether they answer |
+
+The search by keywords refuses too much. The vector search accepts too much: the
+refusal depends on the model, and the code does not guarantee it. The blacklist
+refuses the question in the three searches.
+
 ## Read the answer
 
 ![The question «How much calcium do adults need each day?» and its answer: 1,000
@@ -70,6 +122,21 @@ wiki/concepts/calcium.md.](images/02_1-answer.png)
   appears with a red background. Its
   tooltip names the nearest figure of the sources. A line such as «1 figure
   without support» follows the answer.
+- **Fragments the model received.** A folded block under the answer lists each
+  fragment: its document, its number, the search that found it and its distance to
+  the question. A lower distance means a nearer meaning. A wrong answer with the
+  right fragment in the list is a problem of the model. Without that fragment in
+  the list, it is a problem of the search.
+- **Warning of the vector search.** The warning «The keyword search found no
+  fragment. The vector search gave the nearest ones, which may not answer.»
+  appears when no fragment holds the words of the question. It does not cover
+  every question about another subject: one word in common prevents it. In
+  Pre-retrieval, it does not appear when the question names a key of a data
+  table, such as «blue»: the answer comes from the rows of that key.
+- **Notice that the search used the keywords.** With the search Vector or Hybrid,
+  two notices say that the search by keywords ran instead. «The vector search
+  failed» means an error. «A search had no vectors to compare» means that vectors
+  are missing: compute them from **Maintain**.
 - **Data the model received.** When the model received rows of a data table, a
   folded block «Data the model received (N rows)» under the answer holds those
   rows ([chapter 4](04_data_tables.md)).
@@ -109,8 +176,8 @@ answer reads «Pre-retrieval · turn: 7,121 tokens».
   is supported by a passage. The verifier is a model, and it can be wrong. A
   sentence with a mark can still be true.
 - **Check anything in the mode No verification.** **Verify the sentences** is
-  disabled there, the figures get no mark, and no block of data rows follows the
-  answer.
+  disabled there, the figures get no mark, and no block of fragments or of data
+  rows follows the answer.
 - **Verify without the local verifier.** **Verify the sentences** and **Verify
   the draft** are disabled until the verifier is installed from the tab
   **Maintain** ([chapter 7](07_maintaining.md)).

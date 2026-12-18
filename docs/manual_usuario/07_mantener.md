@@ -22,6 +22,8 @@ La línea de arriba muestra lo que usa la wiki:
   oficina.
 - **OCR**: el motor que lee los PDF escaneados.
 - **Verificador NLI**: el verificador local de oraciones.
+- **Búsqueda vectorial**: la extensión de SQLite y el modelo que buscan por
+  significado.
 
 Un programa que falta explica por qué puede fallar una ingesta
 ([capítulo 3](03_agregar_documentos.md)).
@@ -44,6 +46,7 @@ confirmación, y en una wiki corre una sola operación por vez. La consola
 | Verificar páginas | **Verificar todas las páginas** | comprueba cada oración de cada página contra el texto de sus documentos. El texto de las páginas no cambia | no: solo el verificador local |
 | Lint y reparación | **Revisar y reparar la wiki** | revisa todas las páginas de la wiki y repara los problemas que encuentra, como un enlace a una página que no existe | sí |
 | Páginas obsoletas | **Borrar N páginas obsoletas** | borra las páginas marcadas como obsoletas | no |
+| Vectores de los fragmentos | **Calcular los vectores** | calcula el vector de cada fragmento que no lo tiene. El título del panel cuenta los fragmentos con vector y el total | no: solo el modelo local que calcula los vectores |
 | Índice de la wiki | **Reconstruir el índice** | reconstruye el índice de búsqueda con `sources/` y `wiki/`. El índice anterior se guarda como copia | no |
 
 Una página obsoleta es una página que cita un documento borrado y que no se
@@ -64,6 +67,59 @@ borrado.
 
 Cada operación que cambia páginas hace un commit, que es un punto de la pestaña
 **Historial** ([capítulo 9](09_historial.md)).
+
+## La búsqueda vectorial
+
+La búsqueda vectorial encuentra un fragmento que no comparte ninguna palabra con
+la pregunta ([capítulo 2](02_hacer_preguntas.md#las-tres-búsquedas)). Es opcional
+y viene apagada.
+
+Para usarla en una wiki que ya tiene documentos:
+
+1. Pulsar **Instalar la búsqueda vectorial** en la línea de configuración, y
+   confirmar. La instalación baja el modelo que calcula los vectores, unos 470
+   MB, y los mismos paquetes que usa el verificador.
+2. Recargar la pestaña y pulsar **Calcular los vectores**. La operación corre en
+   la computadora y no llama al modelo de lenguaje.
+3. Marcar **Calcular los vectores** en la pestaña **Configuración**. Desde ese
+   momento, cada operación que escribe páginas o documentos termina calculando
+   los vectores nuevos.
+4. Elegir la búsqueda en el chat.
+
+### Cuando dice «Este Python no la puede usar»
+
+La búsqueda vectorial es una extensión de SQLite. El Python de algunos
+instaladores no carga extensiones: ocurre con el de python.org en macOS. La wiki
+funciona igual, y busca por palabras. El remedio es crear otra vez el entorno con
+otro Python:
+
+1. Instalar Python con Homebrew (`brew install python@3.12`) o con `uv` (`uv
+   python install 3.12`).
+2. Borrar la carpeta `.venv` de la aplicación. Las wikis no están en esa carpeta.
+3. Correr `quickstart.py` con el Python nuevo.
+
+### Un RAG de bolsillo
+
+Esta búsqueda vectorial está hecha para una wiki en una computadora. Sirve para
+comparar las búsquedas con documentos propios antes de diseñar un sistema. **En un
+sistema productivo de escala conviene otra arquitectura.**
+
+| | En esta wiki | En un sistema de escala |
+|---|---|---|
+| El modelo que calcula los vectores | fijo, `multilingual-e5-small`: corre en la computadora, en varios idiomas | elegido midiendo varios modelos con preguntas propias |
+| La comparación | con todos los vectores, en cada pregunta | con un índice que compara solo una parte |
+| La unión de las dos listas, en la búsqueda híbrida | la hace el código de la aplicación: un fragmento de cada lista por vez | la hace la base de datos, en la misma consulta |
+| El orden de los resultados | el de cada búsqueda | el de un segundo modelo, que relee los primeros resultados |
+
+**La base de datos no hace la búsqueda híbrida.** SQLite hace la búsqueda por
+palabras y compara los vectores. La aplicación une las dos listas. Algunas bases
+de datos, como Weaviate, Qdrant o Elasticsearch, reciben una sola consulta y
+devuelven una sola lista. En general suman las posiciones de cada fragmento en
+ambas listas. Los resultados de la búsqueda híbrida de esta wiki no predicen los
+de esas bases de datos.
+
+El modelo lee 512 tokens de cada fragmento. El final de un fragmento más largo no
+cuenta en su vector.
 
 ## Trabajar sobre una página
 

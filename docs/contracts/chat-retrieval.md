@@ -114,6 +114,49 @@ Tests: `tests/unit/test_chat_retrieve.py` —
 
 ---
 
+## 1c. The search mode of a turn travels in a context variable
+
+**Contract.** The four searches of the chat (`retrieve_wiki`, `retrieve_source_chunks`,
+`search_wiki_fts`, `search_source_chunks`) run their keyword search and pass its rows to
+`domain.tools.retrieval.combine(db_path, text, lexical, *, scope, limit)`, which returns the rows
+the model receives. Then they call `record(rows, lexical)`.
+
+- The mode is the `Session` opened by `retrieval.using(mode, embedder)`. The tools of the agent
+  receive only the path of the index, so it cannot be an argument.
+- Without a session, or in the `lexical` mode, `combine` returns the same list object it received.
+- A failure of the vector search, or a scope without vectors, returns the keyword rows. The turn
+  never fails because of the vector search, and the answer says which of the two happened
+  (`Report.failed`, `Report.no_vectors`).
+- `search_chunks` does not change. Lint, repair, the suggestions of a refusal and the search box
+  use it to know **whether a topic exists**. The vector search always returns rows, so it cannot
+  answer that question.
+- `nearest` has no distance limit. The distances of questions about the wiki and about other
+  subjects overlap (0.136–0.233 and 0.196–0.324, measured on three example wikis).
+
+- The node `Q_KEY_ROWS` calls `record_data_rows()` when it gives the model the rows of a key that
+  the question names. The report then has `only_by_meaning=False`: "¿Y el blue?" gets its price
+  from `datasets/dolar.md`, not from the nearest fragments.
+
+- In the pre-retrieval mode, a question that names no topic, no data and not the whole wiki is
+  refused by the keyword search and searched by the vector and hybrid ones (node
+  `Q_BEYOND_ROSTER`): "¿Quién fue Wilhelm Grimm?" finds the page `hermanos-grimm.md`. The model
+  decides whether the fragments answer. The blacklist refuses in every mode.
+- After `Q_BEYOND_ROSTER`, the fragments of a search that went on by keywords are dropped
+  (`beyond_roster_hits`): one shared word let a fragment answer about CEDEARs, which is why the
+  roster exists.
+- The trace records each step: the search mode of the turn (`C_WHICH_MODE`), the search that found
+  each fragment and the reason of a fallback (`attributes`, in every search node and in
+  `Q_RETRY_SOURCES`), and the reason of the warning (`C_MEANING_WARNING`).
+
+**A new search of the chat MUST go through `combine` and `record`**, or the answer shows a list of
+fragments that is not what the model received.
+
+Tests: `tests/unit/test_retrieval.py`, `tests/unit/test_vector_store.py`,
+`tests/unit/test_workflow_input_checks.py`,
+`tests/web/test_vector_search.py`.
+
+---
+
 ## 2. The citation format is `Referencia:` / `Fuente:` lines, not parentheses
 
 **Contract.** The canonical citation an answer carries is a **trailing line**:

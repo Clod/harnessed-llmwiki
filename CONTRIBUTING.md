@@ -51,6 +51,24 @@ uv export --only-group verify --no-emit-project \
 uv export --no-dev --group web --no-emit-project -o requirements.txt
 ```
 
+### The vector search (optional)
+
+The chat can search by meaning with `sqlite-vec` and a local embedding model. It needs the
+`vector` dependency group, which includes `verify`, and the model in the Hugging Face cache:
+
+```bash
+uv sync --group web --group vector
+uv run python -c "import sys; sys.path.insert(0, 'base'); from domain.vectors.embedder import download_model; download_model()"
+```
+
+The Maintain screen and `python3 quickstart.py --with-vectors` do the same. The `dev` group has
+`sqlite-vec` without the model: the tests use a simulated one (`tests/helpers/embedding.py`).
+The Python of the environment must load SQLite extensions. The one of `uv` and the one of
+Homebrew do; the installer of python.org on macOS does not.
+
+`requirements-vector.txt` is exported as `requirements-verify.txt`, above, with `vector` in place
+of `verify`. A change of the `verify` group changes both files.
+
 ## Running the web interface
 
 ```bash

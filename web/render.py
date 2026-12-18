@@ -20,6 +20,7 @@ import nh3
 
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.ingestion.images import IMAGE_TARGET_RE
+from domain.tools.retrieval import Report
 from web.i18n import N_, _, format_value, ngettext
 
 _MD_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
@@ -399,6 +400,60 @@ def data_tables_html(context: Iterable) -> str:
              + sanitize_html(markdown.markdown(body, extensions=["tables"]))
              for page, body in tables]
     return f'<details class="data-tables"><summary>{title}</summary>{"".join(parts)}</details>'
+
+
+# The origin of a fragment (`domain.tools.retrieval.Retrieved.origin`), as the list shows it.
+_ORIGINS = {"lexical": N_("keywords"), "vector": N_("meaning"), "both": N_("keywords and meaning"),
+            "named": N_("named in the question")}
+
+
+def retrieved_html(wiki_id: str, report: Report | None) -> str:
+    """The fragments the model received from the searches of a turn, folded below the answer,
+    with the search that found each one and its distance to the question.
+
+    When no keyword search found a fragment and the vector search gave the nearest ones, a
+    warning goes before the list: the vector search always finds some. When the vector search
+    failed, or had no vectors to compare, a note says that the turn went on by keywords. Empty string when there is nothing.
+    """
+    if report is None:
+        return ""
+    notes = ""
+    if report.failed:
+        notes += f"""<p class="retrieved-note" role="status">{html.escape(_(
+            "The vector search failed. The answer used the search by keywords."))}</p>"""
+    if report.no_vectors:
+        notes += f"""<p class="retrieved-note" role="status">{html.escape(_(
+            "A search had no vectors to compare, and used the keywords. Compute the vectors from Maintain, "
+            "in “Vectors of the fragments”."))}</p>"""
+    if not report.fragments:
+        return notes
+    if report.only_by_meaning:
+        notes += f"""<p class="retrieved-note warn" role="status">{html.escape(_(
+            "The keyword search found no fragment. The vector search gave the nearest ones, "
+            "which may not answer."))}</p>"""
+    rows = []
+    for fragment in report.fragments:
+        page = fragment.page.lstrip("/")
+        if page.startswith("wiki/") and page.endswith(".md"):
+            name = page.removeprefix("wiki/").removesuffix(".md")
+            link = page_url(wiki_id, name)
+        else:
+            name = page.rsplit("/", 1)[-1]
+            link = source_url(wiki_id, name)
+        number = _("whole page") if fragment.chunk_index is None else str(fragment.chunk_index)
+        distance = "" if fragment.distance is None else format_value(round(fragment.distance, 3))
+        rows.append(f'<tr><td><a href="{html.escape(link)}">{html.escape(name)}</a></td>'
+                    f"<td>{html.escape(number)}</td><td>{html.escape(_(_ORIGINS[fragment.origin]))}</td>"
+                    f"<td>{html.escape(distance)}</td></tr>")
+    n = len(report.fragments)
+    title = html.escape(ngettext("Fragments the model received (%(n)s)", "Fragments the model received (%(n)s)", n))
+    head = "".join(f'<th title="{html.escape(tip)}">{html.escape(label)}</th>' for label, tip in (
+        (_("Document"), _("The page of the wiki or the source document")),
+        (_("Fragment"), _("The number of the fragment within the document, from 0")),
+        (_("Found by"), _("The search that found the fragment")),
+        (_("Distance"), _("From 0 to 2: the lower, the nearer the meaning of the fragment to the question. Only the vector search measures it"))))
+    return (f'{notes}<details class="data-tables retrieved"><summary>{title}</summary>'
+            f'<table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></details>')
 
 
 def render_source_markdown(text: str) -> str:

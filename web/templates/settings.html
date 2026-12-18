@@ -115,6 +115,39 @@
         <p class="setting-help muted">{{ _("A follow-up that names no topic is rewritten by the model into a question that stands alone.") }}</p>
         <p class="setting-default">{{ _("Default value") }}: <code>{{ _("no") if not defaults.condense_question else _("yes") }}</code></p>
       </div>
+      <div class="setting{% if errors.wiki_fragments %} invalid{% endif %}">
+        <div class="setting-head"><label for="f-wiki_fragments">{{ _("Fragments of the pages") }}</label><code>wiki_fragments</code></div>
+        <input class="field num" id="f-wiki_fragments" name="wiki_fragments" type="number" step="1" min="1" max="{{ max_fragments }}" value="{{ values.wiki_fragments }}">
+        <p class="setting-help muted">{{ _("The most fragments of wiki pages the model receives in the Pre-retrieval mode. More fragments take more tokens. A whole number, from 1 to %(max)s.", max=max_fragments) }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ defaults.wiki_fragments }}</code></p>
+        {% if errors.wiki_fragments %}<p class="field-error" role="alert">{{ errors.wiki_fragments }}</p>{% endif %}
+      </div>
+      <div class="setting{% if errors.source_fragments %} invalid{% endif %}">
+        <div class="setting-head"><label for="f-source_fragments">{{ _("Fragments of the documents") }}</label><code>source_fragments</code></div>
+        <input class="field num" id="f-source_fragments" name="source_fragments" type="number" step="1" min="1" max="{{ max_fragments }}" value="{{ values.source_fragments }}">
+        <p class="setting-help muted">{{ _("The most fragments of the source documents the model receives in the Pre-retrieval mode, when the pages do not answer. A whole number, from 1 to %(max)s.", max=max_fragments) }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ defaults.source_fragments }}</code></p>
+        {% if errors.source_fragments %}<p class="field-error" role="alert">{{ errors.source_fragments }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="panel settings-block" aria-labelledby="h-vectors">
+      <div class="panel-head"><h2 id="h-vectors"><code>[vectors]</code></h2></div>
+      <div class="setting">
+        <div class="setting-head"><label for="f-vectors_enabled">{{ _("Compute the vectors") }}</label><code>enabled</code></div>
+        <label class="check"><input type="checkbox" id="f-vectors_enabled" name="vectors_enabled"{% if values.vectors_enabled %} checked{% endif %}> {{ _("Enabled") }}</label>
+        <p class="setting-help muted">{{ _("Each operation that writes pages or documents ends by computing the vectors of the new fragments, on this computer. Maintain installs the vector search and computes the vectors of what the wiki already holds.") }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ _("no") if not defaults.vectors_enabled else _("yes") }}</code></p>
+      </div>
+      <div class="setting{% if errors.vectors_search %} invalid{% endif %}">
+        <div class="setting-head"><label for="f-vectors_search">{{ _("Initial search") }}</label><code>search</code></div>
+        <select class="field" id="f-vectors_search" name="vectors_search">
+          {% for value, label, tip in searches %}<option value="{{ value }}" title="{{ _(tip) }}"{% if value == values.vectors_search %} selected{% endif %}>{{ _(label) }}</option>{% endfor %}
+        </select>
+        <p class="setting-help muted">{{ _("The search the chat starts with, and the one of the MCP server. Without vectors, the search is by keywords.") }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ defaults.vectors_search }}</code></p>
+        {% if errors.vectors_search %}<p class="field-error" role="alert">{{ errors.vectors_search }}</p>{% endif %}
+      </div>
     </section>
 
     <section class="panel settings-block" aria-labelledby="h-verify">

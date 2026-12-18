@@ -252,6 +252,8 @@ def wiki_home(wiki_id: str, opened: bool = False, state: AppState = Depends(get_
         if entry.busy.acquire(blocking=False):
             try:
                 entry.removed = tuple(remove_missing_sources(entry.wiki))
+                if entry.removed:
+                    state.update_vectors(entry)
             finally:
                 entry.busy.release()
             if entry.removed:

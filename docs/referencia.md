@@ -58,7 +58,9 @@ La diferencia está en cómo se construye y se mantiene la base de conocimiento.
 
 **La recuperación.** La recuperación funciona como en un sistema RAG: el sistema busca en la base de conocimiento, le pasa los resultados al LLM, y el LLM responde citando las páginas que usó. Hay dos diferencias. Primero, la búsqueda lee primero las páginas de la wiki y recurre a los fragmentos crudos solo cuando las páginas no alcanzan. Segundo, la búsqueda la puede hacer el código o el LLM: en el modo Recuperación previa el código busca antes de llamar al LLM; en el modo Agente con comprobación de evidencia el LLM busca con herramientas.
 
-**Excepción: solo búsqueda léxica.** La búsqueda es de texto completo (SQLite FTS5), no por similitud vectorial sobre embeddings. Los resultados que este banco de pruebas da sobre salvaguardas, trazas, herramientas y evaluación de modelos valen para un sistema RAG vectorial. Los resultados sobre la calidad de la búsqueda no valen.
+**La búsqueda: por palabras, vectorial o híbrida.** La búsqueda por defecto es de texto completo (SQLite FTS5). Una búsqueda vectorial opcional encuentra los fragmentos de significado parecido, aunque no compartan ninguna palabra con la pregunta. El usuario elige la búsqueda en cada pregunta, y cada respuesta lista los fragmentos que recibió el modelo, con la búsqueda que encontró cada uno. El lint, la reparación, las sugerencias de una negativa y el buscador del índice buscan siempre por palabras.
+
+**Límite: la búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo (`intfloat/multilingual-e5-small`). Cada pregunta se compara con todos los vectores de la wiki: 18 ms con 20.000 fragmentos y 105 ms con 100.000, medido en una Mac. Ningún modelo reordena los resultados. SQLite hace las dos búsquedas del modo híbrido, y el código de este proyecto une sus listas (`alternate`, `base/domain/tools/retrieval.py`): un fragmento de cada una por vez. Bases de datos como Weaviate, Qdrant o Elasticsearch las unen dentro de la consulta, en general por la posición de cada fragmento en ambas listas (*reciprocal rank fusion*). Un sistema productivo de escala necesita otra arquitectura: un modelo de embeddings elegido midiéndolo con sus propias preguntas, un índice que no compare todos los vectores, y un modelo que reordene los resultados.
 
 ---
 
@@ -103,7 +105,7 @@ Cada wiki tiene nueve pestañas:
 | --- | --- |
 | **Leer** | Recorrés las páginas generadas con el índice de páginas, leés una página, verificás cada una de sus oraciones contra sus fuentes, la editás en un editor Markdown con vista previa en vivo, o la borrás. En la misma pestaña, **conversás** sobre tus documentos: el agente lee primero las páginas curadas, consulta los conjuntos de datos para las cifras y recurre a los fragmentos de las fuentes, citando cada dato. Bajo cada respuesta, una línea da su modo y sus tokens, y **Criterio**, **Fuentes** y **Respuesta** abren la página de auditoría. **Guardar** convierte la conversación en una página de la wiki después de que revisás el borrador. La conversación sobrevive a la navegación, al editor y a una recarga. |
 | **Ingestar** | Agregás archivos PDF, de oficina (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, de texto o, cuando la wiki no ignora las imágenes, de imagen, o los copiás a `sources/` y hacés clic en **Escanear sources/**. El proceso extrae el texto, escribe o actualiza las páginas de resumen y de conceptos, el catálogo, el panorama general y la cronología, y hace commit del resultado en el repo git de la wiki. La pestaña también lista y borra fuentes. [Agregar documentos](manual_usuario/03_agregar_documentos.md) explica qué cambia el escaneo. |
-| **Mantener** | Regenerás las páginas de resumen, verificás cada página contra sus fuentes, corrés el lint y la reparación, borrás páginas desactualizadas, describís las imágenes con un modelo de visión, instalás el verificador local de oraciones y reconstruís el índice de búsqueda sin llamar al modelo. |
+| **Mantener** | Regenerás las páginas de resumen, verificás cada página contra sus fuentes, corrés el lint y la reparación, borrás páginas desactualizadas, describís las imágenes con un modelo de visión, instalás el verificador local de oraciones y la búsqueda vectorial, calculás los vectores de los fragmentos y reconstruís el índice de búsqueda sin llamar al modelo. |
 | **Ver relaciones** | El grafo de páginas y fuentes, con búsqueda de páginas, botones de zoom y el grafo de una página y sus vecinas. |
 | **Vocabulario** | Los nombres que la wiki cubre (solo lectura, con campo de búsqueda), sus alias, los alias rechazados y la lista negra de términos que el chat debe rechazar. Cada cambio es un punto del historial. |
 | **Datos** | Los archivos de datos de la wiki: sus metadatos y sus tablas. |
@@ -333,6 +335,7 @@ base/                   # Proceso de ingesta + agente del chat (Python autoconte
     ├── lint/              # Comprobaciones de salud de la wiki
     ├── repair/            # Arreglos automáticos de los problemas de lint seguros
     ├── verify/            # Verificación por oración de páginas y respuestas contra sus fuentes
+    ├── vectors/           # La búsqueda vectorial opcional: modelo de embeddings, tabla de vectores, instalación
     ├── rollback/          # Vuelta de una wiki a un punto anterior: páginas e índice juntos
     ├── text/              # Stemming Snowball por idioma de la wiki
     ├── tools/             # CRUD nativo: wiki_fs, search, references, deletion, reindex, git_ops, db

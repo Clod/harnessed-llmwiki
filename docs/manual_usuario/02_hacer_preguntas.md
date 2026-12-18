@@ -17,9 +17,11 @@ La conversación es el panel de la derecha de la pestaña **Leer**.
    preguntas de ejemplo: un clic envía una.
 3. Elegir el **Modo** antes de enviar. La sección siguiente compara los tres
    modos.
-4. Para comprobar cada oración de la respuesta, marcar **Verificar las
+4. Elegir la **Búsqueda**, si la wiki tiene vectores. La sección [Las tres
+   búsquedas](#las-tres-búsquedas) las compara.
+5. Para comprobar cada oración de la respuesta, marcar **Verificar las
    oraciones**.
-5. Pulsar **Enviar**.
+6. Pulsar **Enviar**.
 
 La conversación conserva las preguntas anteriores, así que una segunda pregunta
 puede decir «¿y para las mujeres mayores de 50?». **Limpiar** olvida la
@@ -50,6 +52,57 @@ Una comprobación fallida conserva la respuesta y la muestra con un aviso que
 nombra la comprobación. **Jev — sin implementar** está deshabilitado: nombra una
 alternativa que no está construida.
 
+## Las tres búsquedas
+
+Un usuario pregunta «¿Cómo castigaron a la reina al final de Blancanieves?». El
+cuento dice que la reina tuvo que bailar con zapatos de hierro, y no usa la
+palabra «castigo». La búsqueda por palabras no le pasa ese fragmento al modelo.
+La búsqueda vectorial sí, porque compara significados.
+
+| Búsqueda | Qué fragmentos recibe el modelo |
+|---|---|
+| **Por palabras** | los que tienen las palabras de la pregunta, o sus raíces |
+| **Vectorial** | los de significado más cercano, aunque no compartan ninguna palabra con la pregunta |
+| **Híbrida** | uno de la lista vectorial, uno de la lista por palabras, y así hasta completar la cantidad |
+
+La aplicación, y no la base de datos, une las dos listas de la búsqueda híbrida
+([capítulo 7](07_mantener.md#un-rag-de-bolsillo)).
+
+La búsqueda vectorial compara vectores. Un vector es una lista de números que un
+modelo calcula a partir de un texto. Dos textos de significado parecido tienen
+vectores cercanos.
+
+Las opciones **Vectorial** e **Híbrida** aparecen deshabilitadas hasta que se
+instala la búsqueda vectorial y se calculan los vectores de la wiki ([capítulo
+7](07_mantener.md#la-búsqueda-vectorial)). El texto emergente del selector dice
+qué falta. El chat empieza con la búsqueda que fija la wiki ([capítulo
+10](10_configuracion.md)).
+
+**El riesgo de la búsqueda vectorial: siempre encuentra fragmentos.** La pregunta
+«¿Cómo se repara una canilla que gotea?», hecha en la wiki de cuentos, no tiene
+respuesta. La búsqueda por palabras no encuentra nada. La búsqueda vectorial trae
+los fragmentos más cercanos, sobre cuentos. El modelo decide si responden. El
+código no descarta ninguno por su distancia, porque las distancias de las
+preguntas propias y ajenas a la wiki se superponen.
+
+Para ver el riesgo:
+
+1. Elegir la búsqueda **Vectorial**.
+2. Hacer una pregunta ajena a la wiki.
+3. Abrir «Fragmentos que recibió el modelo (N)», debajo de la respuesta.
+
+**Cada búsqueda se equivoca para un lado distinto.** La diferencia se ve en el
+modo **Recuperación previa**, con dos preguntas hechas en la wiki de cuentos:
+
+| Pregunta | Por palabras | Vectorial o Híbrida |
+|---|---|---|
+| «¿Quién fue Wilhelm Grimm?» La wiki tiene la página «Hermanos Grimm» | El código rechaza la pregunta antes de buscar, porque no nombra ningún tema de la wiki | La búsqueda encuentra la página, y el modelo puede responder |
+| «Dame una receta de empanadas.» La wiki no tiene ninguna | El código rechaza la pregunta antes de buscar | La búsqueda trae fragmentos de cuentos, y el modelo decide si responden |
+
+La búsqueda por palabras rechaza de más. La búsqueda vectorial acepta de más: la
+negativa depende del modelo, y el código no la garantiza. La lista negra rechaza
+la pregunta en las tres búsquedas.
+
 ## Leer la respuesta
 
 ![La pregunta «¿Cuánto calcio necesita un adulto por día?» y su respuesta: 1.000
@@ -77,6 +130,23 @@ fuente.](imagenes/02_1-respuesta.png)
   ni pregunta respalda aparece con fondo rojo. Su texto emergente nombra la
   cifra más cercana de las fuentes. Una línea como «1 cifra sin respaldo» sigue
   a la respuesta.
+- **Fragmentos que recibió el modelo.** Un bloque plegado debajo de la respuesta
+  lista cada fragmento: su documento, su número, la búsqueda que lo encontró y su
+  distancia a la pregunta. Una distancia menor indica un significado más cercano.
+  Una respuesta equivocada con el fragmento correcto en la lista es un problema
+  del modelo. Sin ese fragmento en la lista, es un problema de la búsqueda.
+- **Aviso de la búsqueda vectorial.** El aviso «La búsqueda por palabras no
+  encontró ningún fragmento. La búsqueda vectorial trajo los más cercanos, que
+  pueden no responder.» aparece cuando ningún fragmento tiene las palabras de la
+  pregunta. El aviso no cubre todas las preguntas ajenas: una sola palabra en
+  común lo evita. En Recuperación previa, no aparece cuando la pregunta nombra
+  una clave de una tabla de datos, como «blue»: la respuesta sale de las filas
+  de esa clave.
+- **Aviso de que la búsqueda usó las palabras.** Con la búsqueda Vectorial o
+  Híbrida, dos avisos dicen que se usó la búsqueda por palabras en su lugar. «La
+  búsqueda vectorial falló» indica un error. «Una búsqueda no tenía vectores para
+  comparar» indica que falta calcular vectores: se calculan desde
+  **Mantener**.
 - **Datos que recibió el modelo.** Cuando el modelo recibió filas de una tabla
   de datos, un bloque plegado «Datos que recibió el modelo (N filas)» debajo de
   la respuesta tiene esas filas ([capítulo 4](04_tablas_de_datos.md)).
@@ -121,7 +191,7 @@ turno: 18.141 tokens».
   y puede equivocarse. Una oración con marca puede ser verdadera.
 - **Comprobar algo en el modo Sin verificación.** **Verificar las oraciones**
   está deshabilitado en ese modo, las cifras no reciben marca, y ningún bloque
-  de filas de datos sigue a la respuesta.
+  de fragmentos ni de filas de datos sigue a la respuesta.
 - **Verificar sin el verificador local.** **Verificar las oraciones** y
   **Verificar el borrador** están deshabilitados hasta que el verificador se
   instala desde la pestaña **Mantener** ([capítulo 7](07_mantener.md)).

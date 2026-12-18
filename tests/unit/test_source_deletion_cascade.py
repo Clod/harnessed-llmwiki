@@ -23,7 +23,7 @@ import pytest
 
 from domain.chat.preretrieval import retrieve_source_chunks
 from domain.chat.vocabulary import read_generated_aliases
-from domain.tools.db import get_connection
+from domain.tools.db import get_connection, open_db
 from domain.tools.references import base_name, cited_in_text, header_sources
 from domain.tools.deletion import delete_source, remove_missing_sources
 from domain.tools.reindex import reindex_from_disk
@@ -44,6 +44,8 @@ def wiki(tmp_path, monkeypatch):
     for args in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"],
                  ["add", "-A"], ["commit", "-qm", "start"]):
         subprocess.run(["git", *args], cwd=workspace, check=True, capture_output=True)
+    # The first opening adds to the index of the example the tables that are newer than it.
+    open_db(_db(workspace)).close()
     return workspace
 
 

@@ -42,7 +42,10 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_PROJECT_ROOT / "base"))
 
+from domain.vectors import install as vectors_install  # noqa: E402
+from domain.vectors.embedder import LocalEmbedder  # noqa: E402
 from domain.verify import nli  # noqa: E402
+from domain.wiki_settings import LEXICAL, load_vectors_config  # noqa: E402
 from services.mcp_server import TOKEN_VARIABLE, check_http, serve_http, serve_stdio  # noqa: E402
 from services.wiki import open_wiki  # noqa: E402
 
@@ -65,7 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     Over stdio it ends when the client disconnects; over HTTP, with Ctrl+C.
 
     The sentence verifier is optional. When it is installed, the server also offers
-    `verify_text`, and the model of the verifier loads on the first call to that tool.
+    `verify_text`, and the model of the verifier loads on the first call to that tool. The
+    vector search is optional too: the tools use the search mode of the wiki (`[vectors] search`).
 
     Args:
         argv: The arguments of the command line. None reads the ones of the process.
@@ -106,11 +110,14 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     verifier = nli.LocalNliVerifier() if nli.is_available() else None     # loads on first use
+    embedder = None
+    if load_vectors_config(path).search != LEXICAL and vectors_install.status() == "installed":
+        embedder = LocalEmbedder()                                       # loads on first use
     if not args.http:
-        asyncio.run(serve_stdio(open_wiki(path), verifier))
+        asyncio.run(serve_stdio(open_wiki(path), verifier, embedder))
         return 0
     with contextlib.suppress(KeyboardInterrupt):        # Ctrl+C, after uvicorn closed the connections
-        asyncio.run(serve_http(open_wiki(path), verifier, host=host, port=args.port or 8766, token=token,
+        asyncio.run(serve_http(open_wiki(path), verifier, embedder, host=host, port=args.port or 8766, token=token,
                                auth_server=args.auth_server))
     return 0
 

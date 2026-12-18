@@ -59,6 +59,9 @@ help.
 | `[assistant]` | Suggested prompts | the example questions of an empty conversation, one per line |
 | `[pre_retrieval]` | Minimum coverage | from 0 to 1: the fraction of the words of an answer that must appear in the passage it came from |
 | `[pre_retrieval]` | Condense the question | a follow-up that names no topic, such as «and for women?», is rewritten by the model into a question that stands alone |
+| `[pre_retrieval]` | Fragments of the pages, Fragments of the documents | how many fragments the model receives, at most, in the Pre-retrieval mode: from 1 to 20. More fragments take more tokens. In the agent mode, the model chooses the number |
+| `[vectors]` | Compute the vectors | whether each operation that writes pages or documents ends by computing the vectors of the new fragments ([chapter 7](07_maintaining.md#the-vector-search)) |
+| `[vectors]` | Initial search | the search the chat starts with, and the one of the MCP server |
 | `[verify]` | Threshold | from 0 to 1: how sure the verifier must be that a passage supports a sentence. A higher threshold marks more sentences |
 | `[verify]` | Candidates | how many passages the verifier compares with each sentence of a page |
 | `[verify]` | Figure tolerance | from 0 to 1: how far a rounded figure of an answer may be from the figure of the data before it is marked |
@@ -85,6 +88,8 @@ of [chapter 2](02_asking_questions.md) ends with that sentence.
 
 - **Change the language of a wiki.** The language is read only. Changing it in
   `wiki_config.toml` also needs a rebuild of the index.
+- **Choose the model that computes the vectors.** It is `multilingual-e5-small` in
+  every wiki.
 - **Hold one model per wiki.** The models of `.env` are the same for every wiki.
 - **Enable a domain package.** The tab **Tools** does that
   ([chapter 6](06_domain_packages.md)).

@@ -35,6 +35,7 @@ from pydantic_graph import GraphBuilder, StepContext
 
 from domain.chat import preretrieval
 from domain.chat.preretrieval import PreRetrievalTurn
+from domain.tools import retrieval
 # `Refused` and `AgentCall` are the outputs of the graph; `_pre_retrieval_turn`
 # and the tests import them from this module.
 from domain.chat.workflow.catalog import N_, AgentCall, Refused, register, trace_decisions
@@ -135,13 +136,22 @@ def _has_data(turn: PreRetrievalTurn) -> bool:
     return turn.has_data
 
 
-def _fragment_in_roster(turn: PreRetrievalTurn) -> bool:
-    return bool(turn.doc_hits and turn.in_roster)
+def _fragment_to_answer(turn: PreRetrievalTurn) -> bool:
+    return bool(turn.doc_hits and turn.answers_from_search)
+
+
+def _searches_anyway(turn: PreRetrievalTurn) -> bool:
+    """The question names no topic, and the turn searches by vectors, which has not run yet."""
+    return retrieval.by_vector() and not turn.answers_from_search
+
+
+def _found_beyond_roster(turn: PreRetrievalTurn) -> bool:
+    return turn.beyond_roster and bool(turn.wiki_hits)
 
 
 def _calls(node: str):
     """The condition of the branch of the decision `agent` that goes to `node`."""
-    return lambda turn: preretrieval._answer_node(turn.plan, turn.wiki_hits, turn.in_roster) == node
+    return lambda turn: preretrieval._answer_node(turn.plan, turn.wiki_hits, turn.answers_from_search) == node
 
 
 # ── The steps ─────────────────────────────────────────────────────────────────
@@ -153,7 +163,7 @@ def _calls(node: str):
 HISTORY_NODES = ("C_COUNT_HISTORY", "C_WHICH_MODE", "C_MARK_REFUSED", "C_DROP_TABLES", "C_TRIM_TURNS", "C_ORIGIN_LINES")
 PRE_RETRIEVAL_NODES = (
     *HISTORY_NODES, "Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_REWRITE", "Q_RW_ACCEPTED", "Q_RW_IN_BLACKLIST", "Q_RW_NAMES_DATA", "Q_RW_IN_ROSTER", "Q_CONDENSED",
-    "Q_SEARCH_WIKI", "Q_SEARCH_SOURCES", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_NAMES_CATEGORY", "Q_NAMES_KEY", "Q_KEY_ROWS", "Q_KEY_NAMES", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "C_OPEN_PAGE_NOTE", "Q_SYNONYMS",
+    "Q_SEARCH_WIKI", "Q_SEARCH_SOURCES", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_NAMES_CATEGORY", "Q_NAMES_KEY", "Q_KEY_ROWS", "Q_KEY_NAMES", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_BEYOND_ROSTER", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "C_OPEN_PAGE_NOTE", "Q_SYNONYMS",
     "Q_PROMPT", "R_BLACKLIST", "R_NOT_IN_ROSTER", "R_NOTHING_FOUND",
 )
 AGENT_NODES = (*HISTORY_NODES, "Q_IN_BLACKLIST", "C_OPEN_PAGE_NOTE", "R_BLACKLIST")
@@ -185,6 +195,7 @@ dataset_rows = register(g, "Q_KEY_ROWS")
 dataset_key_names = register(g, "Q_KEY_NAMES")
 collection = register(g, "Q_IS_COLLECTION")
 data_question = register(g, "Q_IS_DATA")
+beyond_roster = register(g, "Q_BEYOND_ROSTER")
 source_fragments = register(g, "Q_FRAGMENT_FOUND")
 roster_refusal = register(g, "Q_ROSTER_REFUSAL")
 open_page_note = register(g, "C_OPEN_PAGE_NOTE")
@@ -272,6 +283,8 @@ g.add(
     g.edge_from(wiki_search).to(
         g.decision(node_id="after_Q_SEARCH_WIKI", note=N_("Did the wiki search find a page?"))
         .branch(g.match(PreRetrievalTurn, matches=_no_wiki_hits).label(N_("found no wiki page")).to(source_search))
+        .branch(g.match(PreRetrievalTurn, matches=_found_beyond_roster)
+                .label(N_("the vector search found a page for a question with no wiki topic")).to(wiki_pages))
         .branch(g.match(PreRetrievalTurn).label(N_("found a wiki page")).to(collection_pages))
     ),
     g.edge_from(source_search).to(collection_pages),
@@ -300,13 +313,17 @@ g.add(
         # model receives the rows or the key names, and keeps the data tools.
         g.decision(node_id="after_Q_IS_DATA", note=N_("Does the question name data?"))
         .branch(g.match(PreRetrievalTurn, matches=_has_data).label(N_("names data")).to(dataset_categories))
+        .branch(g.match(PreRetrievalTurn, matches=_searches_anyway)
+                .label(N_("names no data and no wiki topic, and the search is by vectors")).to(beyond_roster))
         .branch(g.match(PreRetrievalTurn).label(N_("names no data")).to(source_fragments))
     ),
+    g.edge_from(beyond_roster).to(wiki_search),
     g.edge_from(source_fragments).to(
-        g.decision(node_id="after_Q_FRAGMENT_FOUND", note=N_("Did the source search find a fragment, and does the question name a wiki topic?"))
-        .branch(g.match(PreRetrievalTurn, matches=_fragment_in_roster).label(N_("found a source fragment and names a wiki topic")).to(open_page_note))
+        g.decision(node_id="after_Q_FRAGMENT_FOUND", note=N_("Did the source search find a fragment that may answer?"))
+        .branch(g.match(PreRetrievalTurn, matches=_fragment_to_answer)
+                .label(N_("found a source fragment, for a wiki topic or a vector search")).to(open_page_note))
         .branch(g.match(PreRetrievalTurn)
-                .label(N_("found no source fragment or names no wiki topic")).to(roster_refusal))
+                .label(N_("found no source fragment, or names no wiki topic in a search by keywords")).to(roster_refusal))
     ),
     g.edge_from(roster_refusal).to(
         g.decision(node_id="after_Q_ROSTER_REFUSAL", note=N_("Does the question name a wiki topic, or is a page open?"))

@@ -17,12 +17,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from domain.datasets.source import datasets_fingerprint
+from domain.tools.retrieval import Report
+from domain.vectors import install as vectors_install
+from domain.vectors.embedder import Embedder, LocalEmbedder
+from domain.vectors.store import python_loads_extensions
 from domain.verify import install as verifier_install
 from domain.verify import nli
 from domain.verify.figures import FigureReport
 from domain.verify.verifier import Verifier
 from domain.wiki_registry import discover_wikis, is_wiki_dir, load_recent, merge_options
 from services import chat as chat_service
+from services import vectors as vectors_service
 from services.wiki import Wiki, open_wiki
 from web.i18n import _, translate_message
 from web.settings import WebSettings
@@ -65,6 +70,8 @@ class Message:
     figures: FigureReport | None = None
     # of an assistant message: the sentence verification, or None when it did not run
     verification: Verification | None = None
+    # of an assistant message: what the searches of the turn gave the model, or None
+    retrieved: Report | None = None
 
     @property
     def tokens(self) -> int:
@@ -105,6 +112,8 @@ class Turn:
     # How the pre-retrieval mode checks that the wiki pages answer the question
     # (`domain/chat/relevance.py`): "none", "evidence" or "judge".
     relevance: str = "none"
+    # How the turn searches the wiki (`domain/tools/retrieval.py`): "lexical", "vector" or "hybrid".
+    search: str = "lexical"
 
 
 @dataclass
@@ -134,8 +143,10 @@ class UnknownWiki(KeyError):
 
 class AppState:
     def __init__(self, settings: WebSettings, agents_factory: AgentsFactory | None = None,
-                 verifier: Verifier | None = None) -> None:
+                 verifier: Verifier | None = None, embedder: Embedder | None = None) -> None:
         self.settings = settings
+        self._embedder = embedder
+        self._local_vectors_installed: bool | None = None
         self._verifier = verifier
         self._local_verifier_installed: bool | None = None
         self._agents_factory = agents_factory or self._build_agents
@@ -270,6 +281,53 @@ class AppState:
             self._verifier = nli.LocalNliVerifier()
         return self._verifier
 
+    # ── Vector search ────────────────────────────────────────────────────────
+
+    def vectors_status(self) -> vectors_install.Status:
+        """`installed`, `packages` (the model is missing), `missing` or `unsupported` (this
+        Python does not load SQLite extensions). An embedding model given to the application
+        counts as installed."""
+        if self._embedder is not None and self._local_vectors_installed is None:
+            return "installed"
+        return vectors_install.status()
+
+    def vector_search_problem(self, entry: OpenWiki) -> str:
+        """Why the chat cannot search this wiki by vectors: `missing` (not installed),
+        `unsupported`, or `no-vectors`; "" when it can."""
+        embedder = self.get_embedder()
+        if embedder is None:
+            return "missing" if python_loads_extensions() else "unsupported"
+        return "" if vectors_service.counts(entry.wiki, embedder)[0] else "no-vectors"
+
+    def refresh_vectors(self) -> None:
+        """Forget the probe of the vector search, after an installation."""
+        self._local_vectors_installed = None
+
+    def get_embedder(self) -> Embedder | None:
+        """The embedding model, built on first use and kept (its weights load once); None when
+        the vector search is not installed. The local probe runs once."""
+        if self._embedder is not None:
+            return self._embedder
+        if self._local_vectors_installed is None:
+            self._local_vectors_installed = vectors_install.status() == "installed"
+        if self._local_vectors_installed:
+            self._embedder = LocalEmbedder()
+        return self._embedder
+
+    def update_vectors(self, entry: OpenWiki, progress: Callable[[str], None] | None = None) -> None:
+        """Compute the missing vectors of a wiki that asks for them. The caller holds the
+        wiki's lock; an operation of `start_operation` ends with this call."""
+        vectors_service.update(entry.wiki, self.get_embedder, progress)
+
+    def update_vectors_if_free(self, entry: OpenWiki) -> None:
+        """`update_vectors` for a save that does not hold the lock. When an operation holds it,
+        nothing is done: that operation ends by computing the vectors that are missing."""
+        if entry.busy.acquire(blocking=False):
+            try:
+                self.update_vectors(entry)
+            finally:
+                entry.busy.release()
+
     def ingest_model(self) -> tuple[str, str]:
         """The model and the base URL ingestion uses; no client is built."""
         return self.settings.ingest_model, self.settings.ingest_base_url
@@ -312,7 +370,8 @@ class AppState:
                         *, lock: threading.Lock | None = None) -> str | None:
         """Run `work(progress)` in a thread under the wiki's lock, or under `lock` for an
         operation that is not of one wiki; return the operation id whose events stream the
-        progress, or None when the lock is taken. `work` returns its closing line."""
+        progress, or None when the lock is taken. `work` returns its closing line. The vectors
+        of the fragments that `work` wrote are computed before that line."""
         busy = lock if lock is not None else entry.busy
         if not busy.acquire(blocking=False):
             return None
@@ -328,7 +387,10 @@ class AppState:
 
         def run() -> None:
             try:
-                operation.lines.put(translate_message(work(put)))
+                closing = work(put)
+                if entry is not None:
+                    self.update_vectors(entry, put)
+                operation.lines.put(translate_message(closing))
             except Exception as exc:  # noqa: BLE001 — reported to the page
                 text = translate_message(exc.args[0]) if len(exc.args) == 1 else exc
                 operation.lines.put(f"❌ {text}")

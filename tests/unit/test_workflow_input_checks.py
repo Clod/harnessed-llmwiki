@@ -21,6 +21,7 @@ from domain.chat.preretrieval import PreRetrievalTurn
 from domain.chat.workflow import input_checks
 from domain.chat.workflow.input_checks import AgentCall, Refused
 from domain.datasets.models import DatasetRow
+from domain.tools import retrieval
 from tests.helpers.workflow_path import steps
 
 CFG = SimpleNamespace(blacklist=["cedear", "cedears"], data_aliases={"dolar": ["billete verde"]})
@@ -394,3 +395,64 @@ def test_the_agent_mode_passes_a_question_with_no_blacklisted_term():
     out, path = _run_agent(turn)
     assert out is turn and turn.asked == "¿qué es un plazo fijo?"
     assert steps(path)[-2:] == ["Q_IN_BLACKLIST", "C_OPEN_PAGE_NOTE"]
+
+
+# ── A question with no wiki topic, in the vector and hybrid search modes ──────
+
+GRIMM = "¿Quién fue Wilhelm Grimm?"
+
+
+def _run_by(mode, turn):
+    """Run the workflow with a search mode, without a vector search: the retrieval is patched."""
+    with retrieval.using(mode, SimpleNamespace(name="fake")) as session:
+        out, path = _run(turn)
+    return out, path, session
+
+
+@pytest.mark.parametrize("mode", ["vector", "hybrid"])
+def test_a_vector_search_answers_a_question_with_no_wiki_topic(patched, mode):
+    patched["wiki"] = ["[/wiki/concepts/hermanos-grimm.md]\nJacob y Wilhelm Grimm."]
+    out, path, _ = _run_by(mode, _turn(GRIMM))
+    assert isinstance(out, AgentCall)
+    assert path.index("Q_IS_DATA") < path.index("Q_BEYOND_ROSTER") < path.index("Q_SEARCH_WIKI")
+    assert "Q_AGENT_PAGES" not in path[:path.index("Q_SEARCH_WIKI")] and "R_NOT_IN_ROSTER" not in path
+
+
+def test_a_vector_search_falls_to_the_source_fragments(patched):
+    patched["docs"] = ["[grimm.pdf, chunk 3]\nWilhelm Grimm nació en Hanau."]
+    out, path, _ = _run_by("vector", _turn(GRIMM))
+    assert isinstance(out, AgentCall)
+    assert path.index("Q_BEYOND_ROSTER") < path.index("Q_SEARCH_SOURCES") < path.index("Q_FRAGMENT_FOUND")
+
+
+def test_a_search_by_keywords_still_refuses_it(patched):
+    patched["wiki"] = patched["docs"] = ["[/wiki/concepts/hermanos-grimm.md]\nJacob y Wilhelm Grimm."]
+    out, path, _ = _run_by("lexical", _turn(GRIMM))
+    assert isinstance(out, Refused) and path[-1] == "R_NOT_IN_ROSTER" and "Q_BEYOND_ROSTER" not in path
+
+
+@pytest.mark.parametrize("reason", ["failed", "no vectors"])
+def test_without_the_vector_search_the_keyword_fragments_do_not_answer(patched, monkeypatch, reason):
+    """The vector search went on by keywords: its fragments share a word, not the subject."""
+    def by_words(db, question, **_):
+        retrieval.current().fallback = reason
+        return ["[/wiki/concepts/hermanos-grimm.md]\nJacob y Wilhelm Grimm."]
+
+    monkeypatch.setattr(preretrieval, "retrieve_wiki", by_words)
+    monkeypatch.setattr(preretrieval, "retrieve_source_chunks", by_words)
+    out, path, _ = _run_by("vector", _turn(GRIMM))
+    assert isinstance(out, Refused) and "Q_BEYOND_ROSTER" in path and path[-1].startswith("R_")
+
+
+def test_the_blacklist_refuses_in_the_vector_search(patched):
+    patched["wiki"] = ["[/wiki/concepts/bonos.md]\nBonos."]
+    out, path, _ = _run_by("vector", _turn("¿qué son los cedears?"))
+    assert isinstance(out, Refused) and path[-1] == "R_BLACKLIST" and "Q_BEYOND_ROSTER" not in path
+
+
+def test_the_path_records_the_search_mode_of_the_turn(patched):
+    with retrieval.using("hybrid", SimpleNamespace(name="fake")), tracing.collect() as path:
+        turn = _turn(GRIMM)
+        asyncio.run(input_checks.graph.run(state=turn, inputs=turn))
+    recorded = {e["node"]: e["attributes"] for e in path}
+    assert recorded["C_WHICH_MODE"]["search"] == recorded["Q_BEYOND_ROSTER"]["search"] == "hybrid"

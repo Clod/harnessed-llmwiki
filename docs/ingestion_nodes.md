@@ -43,7 +43,7 @@ whether the file changed. The node identifiers follow five groups:
 - **E**: the end state of one document (`E_INVALID`, `E_UNCHANGED`,
   `E_ROLLED_BACK`, `E_INGESTED`).
 - **W**: the path of one fragment, from the text to the index (`W_CHUNK`,
-  `W_STEM`, `W_INSERT_CHUNKS`, `W_FTS_TRIGGER`).
+  `W_STEM`, `W_INSERT_CHUNKS`, `W_FTS_TRIGGER`, `W_EMBED`).
 - **M**: maintenance of a wiki built before stemming existed (`M_LACKS_STEMS`,
   `M_LANGUAGE`, `M_REBUILD_INDEX`, `M_LINT_NAMES`).
 
@@ -108,7 +108,9 @@ flowchart TD
         W_STEM["W_STEM · stem_text, once per fragment, in the wiki's language<br/>«Los plazos fijos rinden una tasa fija»<br/>becomes «los plaz fij rind una tas fij»"]
         W_INSERT_CHUNKS["W_INSERT_CHUNKS · INSERT into document_chunks, one row per fragment<br/>content: the original text<br/>content_stemmed: the stemmed text"]
         W_FTS_TRIGGER["W_FTS_TRIGGER · trigger chunks_fts_insert<br/>adds every stem of content_stemmed to chunks_fts<br/>– plaz → row 12<br/>– fij → row 12<br/>– rind → row 12<br/>– and so on for every stem"]
+        W_EMBED["W_EMBED · embed_missing, after the operation, only with [vectors] enabled<br/>the vector of each fragment that has none, into chunk_vectors"]
         W_CHUNK --> W_STEM --> W_INSERT_CHUNKS --> W_FTS_TRIGGER
+        W_INSERT_CHUNKS -.->|vectors enabled| W_EMBED
     end
 
     I_EXTRACT -->|the text of each page| W_CHUNK
@@ -179,6 +181,7 @@ The columns of the node table:
 | W_STEM | Stems each fragment with the Snowball stemmer of the wiki's language | `base/domain/text/stemming.py`, `stem_text`; `base/domain/ingestion/pipeline.py`, `_ingest_file`; `base/domain/tools/wiki_fs.py`, `_insert_chunks`; `base/domain/ingestion/workflow.py`, `stem` | `document_id`, `fragments`, `language` | code |
 | W_INSERT_CHUNKS | Inserts one row per fragment into `document_chunks`, with the original text in `content` and the stemmed text in `content_stemmed` | `base/domain/ingestion/pipeline.py`, `_ingest_file`; `base/domain/tools/wiki_fs.py`, `_insert_chunks`; `base/domain/ingestion/workflow.py`, `insert_chunks` | `document_id`, `fragments` | code |
 | W_FTS_TRIGGER | The insert trigger adds every stem of `content_stemmed` to `chunks_fts`, tagged with the `rowid` of the row | `database/sqlite_schema.sql`, `chunks_fts_insert` | none: an SQL trigger, which runs inside SQLite | code |
+| W_EMBED | After an operation that wrote fragments, when the wiki asks for vectors (`[vectors] enabled`), and in the task "Compute the vectors" of Maintain: computes the vector of each fragment that has none, with the embedding model, and writes it to `chunk_vectors`. It is a trace of its own (`kind="vectors"`) | `base/services/vectors.py`, `compute`, `update`; `base/domain/vectors/store.py`, `embed_missing` | `model`, `fragments` | code |
 | DB | The inverted index: from each stem to the rows that contain the stem. Tokenizer `unicode61`, with no stemming of its own | `database/sqlite_schema.sql`, `chunks_fts` | none: a table | code |
 | M_LACKS_STEMS | On opening a wiki built before stemming existed, the schema guard finds that `document_chunks` lacks `content_stemmed` | `base/domain/tools/db.py`, `open_db`, `_verify_schema` | none: runs when a database is opened, outside any traced run | code |
 | M_LANGUAGE | Finds the wiki's language from the path of the database | `base/domain/wiki_settings.py`, `load_wiki_language` | none: runs when a database is opened, outside any traced run | code |

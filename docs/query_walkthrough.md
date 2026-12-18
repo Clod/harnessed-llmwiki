@@ -215,9 +215,12 @@ sequence of questions. The order is a design decision:
    question receives `overview.md` and `index.md`.
 6. **`Q_IS_DATA`**: does the question name data, or ask for investment advice?
    Such a question goes to the model with the data tools.
-7. **`Q_FRAGMENT_FOUND`**: for a covered question with no wiki page, did the
-   search of the source fragments find text?
-8. **`Q_ROSTER_REFUSAL`**: otherwise, the question is refused, with
+7. **`Q_BEYOND_ROSTER`**: only in the vector and hybrid searches. The question
+   names no topic and no data. The code searches the pages and the source
+   documents anyway, and the model decides whether the fragments answer.
+8. **`Q_FRAGMENT_FOUND`**: for a covered question with no wiki page, or after
+   `Q_BEYOND_ROSTER`, did the search of the source fragments find text?
+9. **`Q_ROSTER_REFUSAL`**: otherwise, the question is refused, with
    `R_NOT_IN_ROSTER` when it names no topic and `R_NOTHING_FOUND` when it names a
    topic and the searches found nothing.
 
@@ -492,10 +495,11 @@ growing. This document shows what the query side adds:
    the nodes, the passages the model received, and the text of the model before
    the code replaced it.
 
-The note also asks for a search engine with vectors and re-ranking. This project
-searches with the full-text index only, so a page written in other words than the
-question is not found. The aliases and the stemmer reduce that gap, and do not
-close it. §1 of the [Programmer Manual](manual/programmer_manual.md) grades each
+The note also asks for a search engine with vectors and re-ranking. The default
+search of this project uses the full-text index only, so a page written in other
+words than the question is not found. The aliases and the stemmer reduce that gap,
+and do not close it. The optional vector search finds that page, and no model
+re-ranks the results. §1 of the [Programmer Manual](manual/programmer_manual.md) grades each
 idea of the note as done, partial or deferred.
 
 ## Verify it yourself

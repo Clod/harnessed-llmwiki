@@ -18,13 +18,14 @@ from domain.chat.postprocess import injected_pages, resolve_injected
 from domain.datasets.frontmatter import split_frontmatter
 from domain.chat.relevance import choice as relevance_choice
 from domain.verify import verify_answer
+from domain.wiki_settings import LEXICAL, search_mode
 from services import chat as chat_service
 from services.wiki import list_pages, source_names
 from web.deps import BUSY, MODE_LABELS, described_marks, get_state, get_templates, index_groups
 from web.i18n import N_, _, format_number, ngettext
 from web.render import (
     SENTENCE_CLASS, data_tables_html, figure_marks, page_url, render_marked, render_markdown,
-    render_verified,
+    render_verified, retrieved_html,
 )
 from web.state import AppState, Message, Turn, Verification
 
@@ -77,6 +78,12 @@ def _data_tables(mode: str, context) -> str:
     """The dataset tables the model received, folded below the answer
     (`data_tables_html`). The streaming mode shows none: it runs no check."""
     return "" if mode == chat_service.STREAMING else data_tables_html(context)
+
+
+def _retrieved(wiki_id: str, message: Message) -> str:
+    """The fragments the model received, folded below the answer (`retrieved_html`). The
+    streaming mode shows none, as it shows no data table."""
+    return "" if message.mode == chat_service.STREAMING else retrieved_html(wiki_id, message.retrieved)
 
 
 def _verify_note(text: str, failed: bool = False) -> str:
@@ -133,19 +140,27 @@ def _error(text: str) -> str:
 @router.post("/w/{wiki_id}/chat", response_class=HTMLResponse)
 def chat_post(request: Request, wiki_id: str, message: str = Form(...), conversation_id: str = Form(...),
               mode: str = Form(chat_service.PRE_RETRIEVAL), open_page: str = Form(""),
-              verify: str = Form(""), relevance: str = Form("none"),
+              verify: str = Form(""), relevance: str = Form("none"), search: str = Form(""),
               state: AppState = Depends(get_state), templates: Jinja2Templates = Depends(get_templates)):
     """Record the question and return the two bubbles; the answer bubble opens
     the SSE stream of this turn. `relevance` is the check of the pre-retrieval mode
-    that the wiki pages answer the question; the other modes ignore it."""
-    state.get_wiki(wiki_id)
+    that the wiki pages answer the question; the other modes ignore it.
+    `search` is the search mode; without it, the initial value of the wiki. When the vector
+    search cannot run on this wiki, the turn searches by keywords. A page opened before the
+    vectors were lost still sends `vector`: that turn keeps its mode, and its answer says that
+    the search used the keywords."""
+    entry = state.get_wiki(wiki_id)
     if mode not in MODES:
         raise HTTPException(status_code=422, detail=_("unknown mode: %(mode)s", mode=mode))
     state.conversation(wiki_id, conversation_id).append(Message("user", message))
     turn_id = state.new_id()
     verifying = bool(verify) and mode in VERIFIABLE_MODES and state.verifier_available()
     check = relevance_choice(relevance) if mode == chat_service.PRE_RETRIEVAL else "none"
-    state.turns[turn_id] = Turn(conversation_id, mode, open_page or None, verifying, check)
+    searching = search_mode(search or load_config(entry.wiki.path).vectors.search)
+    problem = state.vector_search_problem(entry) if searching != LEXICAL else ""
+    if problem and not (search and problem == "no-vectors"):
+        searching = LEXICAL
+    state.turns[turn_id] = Turn(conversation_id, mode, open_page or None, verifying, check, searching)
     return templates.TemplateResponse(request, "chat_turn.html", {
         "wiki_id": wiki_id, "turn_id": turn_id, "question": message})
 
@@ -172,14 +187,16 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
         result = None
         raw_answer, path = None, ()
         input_tokens = output_tokens = 0
-        figures = None
+        figures = retrieved = None
+        # The embedding model is loaded only for a turn that searches by vectors.
+        embedder = state.get_embedder() if turn.search != LEXICAL else None
         try:
             agents = state.get_agents(entry)
             context: tuple = ()
             if turn.mode == chat_service.STREAMING:
                 async for item in chat_service.chat_turn_stream_with_context(
                     entry.wiki, agents, conversation, conversation_id=turn.conversation_id,
-                    open_page=turn.open_page,
+                    open_page=turn.open_page, search=turn.search, embedder=embedder,
                 ):
                     if isinstance(item, str):
                         full += item
@@ -199,9 +216,10 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                 answered = await chat_service.chat_turn_with_context(
                     entry.wiki, agents, conversation, mode=turn.mode,
                     conversation_id=turn.conversation_id, open_page=turn.open_page,
-                    sentence_verifier=turn.verify, relevance_check=turn.relevance)
+                    sentence_verifier=turn.verify, relevance_check=turn.relevance,
+                    search=turn.search, embedder=embedder)
                 full, context, figures = answered.answer, answered.context, answered.figures
-                raw_answer, path = answered.raw_answer, answered.path
+                raw_answer, path, retrieved = answered.raw_answer, answered.path, answered.retrieved
                 input_tokens, output_tokens = answered.input_tokens, answered.output_tokens
                 result = answered if turn.verify else None
         except Exception as exc:  # noqa: BLE001 — the user sees why there is no answer
@@ -212,7 +230,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
             yield {"event": "done", "data": ""}
             return
         answer = Message("assistant", full, turn.mode, tuple(context), raw_answer, tuple(path),
-                         input_tokens, output_tokens, figures)
+                         input_tokens, output_tokens, figures, retrieved=retrieved)
         conversation.append(answer)
         sources = source_names(entry.wiki)
         red_marks = figure_marks(figures)
@@ -221,7 +239,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
         meta = answer_meta(templates, wiki_id, answer, conversation_tokens(conversation))
         buttons = audit_buttons(templates, wiki_id, turn.conversation_id, conversation)
         pending = _verify_note(_("Verifying the sentences…")) if result is not None else ""
-        tables = _data_tables(turn.mode, context)
+        tables = _retrieved(wiki_id, answer) + _data_tables(turn.mode, context)
         yield {"event": "chunk",
                "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML">{rendered}{figure_note}{pending}{tables}</div>'
                        f'<div id="meta-{turn_id}" hx-swap-oob="innerHTML">{meta}</div>{buttons}'}
@@ -278,7 +296,7 @@ def _answer_html(wiki_id: str, message: Message, pages, sources) -> str:
     """An answer of the thread as the stream left it: the figure marks and, when the
     sentence verification ran, its sentence marks and its line."""
     figure_note = _figure_summary(message.figures)
-    tables = _data_tables(message.mode, message.context)
+    tables = _retrieved(wiki_id, message) + _data_tables(message.mode, message.context)
     v = message.verification
     if v is None or v.failed:
         rendered = render_marked(wiki_id, message.content, figure_marks(message.figures), pages, sources)
@@ -405,6 +423,7 @@ def chat_save(request: Request, wiki_id: str, response: Response, title: str = F
         return _error(_(BUSY))
     try:
         result = chat_service.save_reviewed_page(entry.wiki, title, markdown)
+        state.update_vectors(entry)
     except Exception as exc:  # noqa: BLE001 — the user sees why the save failed
         return _error(_("Could not save: %(error)s", error=exc))
     finally:

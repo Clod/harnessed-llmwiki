@@ -65,6 +65,9 @@ por defecto y una línea de ayuda.
 | `[assistant]` | Preguntas sugeridas | las preguntas de ejemplo de una conversación vacía, una por línea |
 | `[pre_retrieval]` | Cobertura mínima | de 0 a 1: la fracción de las palabras de una respuesta que tiene que aparecer en el pasaje del que salió |
 | `[pre_retrieval]` | Condensar la pregunta | una pregunta de seguimiento que no nombra ningún tema, como «¿y para las mujeres?», la reescribe el modelo como una pregunta completa |
+| `[pre_retrieval]` | Fragmentos de las páginas, Fragmentos de los documentos | cuántos fragmentos recibe el modelo, como máximo, en el modo Recuperación previa: de 1 a 20. Más fragmentos gastan más tokens. En el modo agente, el modelo elige la cantidad |
+| `[vectors]` | Calcular los vectores | si cada operación que escribe páginas o documentos termina calculando los vectores de los fragmentos nuevos ([capítulo 7](07_mantener.md#la-búsqueda-vectorial)) |
+| `[vectors]` | Búsqueda inicial | la búsqueda con la que empieza el chat, y la que usa el servidor MCP |
 | `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones |
 | `[verify]` | Candidatos | cuántos pasajes compara el verificador con cada oración de una página |
 | `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca |
@@ -92,6 +95,8 @@ oración.
 
 - **Cambiar el idioma de una wiki.** El idioma es de solo lectura. Cambiarlo en
   `wiki_config.toml` también necesita reconstruir el índice.
+- **Elegir el modelo que calcula los vectores.** Es `multilingual-e5-small` en
+  todas las wikis.
 - **Tener un modelo por wiki.** Los modelos de `.env` son los mismos para todas
   las wikis.
 - **Habilitar un paquete de dominio.** Eso lo hace la pestaña **Herramientas**

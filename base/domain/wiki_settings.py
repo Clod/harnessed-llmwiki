@@ -132,6 +132,53 @@ def load_images_config(wiki_path: Path) -> ImagesConfig:
     return images_config_from(data.get("images"))
 
 
+# ── [vectors]: the vectors of the fragments, and the search of the chat ──────
+
+LEXICAL = "lexical"
+VECTOR = "vector"
+HYBRID = "hybrid"
+SEARCH_MODES = (LEXICAL, VECTOR, HYBRID)
+
+
+def search_mode(value: object) -> str:
+    """`value` as a search mode; `lexical` when it is absent or invalid."""
+    return value if isinstance(value, str) and value in SEARCH_MODES else LEXICAL
+
+
+@dataclass(frozen=True)
+class VectorsConfig:
+    """The `[vectors]` section of `wiki_config.toml`.
+
+    `enabled`: every operation that writes fragments ends by computing their vectors.
+    `search`: the search mode the chat starts with, and the one of the MCP server. The two keys
+    are independent: a wiki with vectors can be searched by them after `enabled` is turned off.
+    """
+
+    enabled: bool = False
+    search: str = LEXICAL
+
+
+def vectors_config_from(section: dict | None) -> VectorsConfig:
+    """The `[vectors]` table as a `VectorsConfig`; an absent or invalid key takes its default."""
+    section = section if isinstance(section, dict) else {}
+    return VectorsConfig(enabled=section.get("enabled") is True, search=search_mode(section.get("search")))
+
+
+def load_vectors_config(wiki_path: Path) -> VectorsConfig:
+    """Read `[vectors]` from WIKI_PATH/wiki_config.toml. An absent file or section, or
+    malformed TOML, gives the defaults: no vectors, search by keywords."""
+    config_file = Path(wiki_path) / "wiki_config.toml"
+    if not config_file.exists():
+        return VectorsConfig()
+    try:
+        with open(config_file, "rb") as f:
+            data = tomllib.load(f)
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        logger.warning("Could not read %s: %s; no vector is computed", config_file, exc)
+        return VectorsConfig()
+    return vectors_config_from(data.get("vectors"))
+
+
 def enabled_domains_from(section: dict | None) -> tuple[str, ...]:
     """The `[domains] enabled` list as domain names; an absent or invalid value enables none."""
     section = section if isinstance(section, dict) else {}

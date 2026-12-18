@@ -375,3 +375,31 @@ CREATE TABLE IF NOT EXISTS verification_sentences (
 
 CREATE INDEX IF NOT EXISTS idx_verification_sentences_verification
     ON verification_sentences(verification_id);
+
+
+-- ── 10. CHUNK VECTORS ────────────────────────────────────────────────────────
+-- The vector of each fragment, for the optional vector search
+-- (domain/vectors/store.py). Derived state: computing the vectors again rebuilds
+-- it. The table stays empty in a wiki that does not use vectors, and an index
+-- built before it gets it empty when it opens.
+--
+-- It is an ordinary table, not the virtual table of sqlite-vec (vec0): the
+-- extension is needed only to compare vectors, so a computer where it does not
+-- load can still ingest and delete.
+
+CREATE TABLE IF NOT EXISTS chunk_vectors (
+    -- The fragment. Deleting the fragment deletes its vector.
+    chunk_id TEXT PRIMARY KEY REFERENCES document_chunks(id) ON DELETE CASCADE,
+
+    -- The embedding model. Vectors of two models cannot be compared.
+    model TEXT NOT NULL,
+
+    -- The vector: 32-bit floats, little-endian (384 numbers with the current model).
+    embedding BLOB NOT NULL
+);
+
+-- A fragment whose text changes in place loses its vector, which is of the old text.
+CREATE TRIGGER IF NOT EXISTS chunk_vectors_stale
+AFTER UPDATE OF content ON document_chunks WHEN old.content IS NOT new.content BEGIN
+    DELETE FROM chunk_vectors WHERE chunk_id = old.id;
+END;

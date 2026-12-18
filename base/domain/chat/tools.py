@@ -11,6 +11,7 @@ program (letting other users continue their actions while database searches are 
 """
 
 # Import standard logging library to record database search issues
+import asyncio
 import logging
 # Import aiosqlite for asynchronous (non-blocking) SQLite operations
 import aiosqlite
@@ -20,6 +21,7 @@ from pydantic_ai import RunContext
 from domain import tracing
 from domain.chat.guardrail import _is_substantive
 from domain.text.stemming import stem_fts_query
+from domain.tools import retrieval
 from domain.wiki_settings import language_for_db
 
 # Set up logging for this module
@@ -38,13 +40,13 @@ async def search_source_chunks(ctx: RunContext[str], query: str, limit: int = 10
         Formatted markdown results containing document names, page numbers,
         hierarchical section breadcrumbs, and the whole text of each matching fragment.
     """
-    text, widened = await _search_source_chunks(ctx, query, limit)
+    text, widened, found = await _search_source_chunks(ctx, query, limit)
     tracing.mark("K_SEARCH_SOURCES", tracing.READING, query=query, limit=limit, widened=widened,
-                 substantive=_is_substantive(text))
+                 substantive=_is_substantive(text), **found)
     return text
 
 
-async def _source_rows(db_path: str, fts_query: str, limit: int) -> list:
+async def _source_rows(db_path: str, fts_query: str, limit: int) -> list[dict]:
     """The source fragments that match the FTS expression `fts_query`, best first."""
     # journal_mode=WAL is a persistent database-level setting already applied
     # by open_db at creation, so this read path does not need to re-set it.
@@ -54,8 +56,8 @@ async def _source_rows(db_path: str, fts_query: str, limit: int) -> list:
         # and order by 'rank' (FTS5's relevancy score; smaller is better).
         cursor = await db.execute(
             """
-            SELECT dc.content, dc.page, dc.header_breadcrumb,
-                   d.filename, rank AS score
+            SELECT dc.content, dc.page, dc.header_breadcrumb, dc.chunk_index,
+                   d.filename, d.path, rank AS score
             FROM document_chunks dc
             JOIN chunks_fts fts ON dc.rowid = fts.rowid
             JOIN documents d ON dc.document_id = d.id
@@ -69,13 +71,15 @@ async def _source_rows(db_path: str, fts_query: str, limit: int) -> list:
             # wiki's language, read from the wiki that owns the index.
             (stem_fts_query(fts_query, language_for_db(db_path)), limit),
         )
-        return await cursor.fetchall()
+        names = [column[0] for column in cursor.description]
+        return [dict(zip(names, row, strict=True)) for row in await cursor.fetchall()]
 
 
-async def _search_source_chunks(ctx: RunContext[str], query: str, limit: int = 10) -> tuple[str, bool]:
-    """The body of `search_source_chunks`: `(text, widened)`; `search_source_chunks`
+async def _search_source_chunks(ctx: RunContext[str], query: str, limit: int = 10) -> tuple[str, bool, dict]:
+    """The body of `search_source_chunks`: `(text, widened, found)`; `search_source_chunks`
     records node K_SEARCH_SOURCES with them. `widened` is True when no fragment had every word of
-    `query` and the results match some of its words (`any_word_query`)."""
+    `query` and the results match some of its words (`any_word_query`), and `found`
+    the attributes of the search mode (`retrieval.attributes`)."""
     from domain.tools.search import any_word_query
     # 1. Retrieve the SQLite database path from the runtime context dependencies
     db_path = ctx.deps
@@ -90,20 +94,30 @@ async def _search_source_chunks(ctx: RunContext[str], query: str, limit: int = 1
             if wide and wide != query:
                 rows = await _source_rows(db_path, wide, limit)
                 widened = bool(rows)
+        # 3. The search mode of the turn: the fragments nearest by vector, alone or with these.
+        #    In a thread: the embedding model computes the vector of the search.
+        lexical = rows
+        rows = await asyncio.to_thread(retrieval.combine, db_path, query, lexical,
+                                       scope="sources", limit=limit)
+        found = retrieval.record(rows, lexical)
 
     except Exception as exc:
         # If the database or query fails, log it and return a message guiding the AI
         logger.warning("FTS5 search failed for %r: %s", query, exc)
-        return f"Search failed for '{query}': {exc}. Try simpler or different search terms.", False
+        return f"Search failed for '{query}': {exc}. Try simpler or different search terms.", False, {}
 
     # 5. If no search matches were found, return a friendly notice
     if not rows:
-        return f"No results found for '{query}'.", False
+        return f"No results found for '{query}'.", False, found
 
     # 6. Format the records into clean, legible markdown for the AI agent
     partial = " (no fragment has every word; these match some of the words)" if widened else ""
+    if rows is not lexical:
+        partial = " (the nearest by meaning; they may not answer)"
     lines = [f"**{len(rows)} result(s)** for '{query}'{partial}:\n"]
-    for content, page, breadcrumb, filename, score in rows:
+    for row in rows:
+        content, page, breadcrumb, filename = (
+            row["content"], row["page"], row["header_breadcrumb"], row["filename"])
         # Format the page number if available (e.g. "p. 5")
         page_str = f" p.{page}" if page else ""
 
@@ -117,4 +131,4 @@ async def _search_source_chunks(ctx: RunContext[str], query: str, limit: int = 1
         lines.append(f"```\n{content.strip()}\n```\n")
 
     # 7. Join lines with newlines and return the completed report
-    return "\n".join(lines), widened
+    return "\n".join(lines), widened, found

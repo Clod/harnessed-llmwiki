@@ -214,10 +214,10 @@ project:
   models are small, run locally and are deterministic at temperature zero, so
   the claim would survive with qualification — but the wording would have to
   change.
-- Embeddings were refused for retrieval. A cross-encoder is also a neural model,
+- Embeddings are optional for retrieval, and off by default. A cross-encoder is also a neural model,
   though a different one: it reads question and passage together instead of
-  comparing vectors. Adopting it is an explicit exception to that decision, not
-  a continuation of it.
+  comparing vectors. Adopting it is a separate decision, not a continuation of
+  the vector search.
 
 **Where to put them first.** `base/domain/eval/` already holds a rubric and an
 LLM judge, with `graders.py` as its deterministic pre-screen. RAGAS-style
@@ -392,13 +392,18 @@ does not count and a changed concept does. Nothing is built.
 
 Recorded so the absence reads as a decision rather than an oversight.
 
-- **Embeddings and vector search — as a *retrieval* mechanism.** Retrieval is
-  SQLite FTS5 throughout. The argument for the curated-wiki approach is that a
-  page written once beats a fragment retrieved every time; adding a vector store
-  would not change that and would add an index to keep in sync.
+- **Embeddings as the only, or the default, retrieval mechanism.** This entry refused the
+  vector search until 2026-12-16. The decision changed: the project is a test bench, and a user
+  who does not know which search fits their documents can now compare both. The vector search is
+  optional and off by default, and the chat marks its risk: it always finds fragments, also when
+  none answers. The argument for the default stands: a page written once beats a fragment
+  retrieved every time.
+
+  Out of scope, and not planned: a choice of embedding model, an embedding service on another
+  server, an approximate index, and a second model that reorders the results.
 
   **Using an embedding model at *ingest* time is a separate question, and it is
-  open.** Today the alias lists exist precisely because there are no embeddings:
+  open.** Today the alias lists exist because the default search has no embeddings:
   keyword search cannot connect *the central bank* to a corpus that only says
   *the Fed*, so ingestion asks an LLM to write down the alternate names it finds,
   and a human adds the ones the documents never use. An embedding model could

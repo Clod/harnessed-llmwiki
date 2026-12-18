@@ -13,6 +13,24 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **An optional vector search.** The search compared words. A user who asked how the queen of
+  «Snow White» was punished got no useful fragment: the document says she had to dance in iron
+  shoes, and shares almost no word with the question. The chat now has a selector **Search**:
+  by keywords, vector or hybrid. The vector search runs inside SQLite (`sqlite-vec`), with a
+  local embedding model, `multilingual-e5-small`. The hybrid search alternates the two lists.
+  It is off by default. **Maintain** installs it and computes the vectors, and `[vectors]` in
+  **Settings** keeps them up to date. The MCP server uses the search the wiki sets.
+  In the pre-retrieval mode, the keyword search refuses a question that names no topic of the
+  wiki. The vector and hybrid searches look for the nearest fragments, and the model decides:
+  «¿Quién fue Wilhelm Grimm?» finds the page «Hermanos Grimm».
+- **The fragments the model received, below each answer.** A user could not tell whether a wrong
+  answer came from the search or from the model. A folded list now gives each fragment, the
+  search that found it and its distance. A warning appears when the keyword search found
+  nothing: the vector search always finds fragments, also when none answers. In the
+  pre-retrieval mode it does not appear when the answer comes from the rows of a data table.
+- **The number of fragments is a setting** (`[pre_retrieval] wiki_fragments` and
+  `source_fragments`). The pre-retrieval mode sent at most 6 fragments of pages and 4 of
+  documents, fixed in the code. The defaults do not change.
 - **An optional MCP server** (`scripts/mcp_server.py`). A user who wrote a report in Claude
   Desktop and needed a figure of the wiki had to open the web interface, ask and copy the
   answer. Claude Desktop, Claude Code or another MCP client now queries the wiki. The

@@ -130,6 +130,12 @@ try {
         </select>
         <button class="btn btn-primary" title="{{ _('Send the question (Enter)') }}">{{ _("Send") }}</button>
       </div>
+      <div class="composer-row">
+        <label for="search-mode" class="muted">{{ _("Search") }}</label>
+        <select class="field mode-select" id="search-mode" name="search" title="{{ search_problem or _('How the search finds the fragments the model receives') }}">
+          {% for value, label, tip in searches %}<option value="{{ value }}" title="{{ search_problem if search_problem and value != 'lexical' else _(tip) }}"{% if value == search %} selected{% endif %}{% if search_problem and value != 'lexical' %} disabled{% endif %}>{{ _(label) }}</option>{% endfor %}
+        </select>
+      </div>
       <label class="verify-toggle" id="verify-label" data-installed="{{ 'yes' if verifier_available else 'no' }}" data-streaming="streaming"
              data-tip-on="{{ _('After the answer, the code checks each sentence against the pages the model read and marks the ones no page supports. The answer does not change') }}"
              data-tip-streaming="{{ _('The No verification mode does not check the answer. Choose Pre-retrieval or Agent with evidence check to verify the sentences') }}"

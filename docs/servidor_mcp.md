@@ -92,7 +92,7 @@ que presionás Ctrl+C.
 
 | Herramienta | Qué devuelve | Cuándo aparece |
 | --- | --- | --- |
-| `search_wiki_fts` | Fragmentos de las páginas de la wiki que coinciden con las palabras | Siempre |
+| `search_wiki_fts` | Fragmentos de las páginas de la wiki que coinciden con las palabras, o los más cercanos por significado si la wiki fija `[vectors] search` | Siempre |
 | `read_wiki_page` | Una página completa | Siempre |
 | `search_source_chunks` | Fragmentos de los documentos originales | Siempre |
 | `query_dataset` | Filas de una tabla de datos, con su fecha y su fuente | La wiki tiene [datasets](contracts/datasets-format.md), y ningún dominio reemplaza esta herramienta |

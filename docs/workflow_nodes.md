@@ -49,6 +49,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `Q_PAGE_FOUND` | yes | no | no | no | no |
 | `Q_NAMES_CATEGORY` | yes | no | no | no | no |
 | `Q_NAMES_KEY` | yes | no | no | no | no |
+| `Q_BEYOND_ROSTER` | yes | no | no | no | no |
 | `Q_KEY_ROWS` | yes | no | no | no | no |
 | `Q_KEY_NAMES` | yes | no | no | no | no |
 | `Q_IS_COLLECTION` | yes | no | no | no | no |
