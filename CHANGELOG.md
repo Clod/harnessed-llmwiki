@@ -11,6 +11,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ### Added
 
 - **An optional vector search.** The search compared words. A user who asked how the queen of
@@ -2475,7 +2477,8 @@ Initial public release — a local-first, agentic LLM-wiki.
 - **Local-first & provider-agnostic** — runs on-device against any
   OpenAI-compatible endpoint; split chat/ingestion models via `.env`.
 
-[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.5...master
+[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.7.0...master
+[0.7.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.5...v0.7.0
 [0.6.5]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.2...v0.6.3
