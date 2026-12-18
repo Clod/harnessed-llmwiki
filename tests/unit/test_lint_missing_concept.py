@@ -1,7 +1,7 @@
 """Tests for missing_concept_check — step 3.4."""
 
-from domain.tools.wiki_fs import create_page
 from domain.lint.checks import missing_concept_check
+from domain.tools.wiki_fs import create_page
 from tests.helpers.workspace import WorkspaceFixture
 
 _BASE = (

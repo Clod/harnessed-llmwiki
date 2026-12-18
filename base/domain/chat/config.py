@@ -13,23 +13,31 @@ pre-defined default settings so the program continues to run without issues.
 # Import Python's built-in TOML configuration parser.
 # (TOML stands for Tom's Obvious Minimal Language; it's a popular, highly-readable format).
 import tomllib
+
 # Import dataclass and field to easily construct structured data storage containers.
 from dataclasses import dataclass, field
+
 # Import Path to handle cross-platform file paths cleanly.
 from pathlib import Path
 
-# Resolve the locale (headers/labels/defaults) for the wiki's content language.
-from domain.i18n import get_locale
-# The default prompts are files, one per language.
-from domain.prompts import load_prompt
-# Single source of truth for reading [wiki].language from wiki_config.toml.
-from domain.wiki_settings import (
-    ImagesConfig, VectorsConfig, images_config_from, load_wiki_language, vectors_config_from,
-)
 # Merge the ingest-generated alias artifact under the hand-written overrides.
 from domain.chat.vocabulary import merge_aliases, read_generated_aliases
 from domain.datasets.source import LocalMarkdownSource
 
+# Resolve the locale (headers/labels/defaults) for the wiki's content language.
+from domain.i18n import get_locale
+
+# The default prompts are files, one per language.
+from domain.prompts import load_prompt
+
+# Single source of truth for reading [wiki].language from wiki_config.toml.
+from domain.wiki_settings import (
+    ImagesConfig,
+    VectorsConfig,
+    images_config_from,
+    load_wiki_language,
+    vectors_config_from,
+)
 
 # Entailment probability a sentence needs to count as supported. Defined here,
 # not in domain.verify, so that loading the config imports nothing of the verifier.

@@ -1,9 +1,10 @@
 """Tests for domain/chat/agent.py — chat answer-language directive wiring."""
 
-from domain.chat.agent import _make_provider, create_agent
-from domain.i18n import apply_chat_directive, get_locale
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
+
+from domain.chat.agent import _make_provider, create_agent
+from domain.i18n import apply_chat_directive, get_locale
 
 
 def test_apply_chat_directive_spanish_appends_directive() -> None:

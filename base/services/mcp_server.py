@@ -54,9 +54,9 @@ from domain.datasets.source import has_active_datasets
 from domain.extensions import DomainTools, activate_all
 from domain.prompts import load_prompt
 from domain.tools import retrieval
+from domain.vectors.embedder import Embedder
 from domain.verify import verify_answer
 from domain.verify.models import ContextPassage, VerificationReport
-from domain.vectors.embedder import Embedder
 from domain.verify.verifier import Verifier
 from domain.wiki_settings import load_vectors_config
 from services.wiki import Wiki, list_pages, read_page

@@ -5,22 +5,23 @@ optional LLM client) and returns a RepairResult describing what was done.
 """
 
 import json
+import logging
 import posixpath
 import re
-import logging
 from pathlib import Path
 
-from domain.lint.report import LintIssue
+from domain.i18n import get_locale, with_content_directive
+from domain.ingestion.index_manager import update_index
 from domain.lint.markers import (
     DATA_GAP_BLOCK_RE,
     DATA_GAP_NOTE,
     contradiction_marker,
     fts_safe,
 )
+from domain.lint.report import LintIssue
 from domain.tools.db import get_connection
 from domain.tools.references import update_references
-from domain.ingestion.index_manager import update_index
-from domain.i18n import get_locale, with_content_directive
+
 from .report import RepairResult
 
 logger = logging.getLogger(__name__)
@@ -93,10 +94,12 @@ def repair_stale(
     language: str = "en",
 ) -> RepairResult:
     """Regenerate a summary page whose source document was updated after it."""
-    from domain.tools.wiki_fs import create_page
     from domain.ingestion.wiki_generator import (
-        extract_structured, build_summary_page, make_wiki_slug,
+        build_summary_page,
+        extract_structured,
+        make_wiki_slug,
     )
+    from domain.tools.wiki_fs import create_page
 
     with get_connection(db_path) as conn:
         wiki_doc = conn.execute(
@@ -269,8 +272,8 @@ def repair_missing_concept(
     language: str = "en",
 ) -> RepairResult:
     """Create a missing concept page that a wiki page links to but doesn't exist."""
-    from domain.tools.wiki_fs import create_page
     from domain.tools.search import search_chunks
+    from domain.tools.wiki_fs import create_page
 
     # Parse concept filename from description:
     # "Links to 'concepts/snow-white.md' which doesn't exist on disk"
@@ -347,7 +350,7 @@ def repair_contradiction(
     model: str = "",
 ) -> RepairResult:
     """Append an idempotent ⚠️ warning callout to page A flagging the contradiction."""
-    from domain.tools.wiki_fs import read_page, append_to_page
+    from domain.tools.wiki_fs import append_to_page, read_page
 
     a_path = issue.page
     b_path = issue.related_page
@@ -403,8 +406,8 @@ def repair_data_gap(
     model: str = "",
 ) -> RepairResult:
     """Insert a DATA_GAP TODO note into the most-related existing wiki page."""
-    from domain.tools.wiki_fs import read_page, append_to_page
     from domain.tools.search import search_chunks
+    from domain.tools.wiki_fs import append_to_page, read_page
 
     slug = issue.topic
     if not slug:
@@ -459,8 +462,8 @@ def repair_gap_filled(
     workspace: Path,
 ) -> RepairResult:
     """Replace a DATA_GAP TODO note with a link once the topic has a wiki page."""
-    from domain.tools.wiki_fs import create_page
     from domain.tools.search import search_chunks
+    from domain.tools.wiki_fs import create_page
 
     slug = issue.topic
     dir_h, slug_h = _parse_page_path(issue.page)
@@ -567,7 +570,11 @@ def _rewrite_image_links(
     `figures.json`.
     """
     from domain.ingestion.images import (
-        alt_page, image_link, image_path, links_in, unavailable_text,
+        alt_page,
+        image_link,
+        image_path,
+        links_in,
+        unavailable_text,
     )
 
     restored = 0
@@ -674,7 +681,7 @@ def repair_missing_image(
         with get_connection(db_path) as conn:
             with conn:
                 new_pages = []
-                for row, text in zip(rows, texts):
+                for row, text in zip(rows, texts, strict=True):
                     new, r, p = _rewrite_image_links(text, workspace, row["page"], own["id"], by_stem)
                     restored, replaced = restored + r, replaced + p
                     new_pages.append(new)

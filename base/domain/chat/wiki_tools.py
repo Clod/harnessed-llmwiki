@@ -10,6 +10,7 @@ Workspace is derived as Path(db_path).parent.parent — always workspace/.llmwik
 # Import the standard logging library to log warnings and errors
 import logging
 from dataclasses import dataclass
+
 # Import Path from pathlib to easily handle file system paths in a cross-platform way
 from pathlib import Path
 
@@ -80,8 +81,8 @@ def _read_wiki_page(ctx: RunContext[str], path: str) -> str:
         content = file.read_text(encoding="utf-8")
         rel = file.relative_to(ws_root).as_posix()
         return f"[wiki page: {rel}]\n\n{content}"
-    except Exception as exc:
-        # 5. Catch any unexpected errors (e.g. permission issues), log it, and return a clean error message
+    except (OSError, ValueError) as exc:
+        # 5. Catch a page that cannot be read (e.g. permission issues) or decoded, log it, and return a clean error message
         logger.warning("read_wiki_page failed for %s: %s", path, exc)
         return f"Error reading {path}: {exc}"
 
@@ -134,7 +135,7 @@ def _search_wiki_fts(ctx: RunContext[str], query: str, limit: int = 10) -> tuple
         lexical = results
         results = retrieval.combine(db_path, query, lexical, scope="wiki", limit=limit)
         found = retrieval.record(results, lexical)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — the model reads the failure as the tool result
         # If the database query fails, log the warning and return a clean error message to the agent
         logger.warning("search_wiki_fts failed for %r: %s", query, exc)
         return f"Wiki search failed for '{query}': {exc}", False, {}
@@ -218,8 +219,8 @@ def _lint_and_repair_after_save(
     """
     try:
         # Import linting and auto-repair systems dynamically
-        from domain.lint.runner import lint_wiki
         from domain.lint.report import LintReport
+        from domain.lint.runner import lint_wiki
         from domain.repair.runner import repair_wiki
 
         # Normalize paths to have a leading slash (e.g. "/wiki/concepts/abc.md")
@@ -250,7 +251,7 @@ def _lint_and_repair_after_save(
         if not repair_report.results:
             return ""
         return repair_report.summary()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — lint and repair must not fail the save
         # Log any linting or repair errors as warnings but don't crash the save process
         logger.warning("post-save lint+repair failed: %s", exc)
         return ""
@@ -282,6 +283,7 @@ def _model_client(client, model):
     """The client and model given, else the ones of the global settings."""
     if client is None or model is None:
         from openai import OpenAI
+
         from config import settings
         base_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
         api_key = settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY
@@ -306,7 +308,7 @@ def draft_wiki_page(
     The model structures `content` (merging it into the existing page when the
     slug exists), then the See-also section is injected from the related pages.
     """
-    from domain.ingestion.wiki_generator import make_wiki_slug, structure_chat_content, inject_see_also
+    from domain.ingestion.wiki_generator import inject_see_also, make_wiki_slug, structure_chat_content
     from domain.tools.wiki_fs import read_page
 
     client, model = _model_client(client, model)
@@ -339,10 +341,10 @@ def write_wiki_page(
     repair on it. The repair is deterministic unless a `client` is passed.
     Returns a confirmation string e.g. "Created wiki/concepts/my-concept.md".
     """
-    from domain.ingestion.wiki_generator import make_wiki_slug
-    from domain.tools.wiki_fs import create_page, read_page
-    from domain.tools.references import update_references
     from domain.ingestion.index_manager import update_index
+    from domain.ingestion.wiki_generator import make_wiki_slug
+    from domain.tools.references import update_references
+    from domain.tools.wiki_fs import create_page, read_page
 
     dir_path = _CATEGORY_DIRS.get(category, "/wiki/summaries/")
     slug = make_wiki_slug(title)
@@ -373,7 +375,7 @@ def write_wiki_page(
             ).fetchone()
         if row:
             update_references(db_path, row["id"], structured, dir_path)
-    except Exception:
+    except Exception:  # noqa: BLE001 — the reference sync must not fail the save
         # Ignore DB sync errors so the critical file-saving step is not disrupted,
         # but log them so a broken references table is diagnosable.
         logger.warning("reference sync failed for %s", page_path, exc_info=True)

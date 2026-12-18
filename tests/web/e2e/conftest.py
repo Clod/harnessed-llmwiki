@@ -24,7 +24,6 @@ import pytest
 
 from tests.web.e2e.server import WIKI_ID, serve  # noqa: F401 — WIKI_ID is imported by the tests
 
-
 TRACES = Path(__file__).resolve().parents[3] / "test-results"
 
 
@@ -59,13 +58,13 @@ def launch(playwright):
     """Start Chromium; raise `RuntimeError` when no browser can start."""
     try:
         return playwright.chromium.launch()
-    except Exception as exc:  # noqa: BLE001 — the expected revision is not installed
+    except Exception as exc:  # the expected revision is not installed
         fallback = chromium_fallback()
         if fallback is None:
             raise RuntimeError("Playwright browsers are not installed (uv run playwright install chromium)") from exc
         try:
             return playwright.chromium.launch(executable_path=fallback)
-        except Exception as exc2:  # noqa: BLE001
+        except Exception as exc2:
             raise RuntimeError(f"Playwright cannot start a browser: {exc2}") from exc2
 
 

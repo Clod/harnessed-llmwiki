@@ -2,8 +2,8 @@
 
 import uuid
 
-from domain.tools.db import get_connection
 from domain.text.stemming import stem_text
+from domain.tools.db import get_connection
 from domain.tools.search import search_chunks
 from domain.tools.wiki_fs import create_page
 from tests.helpers.workspace import WorkspaceFixture

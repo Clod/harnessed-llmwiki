@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-
 from domain.ingestion.index_manager import one_line, update_index
 from tests.helpers.workspace import WorkspaceFixture
 

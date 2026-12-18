@@ -59,11 +59,11 @@ from domain.ingestion.describe import describe_images, effective_config
 from domain.ingestion.detector import compute_file_hash
 from domain.ingestion.formats import sorted_extensions, supported_extensions
 from domain.ingestion.wiki_generator import make_wiki_slug
+from domain.messages import M_
 from domain.text.stemming import stem_text
 from domain.tools.db import open_db
 from domain.tools.references import update_references
 from domain.wiki_settings import load_images_config, load_wiki_language
-from domain.messages import M_
 
 logger = logging.getLogger(__name__)
 

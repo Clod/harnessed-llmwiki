@@ -3,13 +3,14 @@
 import re
 from pathlib import Path
 
+from domain.messages import M_
 from domain.prompts import load_prompt
 from domain.tools.db import get_connection
 from domain.tools.references import find_orphan_pages
 from domain.tools.search import search_chunks
-from .markers import DATA_GAP_BLOCK_RE, fts_safe
 from domain.wiki_settings import language_for_db
-from domain.messages import M_
+
+from .markers import DATA_GAP_BLOCK_RE, fts_safe
 from .report import LintIssue
 
 # ── 3.1: Orphan check ─────────────────────────────────────────────────────────

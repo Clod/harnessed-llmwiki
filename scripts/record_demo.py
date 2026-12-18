@@ -72,7 +72,8 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(_PROJECT_ROOT / "base"), str(_PROJECT_ROOT)]
 
 import uvicorn  # noqa: E402
-from playwright.sync_api import Error as PlaywrightError, Page, expect, sync_playwright  # noqa: E402
+from playwright.sync_api import Error as PlaywrightError  # noqa: E402
+from playwright.sync_api import Page, expect, sync_playwright  # noqa: E402
 
 from web import i18n  # noqa: E402
 from web.app import create_app  # noqa: E402
@@ -329,8 +330,8 @@ def _take_out_source(wiki_dir: Path, filename: str, work: Path) -> None:
 
 def _simulate(wiki_dir: Path, video: Video):
     """Simulated chat agents, ingestion, lint and save draft, as the E2E tests use them."""
-    from domain.chat.config import load_config
     from domain.chat import wiki_tools
+    from domain.chat.config import load_config
     from domain.tools.git_ops import auto_commit, init_wiki_repo
     from domain.tools.wiki_fs import create_page
     from services import ingest
@@ -735,7 +736,7 @@ def record(video: Video, url: str, dry_run: bool, source: Path | None) -> tuple[
         browser = pw.chromium.launch(headless=True)
         # The cards are screenshotted in a context that does not record.
         stills = browser.new_page(viewport=VIEWPORT)
-        for name, (title, sub) in zip(("card_open", "card_end"), video.cards):
+        for name, (title, sub) in zip(("card_open", "card_end"), video.cards, strict=True):
             stills.set_content(_CARD.format(w=VIEWPORT["width"], h=VIEWPORT["height"], title=title, sub=sub))
             stills.screenshot(path=str(work / f"{name}.png"))
         stills.close()

@@ -7,8 +7,8 @@ import html as htmllib
 import re
 import subprocess
 import threading
-from pathlib import Path
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
 

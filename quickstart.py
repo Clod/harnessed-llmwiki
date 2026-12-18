@@ -702,4 +702,4 @@ if __name__ == "__main__":
         raise SystemExit(main(sys.argv[1:]))
     except KeyboardInterrupt:
         say("\nAborted.")
-        raise SystemExit(130)
+        raise SystemExit(130) from None

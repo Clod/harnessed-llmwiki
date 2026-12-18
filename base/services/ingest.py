@@ -16,10 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from domain import tracing
+from domain.messages import M_
+from domain.repair.runner import ADVISORY_CHECKS
 from domain.tools.db import get_connection
 from domain.verify.verifier import Verifier
-from domain.repair.runner import ADVISORY_CHECKS
-from domain.messages import M_
 from services.wiki import Wiki
 
 Progress = Callable[[str], None]

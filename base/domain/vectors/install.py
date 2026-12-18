@@ -12,8 +12,8 @@ import importlib.util
 import sys
 from typing import Literal
 
-from domain.verify import install as verifier_install
 from domain.vectors import embedder, store
+from domain.verify import install as verifier_install
 
 REQUIREMENTS = verifier_install.ROOT / "requirements-vector.txt"
 

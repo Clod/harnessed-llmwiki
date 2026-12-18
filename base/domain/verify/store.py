@@ -35,7 +35,7 @@ def text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-class State(str, Enum):
+class State(str, Enum):  # noqa: UP042 — StrEnum would change str() and format() of the members
     NONE = "none"           # the page was never verified, or its verification was deleted
     OUTDATED = "outdated"   # the page or one of its sources changed since
     VALID = "valid"

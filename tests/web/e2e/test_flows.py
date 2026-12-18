@@ -445,7 +445,7 @@ def test_a_md_file_is_uploaded_ingested_and_opened_as_a_source(page, live, monke
     goto(page, live, "ingest")
     expect(page.locator("label.drop")).to_contain_text("DOC, DOCX, GIF, JPEG, JPG, MD, ODT, PDF, PNG, RTF, TXT o WEBP")
     note = {"name": "notas.md", "mimeType": "text/markdown",
-            "buffer": "---\ntitle: x\n---\n# Notas de campo\n\nUn **texto** cualquiera.\n".encode()}
+            "buffer": b"---\ntitle: x\n---\n# Notas de campo\n\nUn **texto** cualquiera.\n"}
     page.locator("input[type=file]").set_input_files(note)
     page.get_by_role("button", name="Ingestar", exact=True).click()
     expect(page.locator("#progress .log")).to_contain_text("🏁 Ingesta: 1 ingestados, 0 omitidos, 0 fallidos")

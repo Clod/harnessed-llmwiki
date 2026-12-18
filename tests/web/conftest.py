@@ -15,13 +15,11 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-
-from domain.tools.wiki_fs import create_page
 from pydantic_ai import AgentRunResultEvent
-from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
-from pydantic_ai.messages import ModelRequest, ToolReturnPart
+from pydantic_ai.messages import ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta, ToolReturnPart
 from pydantic_ai.usage import RunUsage
 
+from domain.tools.wiki_fs import create_page
 from services import chat
 from services.wiki import open_wiki, save_page
 from web import i18n

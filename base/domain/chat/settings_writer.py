@@ -40,7 +40,11 @@ from domain.chat.config import (
 from domain.i18n import get_locale
 from domain.prompts import load_prompt
 from domain.wiki_settings import (
-    DEFAULT_MAX_PER_DOCUMENT, DEFAULT_MIN_BYTES, DEFAULT_MIN_SIDE_PX, LEXICAL, SEARCH_MODES,
+    DEFAULT_MAX_PER_DOCUMENT,
+    DEFAULT_MIN_BYTES,
+    DEFAULT_MIN_SIDE_PX,
+    LEXICAL,
+    SEARCH_MODES,
     load_wiki_language,
 )
 

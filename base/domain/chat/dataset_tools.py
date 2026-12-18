@@ -83,7 +83,7 @@ def _query_dataset(
         if clave:
             clave = resolve_key(source, categoria, clave, _workspace(db_path))
         rows = source.query(categoria, clave=clave, metrica=metrica)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — the model reads the failure as the tool result
         logger.warning("query_dataset failed for categoria=%r: %s", categoria, exc)
         return f"Dataset lookup failed for '{categoria}': {exc}"
 

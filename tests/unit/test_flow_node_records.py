@@ -12,8 +12,16 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic_ai import AgentRunResultEvent
-from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
-from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (
+    ModelRequest,
+    ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    TextPartDelta,
+    ToolCallPart,
+    ToolReturnPart,
+)
 
 from domain import tracing
 from domain.chat import dataset_tools, tools, wiki_tools

@@ -2,9 +2,9 @@
 
 import uuid
 
+from domain.lint.checks import contradiction_check, data_gap_check
 from domain.tools.db import get_connection
 from domain.tools.wiki_fs import create_page
-from domain.lint.checks import contradiction_check, data_gap_check
 from tests.helpers.fake_llm import FakeLLMClient
 from tests.helpers.workspace import WorkspaceFixture
 

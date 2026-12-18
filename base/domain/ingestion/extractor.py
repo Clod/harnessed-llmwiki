@@ -9,18 +9,18 @@ Returns list[tuple[int, str]] — (page_number, markdown_content).
 """
 
 import contextlib
+import logging
 import shutil
 import subprocess
 import tempfile
-import logging
+from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Callable, Iterator
 
 logger = logging.getLogger(__name__)
 
+from .formats import IMAGE_EXTENSIONS, TEXT_EXTENSIONS, sorted_extensions, supported_extensions  # noqa: E402
 from .images import IMAGE_LINK_RE, IMAGES_DIRNAME, drop_kept, enrich_figures  # noqa: E402
 from .ocr import OcrNotConfiguredError, apply_ocr  # noqa: E402,F401
-from .formats import IMAGE_EXTENSIONS, TEXT_EXTENSIONS, sorted_extensions, supported_extensions  # noqa: E402
 from .pdf_extract import extract_pdf  # noqa: E402
 from .tables import repeat_split_table_headers  # noqa: E402
 from .text_extract import extract_image_file, extract_text_file  # noqa: E402

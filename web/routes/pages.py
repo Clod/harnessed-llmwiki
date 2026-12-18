@@ -10,9 +10,9 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from domain.datasets.frontmatter import split_frontmatter
-from domain.tools.wiki_fs import page_topics
 from domain.ingestion.formats import IMAGE_EXTENSIONS
 from domain.ingestion.text_extract import decode_text
+from domain.tools.wiki_fs import page_topics
 from domain.verify.models import split_source
 from domain.verify.store import State
 from services import verification as verification_service
@@ -33,8 +33,8 @@ from services.wiki import (
 )
 from web.deps import get_state, get_templates, image_support, page_context
 from web.i18n import N_, _, translate_message
-from web.render import page_title, page_url, render_markdown, render_page_verified, render_source_markdown
 from web.notices import notice_query, notice_text
+from web.render import page_title, page_url, render_markdown, render_page_verified, render_source_markdown
 from web.state import AppState
 
 router = APIRouter()
@@ -140,8 +140,8 @@ def verify(wiki_id: str, page: str, state: AppState = Depends(get_state)):
         return back("busy")
     try:
         verification_service.verify_one(entry.wiki, page, state.get_verifier())
-    except (FileNotFoundError, ValueError):
-        raise HTTPException(status_code=404, detail=_("The page does not exist."))
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail=_("The page does not exist.")) from exc
     except Exception as exc:  # noqa: BLE001 — shown on the page
         return back("verify-failed", error=exc)
     finally:
@@ -160,7 +160,7 @@ def source_file(request: Request, wiki_id: str, filename: str, state: AppState =
         path = source_view(state.get_wiki(wiki_id).wiki, filename)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=translate_message(exc.args[0])) from exc
-    except Exception as exc:  # noqa: BLE001 — LibreOffice missing or failing
+    except Exception as exc:  # LibreOffice missing or failing
         raise HTTPException(
             status_code=500, detail=_("%(filename)s cannot be shown: %(error)s", filename=filename, error=exc)) from exc
     # no-cache: the same document can be ingested again, and its PDF with it.

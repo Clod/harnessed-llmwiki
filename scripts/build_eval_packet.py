@@ -33,7 +33,7 @@ import re
 import shutil
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -54,11 +54,11 @@ def _slug(text: str) -> str:
 
 def _build_chat_results(db_path: str, base_url: str, api_key: str, model: str):
     """Run the fixed chat probes against ``db_path`` and gather evidence."""
+    from domain.chat.agent import create_agent
     from domain.eval import graders
     from domain.eval.packet import AutoCheck, ChatProbeResult
     from domain.eval.reader import resolve_citations
     from domain.eval.rubric import CHAT_PROBES
-    from domain.chat.agent import create_agent
 
     agent = create_agent(base_url, api_key, model)
     results: list[ChatProbeResult] = []
@@ -222,12 +222,12 @@ def main() -> int:
         corpus_label=corpus_label,
         corpus_hash=chash,
         rubric_version=RUBRIC_VERSION,
-        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
     )
     packet = render_packet(meta, JUDGE_INSTRUCTIONS, RUBRIC_MD, chat_results, ingestion)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")
     out_path = args.out / f"eval_{_slug(chat_model)}_{_slug(wiki_model)}_{chash}_{stamp}.md"
     out_path.write_text(packet, encoding="utf-8")
 

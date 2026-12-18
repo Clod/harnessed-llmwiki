@@ -3,8 +3,7 @@
 import json
 import uuid
 
-
-from domain.lint.report import LintIssue
+from domain.lint.report import LintIssue, LintReport
 from domain.repair.actions import (
     repair_contradiction,
     repair_data_gap,
@@ -14,7 +13,6 @@ from domain.repair.actions import (
     repair_stale,
 )
 from domain.repair.runner import repair_wiki
-from domain.lint.report import LintReport
 from domain.tools.db import get_connection
 from domain.tools.wiki_fs import create_page
 from tests.helpers.workspace import WorkspaceFixture

@@ -12,50 +12,60 @@ import asyncio
 import concurrent.futures
 import contextvars
 import json
-import re
 import logging
+import re
 import sqlite3
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Literal
+from typing import Literal
+
+from domain import tracing
+from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
+from domain.i18n import get_locale
+from domain.messages import M_
+from domain.text.stemming import stem_text
+from domain.tools.db import get_connection, open_db
+from domain.tools.git_ops import auto_commit, init_wiki_repo  # noqa: F401
+from domain.tools.references import update_references
+from domain.tools.wiki_fs import append_to_page, create_page, delete_page, page_description, read_page  # noqa: F401
+from domain.wiki_settings import load_images_config
+
+from .alias_generation import regenerate_dataset_aliases, update_generated_aliases  # noqa: F401
 
 # The steps of the ingestion (`workflow.py`) read these names from this module, so a test can
 # patch them here; they are not used in this file.
 from .chunker import chunk_pages  # noqa: F401
+from .describe import Vision, default_vision, describe_images, effective_config  # noqa: F401
 from .detector import needs_ingestion  # noqa: F401
 from .extractor import (
-    extract,  # noqa: F401
     JavaNotInstalledError,
     LibreOfficeNotInstalledError,
     check_java,
     check_libreoffice,
+    extract,  # noqa: F401
 )
-from .describe import Vision, default_vision, describe_images, effective_config  # noqa: F401
-from .images import load_figures
-from .text_extract import referenced_images
 from .formats import (
-    IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, SUPPORTED_EXTENSIONS, TEXT_EXTENSIONS, sorted_extensions,
+    IMAGE_EXTENSIONS,
+    OFFICE_EXTENSIONS,
+    SUPPORTED_EXTENSIONS,
+    TEXT_EXTENSIONS,
+    sorted_extensions,
     supported_extensions,
 )
-from .index_manager import update_index, remove_index_entry  # noqa: F401
+from .images import load_figures
+from .index_manager import remove_index_entry, update_index  # noqa: F401
+from .text_extract import referenced_images
 from .wiki_generator import (
-    make_wiki_slug,
-    extract_structured, extract_dataset_aliases, build_summary_page,
     build_concept_page,  # noqa: F401
+    build_summary_page,
+    extract_dataset_aliases,
+    extract_structured,
+    inject_see_also,
+    make_wiki_slug,
+    strip_accents,
     update_overview,  # noqa: F401
-    inject_see_also, strip_accents,
 )
-from .alias_generation import regenerate_dataset_aliases, update_generated_aliases  # noqa: F401
-from domain import tracing
-from domain.i18n import get_locale
-from domain.wiki_settings import load_images_config
-from domain.tools.db import get_connection, open_db
-from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
-from domain.tools.wiki_fs import create_page, read_page, append_to_page, delete_page, page_description  # noqa: F401
-from domain.tools.references import update_references
-from domain.tools.git_ops import init_wiki_repo, auto_commit  # noqa: F401
-from domain.messages import M_
-from domain.text.stemming import stem_text
 
 logger = logging.getLogger(__name__)
 
@@ -278,6 +288,7 @@ def _snapshot_wiki_page(db_path: str, relative_path: str) -> dict | None:
     prior version instead of leaving merged-but-orphaned content behind.
     """
     import json
+
     from domain.verify.store import load_verification
     with get_connection(db_path) as conn:
         row = conn.execute(

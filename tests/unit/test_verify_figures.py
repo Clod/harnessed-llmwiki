@@ -9,8 +9,8 @@ import pytest
 
 from domain.verify.figures import (
     CURRENCY_WORDS,
-    MAX_COUNT,
     EXACT,
+    MAX_COUNT,
     ROUNDED,
     UNSUPPORTED,
     authorised_values,

@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+
 def _tokens(text: str, language: str) -> list[str]:
     """Content words of `text`, stemmed: stop words removed first, then stemmed.
 

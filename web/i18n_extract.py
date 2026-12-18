@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import io
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from babel.messages import pofile
@@ -31,7 +31,7 @@ METHODS = [("**.py", "python"), ("templates/**.html", "jinja2")]
 OPTIONS = {"templates/**.html": {"extensions": "jinja2.ext.i18n", "trimmed": "true"}}
 # The tests are not under web/, so nothing else needs to be skipped; the extraction itself is.
 SKIP = {"i18n_extract.py"}
-FIXED_DATE = datetime(2026, 10, 5, tzinfo=timezone.utc)
+FIXED_DATE = datetime(2026, 10, 5, tzinfo=UTC)
 
 
 def extract() -> Catalog:
@@ -43,7 +43,7 @@ def extract() -> Catalog:
             (WEB, METHODS, OPTIONS, DEFAULT_KEYWORDS),
             (BASE, [("**.py", "python")], {}, BASE_KEYWORDS)):
         prefix = directory.relative_to(ROOT).as_posix()
-        for filename, lineno, message, comments, context in extract_from_dir(
+        for filename, lineno, message, _comments, context in extract_from_dir(
                 str(directory), method_map=methods, options_map=options, keywords=keywords,
                 comment_tags=(), strip_comment_tags=False):
             if Path(filename).name in SKIP or not message:

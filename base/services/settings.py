@@ -11,7 +11,6 @@ from __future__ import annotations
 from domain.chat import settings_writer
 from domain.chat.config import load_config
 from domain.chat.settings_writer import SettingsError, parse_form
-
 from services.wiki import Wiki
 
 __all__ = ["SettingsError", "parse_form", "read_settings", "save_settings"]

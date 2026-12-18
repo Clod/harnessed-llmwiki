@@ -14,9 +14,10 @@ the complete meaning is preserved on both sides of the split.
 """
 
 # Import regular expressions to find punctuation and markdown headings
-import re
 # Import standard logging library
 import logging
+import re
+
 # Import dataclass to create clean structured chunk data containers
 from dataclasses import dataclass
 

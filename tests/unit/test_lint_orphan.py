@@ -1,8 +1,8 @@
 """Tests for orphan_check — step 3.1."""
 
+from domain.lint.checks import orphan_check
 from domain.tools.references import update_references
 from domain.tools.wiki_fs import create_page
-from domain.lint.checks import orphan_check
 from tests.helpers.workspace import WorkspaceFixture
 
 _CONTENT = (

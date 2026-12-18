@@ -4,9 +4,7 @@ and the new gap_filled check+repair.
 
 import uuid
 
-from domain.text.stemming import stem_text
-
-from domain.lint.report import LintIssue
+from domain.lint.report import LintIssue, LintReport
 from domain.lint.runner import lint_wiki
 from domain.repair.actions import (
     repair_contradiction,
@@ -15,7 +13,7 @@ from domain.repair.actions import (
     repair_missing_xref,
 )
 from domain.repair.runner import repair_wiki
-from domain.lint.report import LintReport
+from domain.text.stemming import stem_text
 from domain.tools.db import get_connection
 from domain.tools.references import get_forward_refs
 from domain.tools.wiki_fs import create_page

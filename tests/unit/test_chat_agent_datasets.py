@@ -9,8 +9,8 @@ query_dataset is additionally registered and the prompt gains routing lines.
 
 from pydantic_ai import RunContext
 
-from domain.i18n import apply_chat_directive
 from domain.chat.agent import create_agent
+from domain.i18n import apply_chat_directive
 
 _DEFAULT_TOOLS = {"read_wiki_page", "search_wiki_fts", "search_source_chunks"}
 

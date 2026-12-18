@@ -11,7 +11,13 @@ from fastapi.templating import Jinja2Templates
 
 from domain.i18n import SUPPORTED_LANGUAGES
 from domain.wiki_registry import (
-    clean_path_input, copy_destination, example_wikis, is_wiki_dir, load_recent, prune_recent, push_recent,
+    clean_path_input,
+    copy_destination,
+    example_wikis,
+    is_wiki_dir,
+    load_recent,
+    prune_recent,
+    push_recent,
     remove_recent,
 )
 from domain.wiki_settings import load_wiki_language

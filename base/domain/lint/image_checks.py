@@ -3,11 +3,20 @@
 from pathlib import Path
 
 from domain.ingestion.images import (
-    DESC_SUFFIX, SKIP_REASONS, desc_name, document_dir, file_sha256, image_path, images_dir, links_in,
-    read_description, read_figures,
+    DESC_SUFFIX,
+    SKIP_REASONS,
+    desc_name,
+    document_dir,
+    file_sha256,
+    image_path,
+    images_dir,
+    links_in,
+    read_description,
+    read_figures,
 )
 from domain.tools.db import get_connection
 from domain.wiki_settings import load_images_config, load_wiki_language
+
 from .report import LintIssue
 
 

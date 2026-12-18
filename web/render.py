@@ -6,9 +6,8 @@ It needs `base/` on `sys.path`, as every module that imports `domain`.
 
 from __future__ import annotations
 
-import html
-
 import difflib
+import html
 import posixpath
 import re
 import urllib.parse
@@ -510,7 +509,7 @@ def _segments(text: str, start: int, end: int) -> list[tuple[int, int]]:
 
 
 def render_page_verified(wiki_id: str, text: str, page: str,
-                         marks: Iterable[tuple[int, int, "str | ImageSupport | None"]],
+                         marks: Iterable[tuple[int, int, str | ImageSupport | None]],
                          pages: Collection[str], sources: Collection[str] = frozenset()) -> str:
     """`render_markdown` of a wiki page with the sentences of its verification
     marked. `marks` holds `(start, end, support)` with the offsets in the page

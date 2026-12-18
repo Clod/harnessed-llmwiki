@@ -348,8 +348,9 @@ class AppState:
     def vision(self):
         """The vision model that describes images (`domain.ingestion.describe.Vision`), or
         None when its settings are blank. No request is made."""
-        from domain.ingestion.describe import Vision
         from openai import OpenAI
+
+        from domain.ingestion.describe import Vision
 
         s = self.settings
         if not (s.vision_base_url.strip() and s.vision_api_key.strip() and s.vision_model.strip()):

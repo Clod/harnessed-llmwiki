@@ -452,7 +452,7 @@ def changes_since(wiki: Wiki, sha: str) -> PageChanges:
     added, changed, removed = [], [], []
     out = _git(wiki, "diff", "--no-renames", "--name-status", "-z", commit_id(wiki, sha), "HEAD", "--", "wiki")
     fields = out.split("\0")
-    for status, name in zip(fields[0::2], fields[1::2]):
+    for status, name in zip(fields[0::2], fields[1::2], strict=False):
         if not name.endswith(".md"):
             continue
         page = name.removeprefix("wiki/").removesuffix(".md")
@@ -497,7 +497,12 @@ def revert_plan(wiki: Wiki, sha: str) -> RevertPlan:
     be restored, and whether anything stops it (uncommitted changes, no way to
     restore the index). Raises `ValueError` for a commit that does not exist."""
     from domain.rollback.revert import (
-        IndexUnavailable, RevertError, config_changes, index_route, missing_sources, require_history,
+        IndexUnavailable,
+        RevertError,
+        config_changes,
+        index_route,
+        missing_sources,
+        require_history,
     )
 
     full = commit_id(wiki, sha)

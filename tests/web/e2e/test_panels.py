@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from tests.web.e2e.server import WIKI_ID
 
 URL = "/w/{wiki}/pages/concepts/plazo-fijo-uva"

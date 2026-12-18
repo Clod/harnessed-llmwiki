@@ -32,7 +32,7 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -75,7 +75,7 @@ async def run_battery(
         for run in range(1, runs + 1):
             record = {"question": question, "mode": mode, "run": run, "model": model,
                       "verifier": verifier.name, "threshold": threshold,
-                      "time": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                      "time": datetime.now(UTC).isoformat(timespec="seconds")}
             started = time.monotonic()
             try:
                 result = await ask(wiki, agents, question, mode)

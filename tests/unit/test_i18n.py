@@ -13,7 +13,6 @@ from domain.i18n import (
     with_content_directive,
 )
 
-
 # ── get_locale ────────────────────────────────────────────────────────────────
 
 

@@ -36,11 +36,13 @@ def is_installed() -> bool:
 def model_is_cached(model_name: str = MODEL_NAME) -> bool:
     """True if the model files are in the local Hugging Face cache."""
     try:
-        from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+        from huggingface_hub import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+            snapshot_download,
+        )
 
         snapshot_download(model_name, local_files_only=True, allow_patterns=MODEL_FILES)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 — any failure means the model is not cached
         return False
 
 
@@ -56,7 +58,9 @@ def download_model(model_name: str = MODEL_NAME) -> str:
     `quickstart.py` calls this after it installs the `verify` group, and so does the
     installation from the Maintenance screen (`domain.verify.install`).
     """
-    from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+    from huggingface_hub import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+        snapshot_download,
+    )
 
     return snapshot_download(model_name, allow_patterns=MODEL_FILES)
 
@@ -83,7 +87,10 @@ class LocalNliVerifier:
     def _load_once(self) -> None:
         if self._model is not None:
             return
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+        from transformers import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+            AutoModelForSequenceClassification,
+            AutoTokenizer,
+        )
 
         self._tokenizer = AutoTokenizer.from_pretrained(self.model_name, local_files_only=True)
         self._model = AutoModelForSequenceClassification.from_pretrained(
@@ -109,6 +116,6 @@ class LocalNliVerifier:
             with torch.inference_mode():
                 logits = self._model(**batch).logits
             scores = torch.softmax(logits, dim=-1)[:, self._entailment_index].tolist()
-            for i, score in zip(indexes, scores):
+            for i, score in zip(indexes, scores, strict=True):
                 probabilities[i] = float(score)
         return probabilities

@@ -32,7 +32,6 @@ from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.datasets.source import LocalMarkdownSource
 from domain.lint.checks import vocabulary_check
 from domain.tools.wiki_fs import topic_pages
-
 from services.wiki import Wiki
 
 __all__ = ["VocabularyEditError", "Vocabulary", "read_vocabulary", "add_blacklist_term", "remove_blacklist_term",

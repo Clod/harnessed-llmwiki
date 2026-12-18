@@ -37,7 +37,7 @@ def test_adding_a_blacklist_term_keeps_every_comment_and_the_rest_of_the_file(wi
     assert cw.add_blacklist_term(wiki, "  acciones ") == "acciones"
     assert data(wiki)["fuera_de_alcance"]["terminos"] == ["cedear", "cedears", "cripto", "bitcoin", "acciones"]
     assert comments(wiki) == before_comments
-    changed = [a for a, b in zip(before.splitlines(), text(wiki).splitlines()) if a != b]
+    changed = [a for a, b in zip(before.splitlines(), text(wiki).splitlines(), strict=False) if a != b]
     assert len(changed) == 1 and changed[0].startswith("terminos = ")
 
 

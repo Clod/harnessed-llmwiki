@@ -25,7 +25,7 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -232,7 +232,7 @@ async def insert_chunks(ctx: Ctx) -> IngestFile:
             "start_char, token_count, header_breadcrumb) VALUES (?,?,?,?,?,?,?,?,?)",
             [(str(uuid.uuid4()), doc_id, c.index, c.content, stemmed, c.page,
               c.start_char, c.token_count, c.header_breadcrumb)
-             for c, stemmed in zip(s.chunks, s.stemmed)],
+             for c, stemmed in zip(s.chunks, s.stemmed, strict=True)],
         )
     tracing.mark("W_INSERT_CHUNKS", W, document_id=doc_id, fragments=len(s.chunks))
     conn.close()
@@ -397,7 +397,7 @@ async def log(ctx: Ctx) -> IngestFile:
     image_line = (get_locale(s.language).image_counts.format(
         images=image_pass.images, described=image_pass.described) + "\n"
         if image_pass.images else "")
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M")
     log_entry = (
         f"## [{timestamp}] Ingested | {s.file_path.name}\n\n"
         f"{s.extraction.document_summary[:200]}\n\n"

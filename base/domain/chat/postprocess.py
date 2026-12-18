@@ -26,8 +26,8 @@ observe over-citing, add a lenient lexical-overlap second filter.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
 from collections.abc import Collection, Iterable
+from typing import TYPE_CHECKING
 
 from pydantic_ai.messages import ModelMessage
 
@@ -103,7 +103,7 @@ def _without_copy(answer: str, table: str) -> str:
     (its title, its warning about nominal figures) is removed too. A table whose
     header the model changed is not found, and stays."""
     lines = [line.strip() for line in table.splitlines()]
-    headers = {line for previous, line in zip([""] + lines, lines)
+    headers = {line for previous, line in zip([""] + lines, lines, strict=False)
                if line.startswith("|") and not previous.startswith("|")}
     others = {line for line in lines if line and not line.startswith("|")}
     kept: list[str] = []

@@ -203,10 +203,11 @@ def _build_agent(workspace: Path):
     Returns (agent, db_path). Raises RuntimeError with a plain message when the
     workspace can't back the UAT (no finance overlay, or no built index).
     """
+    from domain.finance_argentina.agent_tool import activate as activate_finance
+
     from config import require_llm_config, settings
     from domain.chat.agent import create_agent
     from domain.chat.config import load_config
-    from domain.finance_argentina.agent_tool import activate as activate_finance
 
     require_llm_config(
         settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL, purpose="chat"

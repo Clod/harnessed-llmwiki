@@ -10,7 +10,11 @@ from pathlib import Path
 from domain.ingestion import extractor, pipeline
 from domain.ingestion.describe import Vision
 from domain.ingestion.images import (
-    document_dir, enrich_figures, image_link, read_figures, replace_dir,
+    document_dir,
+    enrich_figures,
+    image_link,
+    read_figures,
+    replace_dir,
 )
 from domain.ingestion.pipeline import ingest_file
 from domain.tools.db import get_connection

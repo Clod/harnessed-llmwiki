@@ -21,8 +21,7 @@ from domain.extensions.description import (
 )
 from services import settings as wiki_settings
 from web.deps import BUSY, get_state, get_templates
-from web.i18n import N_
-from web.i18n import _
+from web.i18n import N_, _
 from web.state import AppState
 
 router = APIRouter()

@@ -18,13 +18,13 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "base"))   # as tests/conftest.py does
 
-from playwright.sync_api import Page, expect, sync_playwright  # noqa: E402
+from playwright.sync_api import Page, expect, sync_playwright
 
-from services import ingest  # noqa: E402
-from web import i18n  # noqa: E402
-from web.i18n import _  # noqa: E402
-from tests.web.e2e.conftest import launch  # noqa: E402
-from tests.web.e2e.server import WIKI_ID, Live, serve  # noqa: E402
+from services import ingest
+from tests.web.e2e.conftest import launch
+from tests.web.e2e.server import WIKI_ID, Live, serve
+from web import i18n
+from web.i18n import _
 
 WIDTHS = (1440, 1024, 768)
 HEIGHT = 900

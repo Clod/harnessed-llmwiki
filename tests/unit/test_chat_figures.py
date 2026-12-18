@@ -11,7 +11,12 @@ from types import SimpleNamespace
 import pytest
 from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.messages import (
-    ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta, ToolReturnPart,
+    ModelRequest,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    TextPartDelta,
+    ToolReturnPart,
 )
 
 from domain.i18n import get_locale

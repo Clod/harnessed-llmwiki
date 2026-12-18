@@ -13,35 +13,43 @@ tools the AI can use, and returns the fully-prepared Agent instance.
 
 # Standard library import for typing the optional workspace path parameter.
 from pathlib import Path
+
 # Used to detect OpenRouter endpoints so temperature=0 is honored (see _make_provider).
 from urllib.parse import urlparse
 
 # Import the core Agent class from PydanticAI
 import pydantic_ai
 from pydantic_ai import Agent
+
 # Import the OpenAI chat model wrapper from PydanticAI
 from pydantic_ai.models.openai import OpenAIChatModel
+
 # Import the OpenAI provider class, which manages credentials and endpoint URLs
 from pydantic_ai.providers.openai import OpenAIProvider
+
 # Import ModelSettings to pin a deterministic sampling temperature.
 from pydantic_ai.settings import ModelSettings
+
+# Activation trigger for the dataset capability (§4 of datasets-format.md):
+# presence of a datasets/ directory with at least one valid dataset file.
+from domain.datasets.source import has_active_datasets
+
+# Appends the wiki's chat answer-language directive to the system prompt.
+from domain.i18n import apply_chat_directive
+from domain.prompts import load_prompt
 
 # Import the default system prompt instructions that guide the AI's behavior
 # Import the dataset-lookup tool, conditionally registered when the workspace
 # has an active datasets/ directory (see `prompts/dataset_addendum.<lang>.md`).
 from .dataset_tools import query_dataset
+
 # Import the tool that searches raw source document text chunks (fallback search)
 from .tools import search_source_chunks
+
 # Import the read-only tools that let the agent interact with our Wiki.
 # Note: the agent has NO write tool — creating/updating wiki pages is the user's
 # explicit action via "Save to wiki" in the web interface (services/chat.py → save_to_wiki).
 from .wiki_tools import read_wiki_page, search_wiki_fts
-# Appends the wiki's chat answer-language directive to the system prompt.
-from domain.i18n import apply_chat_directive
-from domain.prompts import load_prompt
-# Activation trigger for the dataset capability (§4 of datasets-format.md):
-# presence of a datasets/ directory with at least one valid dataset file.
-from domain.datasets.source import has_active_datasets
 
 # Pydantic AI prints a first-run banner («observability: off — …») to a terminal, once
 # per process, with the first agent run: the web server showed it with the first

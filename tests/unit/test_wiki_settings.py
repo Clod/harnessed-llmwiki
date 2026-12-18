@@ -6,7 +6,6 @@ import pytest
 
 from domain.wiki_settings import load_wiki_language
 
-
 # ── Absent / missing config ───────────────────────────────────────────────────
 
 

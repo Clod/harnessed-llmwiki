@@ -22,7 +22,7 @@ import re
 import sqlite3
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -130,7 +130,7 @@ def capture(workspace: Path, commit_sha: str) -> Snapshot | None:
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
-    created_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    created_at = datetime.now(UTC).isoformat(timespec="microseconds")
     manifest = _read_manifest(workspace)
     manifest[commit_sha] = created_at
     snapshot = Snapshot(commit_sha, target, created_at, target.stat().st_size)
@@ -147,7 +147,7 @@ def _write_manifest(workspace: Path, created: dict[str, str]) -> None:
         stat = path.stat()
         entries.append({"sha": path.stem, "size_bytes": stat.st_size, "_mtime": stat.st_mtime_ns,
                         "created_at": created.get(path.stem) or datetime.fromtimestamp(
-                            stat.st_mtime, timezone.utc).isoformat(timespec="microseconds")})
+                            stat.st_mtime, UTC).isoformat(timespec="microseconds")})
     entries.sort(key=lambda e: (e["created_at"], e["_mtime"]), reverse=True)
     for e in entries:
         del e["_mtime"]
@@ -169,7 +169,7 @@ def list_snapshots(workspace: Path) -> list[Snapshot]:
         if not _SHA_RE.match(path.stem):
             continue
         stat = path.stat()
-        when = created.get(path.stem) or datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(
+        when = created.get(path.stem) or datetime.fromtimestamp(stat.st_mtime, UTC).isoformat(
             timespec="microseconds")
         found.append((when, stat.st_mtime_ns, Snapshot(path.stem, path, when, stat.st_size)))
     found.sort(key=lambda t: (t[0], t[1]), reverse=True)

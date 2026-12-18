@@ -16,7 +16,12 @@ from types import SimpleNamespace
 import pytest
 from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.messages import (
-    ModelRequest, ModelResponse, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta,
+    ModelRequest,
+    ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    TextPartDelta,
     UserPromptPart,
 )
 

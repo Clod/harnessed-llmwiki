@@ -20,8 +20,15 @@ from domain.i18n import get_locale
 from domain.ingestion.chunker import chunk_pages
 from domain.ingestion.describe import Vision, describe_images, prompt_sha256, strip_descriptions
 from domain.ingestion.images import (
-    DESC_SUFFIX, SKIP_REASONS, desc_name, document_dir, file_sha256, image_path, load_figures,
-    read_description, read_figures,
+    DESC_SUFFIX,
+    SKIP_REASONS,
+    desc_name,
+    document_dir,
+    file_sha256,
+    image_path,
+    load_figures,
+    read_description,
+    read_figures,
 )
 from domain.text.stemming import stem_text
 from domain.tools.db import get_connection, open_db

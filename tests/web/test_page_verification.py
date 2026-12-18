@@ -17,6 +17,7 @@ from services import ingest
 from tests.web.conftest import SPANISH, WIKI_ID, fake_agents
 from tests.web.test_ingest import lines_of, result
 from web.app import create_app
+
 PAGE_UNSUPPORTED_TIP = "Ninguna de las fuentes de esta página respalda esta oración"   # as the Spanish interface the tests run with writes it
 
 SOURCE = "El plazo fijo UVA ajusta el capital por inflación. Tiene un plazo mínimo de 180 días."

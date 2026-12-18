@@ -23,9 +23,9 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import sys
 import sqlite3
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -174,6 +174,7 @@ def _ingest_like_the_app(fp: Path, workspace: Path, db_path: str, client, model,
 
 def run_story(workspace: Path) -> list[Snapshot]:
     from openai import OpenAI
+
     from config import require_llm_config, settings
     from domain.tools.db import open_db, seed_workspace_row
     from domain.tools.deletion import delete_source

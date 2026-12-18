@@ -51,7 +51,7 @@ def data(wiki: Path) -> dict:
 def test_one_key_changed_leaves_the_rest_of_the_file_byte_identical(wiki):
     before = text(wiki)
     assert sw.write_settings(wiki, {"pre_retrieval.min_coverage": 0.5}) == ["pre_retrieval.min_coverage"]
-    changed = [(a, b) for a, b in zip(before.splitlines(), text(wiki).splitlines()) if a != b]
+    changed = [(a, b) for a, b in zip(before.splitlines(), text(wiki).splitlines(), strict=True) if a != b]
     assert changed == [("min_coverage = 0.3", "min_coverage = 0.5")]
     assert len(before.splitlines()) == len(text(wiki).splitlines())
 
