@@ -116,6 +116,7 @@ class OcrEngine(Protocol):
         `cache_dir` is the document's cache directory, for an engine that keeps a
         file there. `progress` receives one line per event worth showing.
         """
+        ...
 
 
 class TesseractEngine:

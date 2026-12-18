@@ -555,7 +555,8 @@ def http_app(wiki: Wiki, verifier: Verifier | None = None, embedder: Embedder | 
     if token:
         url = http_url(host, port)
         # `issuer_url` is mandatory. Without `resource_server_url` the SDK does not publish it.
-        auth = AuthSettings(issuer_url=auth_server or url, resource_server_url=url if auth_server else None,
+        # pydantic validates the strings; `AnyHttpUrl(url)` would add a trailing slash to the issuer.
+        auth = AuthSettings(issuer_url=auth_server or url, resource_server_url=url if auth_server else None,  # pyright: ignore[reportArgumentType]  # pydantic converts str
                             validate_token_resource=False)      # a fixed token names no server
     return build_server(wiki, verifier, embedder).streamable_http_app(
         streamable_http_path=HTTP_PATH, host=host, stateless_http=True, json_response=True,

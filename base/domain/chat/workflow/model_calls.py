@@ -108,7 +108,7 @@ for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS):
     first_call = first_call.branch(g.match(ModelCalls, matches=_first(_node)).label(_label).to(call_steps[_node]))
 
 g.add(
-    g.edge_from(g.start_node).to(first_call),
+    g.edge_from(g.start_node).to(first_call),  # pyright: ignore[reportArgumentType]  # pyright types the loop above as if it could add no branch
     g.edge_from(call_steps["Q_AGENT_PAGES"]).to(
         g.decision(node_id="after_Q_AGENT_PAGES", note=N_("Did the model refuse with the wiki pages?"))
         .branch(g.match(ModelCalls, matches=_refused).label(N_("the model refused")).to(retry))

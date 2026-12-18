@@ -372,7 +372,11 @@ class AppState:
         operation that is not of one wiki; return the operation id whose events stream the
         progress, or None when the lock is taken. `work` returns its closing line. The vectors
         of the fragments that `work` wrote are computed before that line."""
-        busy = lock if lock is not None else entry.busy
+        if lock is not None:
+            busy = lock
+        else:
+            assert entry is not None  # an operation that is not of one wiki passes its own `lock`
+            busy = entry.busy
         if not busy.acquire(blocking=False):
             return None
         operation = Operation()

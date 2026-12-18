@@ -107,10 +107,12 @@ class _WorkspaceFileProcessor(SpanProcessor):
         workspace = (span.attributes or {}).get(_WORKSPACE_ATTR)
         if workspace:
             path = Path(str(workspace)) / ".llmwiki" / "traces" / SPAN_FILE
+            assert span.context is not None  # the SDK creates every span with its context
             with self._lock:
                 self._files.setdefault(span.context.trace_id, path)
 
     def on_end(self, span: ReadableSpan) -> None:
+        assert span.context is not None  # the SDK creates every span with its context
         trace_id = span.context.trace_id
         with self._lock:
             path = self._files.get(trace_id)

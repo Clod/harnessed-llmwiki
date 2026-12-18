@@ -98,7 +98,7 @@ def render_meal(result: MealTotals, language: str) -> str:
     ]
     rows = [
         [line.food.name, number(line.grams)]
-        + ["—" if line.amounts[m] is None else number(line.amounts[m]) for m in result.metrics]
+        + ["—" if (amount := line.amounts[m]) is None else number(amount) for m in result.metrics]
         for line in result.lines
     ]
     rows.append([t["total"], number(sum(line.grams for line in result.lines))]

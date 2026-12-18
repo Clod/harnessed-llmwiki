@@ -22,6 +22,7 @@ import copy
 import dataclasses
 import re
 import unicodedata
+from collections.abc import Callable
 from pathlib import Path
 
 from pydantic_ai import ModelRetry, RunContext, Tool
@@ -253,7 +254,7 @@ def rendimiento_fci(ctx: RunContext[str], fondo: str | None = None) -> str:
     return text
 
 
-_FUNCTIONS = {f.__name__: f for f in (
+_FUNCTIONS: dict[str, Callable[..., str]] = {f.__name__: f for f in (
     tasa_plazo_fijo, tasa_caucion, cotizacion_dolar, precio_accion, rendimiento_fci,
 )}
 

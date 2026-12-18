@@ -278,6 +278,7 @@ def _rounds_to(candidate: Decimal, authorised: Decimal) -> bool:
     if candidate == 0:
         return False
     exponent = candidate.normalize(_CONTEXT).as_tuple().exponent
+    assert isinstance(exponent, int)  # a candidate is a finite number read from the text
     rounded = authorised.quantize(Decimal(1).scaleb(exponent), rounding=ROUND_HALF_UP, context=_CONTEXT)
     return rounded == candidate
 

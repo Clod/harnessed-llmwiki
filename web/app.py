@@ -79,7 +79,7 @@ def make_templates() -> Jinja2Templates:
     templates = Jinja2Templates(directory=str(_HERE / "templates"))
     templates.env.add_extension("jinja2.ext.i18n")
     templates.env.policies["ext.i18n.trimmed"] = True   # a `{% trans %}` block collapses its whitespace, as the extraction does
-    templates.env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True,
+    templates.env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True,  # pyright: ignore[reportAttributeAccessIssue]  # the extension jinja2.ext.i18n adds this method
                                             pgettext=i18n.raw_pgettext, npgettext=i18n.raw_npgettext)
     templates.env.globals.update(languages=i18n.LANGUAGES, status_label=status_label, get_language=i18n.get_language, current_url=current_url,
                                  unprocessed_sources=unprocessed_sources,

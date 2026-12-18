@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from pydantic_graph import GraphBuilder, StepContext
+from pydantic_graph import GraphBuilder, StepContext, TypeExpression
 
 from domain.chat import preretrieval
 from domain.chat.preretrieval import PreRetrievalTurn
@@ -83,7 +83,9 @@ class AgentTurn:
 
 g = GraphBuilder(
     name="input_checks", state_type=PreRetrievalTurn, input_type=PreRetrievalTurn,
-    output_type=Refused | AgentCall, auto_instrument=False,
+    # A union is not a `type`: `TypeExpression` carries it to the type checker, and the
+    # build unwraps it.
+    output_type=TypeExpression[Refused | AgentCall], auto_instrument=False,
 )
 
 
@@ -125,6 +127,8 @@ def _categories_left(turn: PreRetrievalTurn) -> bool:
 
 def _keys_named(turn: PreRetrievalTurn) -> bool:
     """The question names keys of the category in course (Q_NAMES_KEY)."""
+    # Q_NAMES_KEY sets the category before this decision.
+    assert turn.category is not None
     return bool(turn.category[2])
 
 
@@ -361,7 +365,7 @@ graph = trace_decisions(g.build())
 
 sg = GraphBuilder(
     name="agent_input_checks", state_type=AgentTurn, input_type=AgentTurn,
-    output_type=AgentTurn | Refused, auto_instrument=False,
+    output_type=TypeExpression[AgentTurn | Refused], auto_instrument=False,
 )
 agent_history = [register(sg, code) for code in HISTORY_NODES]
 agent_blacklist = register(sg, "Q_IN_BLACKLIST")

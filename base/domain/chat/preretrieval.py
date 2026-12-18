@@ -874,9 +874,17 @@ class PreRetrievalTurn:
     # The blocks of the previous answer that Q_PROMPT sent again (`previous_blocks`).
     resent: list[str] = field(default_factory=list)
 
+    @property
+    def chosen_plan(self) -> RetrievalPlan:
+        """`plan`, once the input workflow has set it. Every path to Q_NAMES_CATEGORY or
+        C_OPEN_PAGE_NOTE passes Q_PAGE_FOUND, Q_IS_COLLECTION, Q_IS_DATA or Q_FRAGMENT_FOUND
+        with a plan. The model workflow and the output workflow run after the input workflow."""
+        assert self.plan is not None, "the input workflow has not set the plan of the turn"
+        return self.plan
+
     def passages(self) -> list[ContextPassage]:
         """The blocks of the plan as passages, the ones sent again marked."""
-        return [context_passage(block, resent=block in self.resent) for block in self.plan.blocks]
+        return [context_passage(block, resent=block in self.resent) for block in self.chosen_plan.blocks]
 
     def __post_init__(self) -> None:
         if not self.search:
@@ -998,7 +1006,7 @@ async def call_agent(turn: PreRetrievalTurn, node: str, run_agent):
     """Call the model with the prompt of the turn and record the call as `node`
     (Q_AGENT_PAGES, Q_AGENT_COLLECTION, Q_AGENT_TOOLS or Q_AGENT_FRAGMENTS): a step of
     the model workflow (`domain/chat/workflow/model_calls.py`)."""
-    plan = turn.plan
+    plan = turn.chosen_plan
     with tracing.node(node, tracing.READING, tier=plan.tier or "data",
                       context_chars=len(plan.context or "")) as answer_node:
         answer_node.payload("prompt", turn.prompt, channel="prompts")

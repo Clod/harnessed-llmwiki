@@ -182,6 +182,8 @@ def _option_from_row(
     horizon_days: int,
 ) -> RankedOption | None:
     r = _rate_as_decimal(row.valor, row.unidad)
+    # The loop of the categories skips a category without `metodo_calculo` before this call.
+    assert attrs.metodo_calculo is not None
 
     if attrs.disponibilidad == _A_PLAZO:
         term_days = _best_fit_term(row, attrs.plazos_dias, horizon_days)

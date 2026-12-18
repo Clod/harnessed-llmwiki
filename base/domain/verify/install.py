@@ -81,6 +81,7 @@ def run_command(command: list[str], progress: Callable[[str], None]) -> int:
     env = {**os.environ, "PYTHONUTF8": "1", "NO_COLOR": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1"}
     with subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as process:
+        assert process.stdout is not None  # stdout=PIPE
         for line in process.stdout:
             if line.strip():
                 progress(line.rstrip())

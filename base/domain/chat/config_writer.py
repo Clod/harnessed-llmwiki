@@ -100,7 +100,7 @@ def _new_key(table: Table, key: str, value) -> None:
 def _add_to_list(table: Table, key: str, term: str) -> None:
     array = table.get(key)
     if array is None:
-        _new_key(table, key, tomlkit.array([term]))
+        _new_key(table, key, tomlkit.array([term]))  # pyright: ignore[reportArgumentType]  # array() parses str(list): single-quoted strings; a text with both ' and " raises
         return
     if _index_of(array, term) is not None:
         raise VocabularyEditError("duplicate", term)
@@ -110,7 +110,7 @@ def _add_to_list(table: Table, key: str, term: str) -> None:
 def _remove_from_list(table: Table, key: str, term: str, *, drop_empty: bool) -> None:
     array = table.get(key)
     index = None if array is None else _index_of(array, term)
-    if index is None:
+    if array is None or index is None:
         raise VocabularyEditError("missing", term)
     del array[index]
     if drop_empty and len(array) == 0:
@@ -130,7 +130,7 @@ def _remove_pair(wiki_path: Path, section: str, canonical: str, alias: str) -> N
     doc = _load(wiki_path)
     table = doc.get(section)
     key = None if table is None else _key_of(table, canonical)
-    if key is None:
+    if table is None or key is None:
         raise VocabularyEditError("missing", alias)
     _remove_from_list(table, key, alias, drop_empty=True)
     _save(wiki_path, doc)
@@ -181,7 +181,7 @@ def unreject_alias(wiki_path: Path, canonical: str, alias: str) -> None:
 def _intent_list(table: Table, key: str, base: tuple[str, ...]) -> None:
     """Write `base` as the list of `key` when the section does not have the key."""
     if key not in table:
-        _new_key(table, key, tomlkit.array(list(base)))
+        _new_key(table, key, tomlkit.array(list(base)))  # pyright: ignore[reportArgumentType]  # array() parses str(list): single-quoted strings; a text with both ' and " raises
 
 
 def add_intent_cue(wiki_path: Path, key: str, cue: str, base: tuple[str, ...]) -> str:

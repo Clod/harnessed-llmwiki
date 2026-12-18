@@ -10,7 +10,7 @@ from __future__ import annotations
 import posixpath
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -144,7 +144,7 @@ def has_topics(page: str) -> bool:
     return page.startswith(("concepts/", "summaries/"))
 
 
-def topic_suggestions(wiki: Wiki, exclude: list[str] = ()) -> list[str]:
+def topic_suggestions(wiki: Wiki, exclude: Iterable[str] = ()) -> list[str]:
     """The topics the concept and summary pages of the wiki declare, sorted and
     without repeats, for the topic field of the editor; `exclude` leaves out the
     topics the page already has."""

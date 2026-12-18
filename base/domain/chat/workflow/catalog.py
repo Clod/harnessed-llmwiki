@@ -141,6 +141,14 @@ InCtx = StepContext[PreRetrievalTurn, None, PreRetrievalTurn]
 OutCtx = StepContext[AnswerChecks, None, AnswerChecks]
 
 
+def pre_turn(checks: AnswerChecks) -> PreRetrievalTurn:
+    """The turn of the input workflow, for a node of the output workflow of the
+    pre-retrieval mode. `AnswerChecks.turn` is None only in the agent mode, whose output
+    workflow does not run these nodes."""
+    assert checks.turn is not None, "a node of the pre-retrieval mode ran without its turn"
+    return checks.turn
+
+
 # ── The nodes of the history ──────────────────────────────────────────────────
 
 async def history_counts(ctx: QCtx) -> QuestionState:
@@ -431,13 +439,16 @@ async def dataset_keys(ctx: InCtx) -> PreRetrievalTurn:
 def _inject_block(turn: PreRetrievalTurn, block: str) -> None:
     """Add a dataset block to the injection and to the context of the plan."""
     turn.injection.blocks.append(block)
-    context = f"{turn.plan.context}\n\n{block}" if turn.plan.context else block
-    turn.plan = replace(turn.plan, context=context, blocks=(*turn.plan.blocks, block))
+    plan = turn.chosen_plan
+    context = f"{plan.context}\n\n{block}" if plan.context else block
+    turn.plan = replace(plan, context=context, blocks=(*plan.blocks, block))
 
 
 async def dataset_rows(ctx: InCtx) -> PreRetrievalTurn:
     """The rows of the keys the question names."""
     turn = ctx.state
+    # Q_NAMES_KEY set the category before Q_KEY_ROWS.
+    assert turn.category is not None
     categoria, _, named_keys, rows = turn.category
     block, reference, origins = preretrieval.rows_block(categoria, named_keys, rows, turn.source)
     _inject_block(turn, block)
@@ -456,6 +467,8 @@ async def dataset_key_names(ctx: InCtx) -> PreRetrievalTurn:
     """The key names of the category, without values: the model can say which
     keys have data."""
     turn = ctx.state
+    # Q_NAMES_KEY set the category before Q_KEY_NAMES.
+    assert turn.category is not None
     categoria, keys, _, _ = turn.category
     block, turn.injection.key_names[categoria] = preretrieval.key_names_block(
         categoria, keys, turn.source, turn.language,
@@ -529,8 +542,8 @@ async def prompt(ctx: InCtx) -> PreRetrievalTurn:
     that the previous answer read and the search did not find again, the synonyms line
     and the question with the open-page note."""
     turn = ctx.state
-    turn.resent = preretrieval.previous_blocks(turn.prior, turn.plan.blocks)
-    turn.plan = preretrieval.with_previous(turn.plan, turn.resent)
+    turn.resent = preretrieval.previous_blocks(turn.prior, turn.chosen_plan.blocks)
+    turn.plan = preretrieval.with_previous(turn.chosen_plan, turn.resent)
     turn.prompt = preretrieval.build_prompt(turn.plan.context, turn.synonyms, turn.asked, turn.language)
     tracing.mark("Q_PROMPT", R, injected=bool(turn.plan.context), prompt_chars=len(turn.prompt),
                  resent=preretrieval._hit_labels(turn.resent))
@@ -562,9 +575,9 @@ async def refuse_nothing_found(ctx: InCtx) -> Refused:
 
 async def fragment_coverage(ctx: OutCtx) -> AnswerChecks:
     """Tier 2 (raw doc): verify the answer actually draws on the retrieved chunk."""
-    checks, turn = ctx.state, ctx.state.turn
+    checks, turn = ctx.state, pre_turn(ctx.state)
     min_coverage = getattr(turn.config, "min_coverage", preretrieval._MIN_COVERAGE)
-    score = coverage(checks.raw, turn.plan.context or "", turn.stem_language)
+    score = coverage(checks.raw, turn.chosen_plan.context or "", turn.stem_language)
     checks.grounded = score >= min_coverage
     tracing.mark("Q_IS_GROUNDED", R, answer=checks.grounded, coverage=round(score, 3),
                  min_coverage=min_coverage)
@@ -587,7 +600,7 @@ async def model_refusal(ctx: OutCtx) -> AnswerChecks:
 
 
 async def refuse_unsupported(ctx: OutCtx) -> str:
-    checks, turn = ctx.state, ctx.state.turn
+    checks, turn = ctx.state, pre_turn(ctx.state)
     document = preretrieval._hit_labels(turn.doc_hits)[0].rsplit("/", 1)[-1] if turn.doc_hits else ""
     checks.answer = preretrieval.refuse("R_UNSUPPORTED", turn, Refusal(
         RefusalCause.UNSUPPORTED, document=document, suggestions=preretrieval.suggestions(turn),
@@ -596,7 +609,7 @@ async def refuse_unsupported(ctx: OutCtx) -> str:
 
 
 async def refuse_ungrounded(ctx: OutCtx) -> str:
-    checks, turn = ctx.state, ctx.state.turn
+    checks, turn = ctx.state, pre_turn(ctx.state)
     checks.answer = preretrieval.refuse("R_NO_EVIDENCE", turn, Refusal(
         RefusalCause.UNGROUNDED, suggestions=preretrieval.suggestions(turn),
     ), raw=checks.raw, result=checks.result)
@@ -606,7 +619,7 @@ async def refuse_ungrounded(ctx: OutCtx) -> str:
 async def refuse_model(ctx: OutCtx) -> str:
     """The code keeps the model's text and adds the cause line and the
     suggestions (decision 8)."""
-    checks, turn = ctx.state, ctx.state.turn
+    checks, turn = ctx.state, pre_turn(ctx.state)
     checks.answer = preretrieval.refuse("R_MODEL", turn, Refusal(
         RefusalCause.MODEL, model_text=checks.raw, suggestions=preretrieval.suggestions(turn),
     ), raw=checks.raw, result=checks.result)
@@ -625,7 +638,7 @@ async def keys(ctx: OutCtx) -> AnswerChecks:
     """The keys with data, offered when the model asked for a key without data."""
     checks = ctx.state
     checks.tabled = preretrieval.offer_available_keys(
-        checks.with_table, checks.messages, checks.turn.injection, checks.language,
+        checks.with_table, checks.messages, pre_turn(checks).injection, checks.language,
     )
     tracing.mark("Q_OFFER_KEYS", R, keys_offered=checks.tabled != checks.with_table)
     return checks
@@ -633,7 +646,7 @@ async def keys(ctx: OutCtx) -> AnswerChecks:
 
 async def citation(ctx: OutCtx) -> AnswerChecks:
     """The citation of the tools that the model used and of the injected data."""
-    checks, injection = ctx.state, ctx.state.turn.injection
+    checks, injection = ctx.state, pre_turn(ctx.state).injection
     checks.answer = ensure_citation(
         checks.tabled, checks.messages,
         extra_references=injection.references, extra_fuentes=injection.fuentes,
@@ -648,7 +661,7 @@ async def injected_reference(ctx: OutCtx) -> AnswerChecks:
     `ensure_citation` cannot cite them: the answer says it received them."""
     checks = ctx.state
     cited = checks.answer
-    pages = injected_pages(preretrieval.context_passage(b) for b in checks.turn.plan.blocks)
+    pages = injected_pages(preretrieval.context_passage(b) for b in pre_turn(checks).chosen_plan.blocks)
     checks.answer = mark_injected(cited, pages, checks.language)
     # Q_SHOWN records what Q_CITE_TOOLS and Q_CITE_PAGES added together.
     checks.citation_added = checks.answer != checks.tabled
@@ -658,7 +671,7 @@ async def injected_reference(ctx: OutCtx) -> AnswerChecks:
 
 async def tier2_warning(ctx: OutCtx) -> AnswerChecks:
     checks = ctx.state
-    checks.answer = f"{checks.answer}\n\n{get_locale(checks.turn.stem_language).tier2_warning}"
+    checks.answer = f"{checks.answer}\n\n{get_locale(pre_turn(checks).stem_language).tier2_warning}"
     tracing.mark("Q_SOURCE_WARNING", R)
     return checks
 
@@ -667,8 +680,9 @@ async def relevance_warning(ctx: OutCtx) -> AnswerChecks:
     """The check of the model workflow said that the wiki pages do not answer the question:
     the answer is shown with a warning that names the check. Mark, don't block."""
     checks = ctx.state
-    checks.answer = f"{checks.answer}\n\n{relevance.warning(checks.turn.relevance, checks.language)}"
-    tracing.mark("Q_RELEVANCE_WARNING", R, check=checks.turn.relevance)
+    turn = pre_turn(checks)
+    checks.answer = f"{checks.answer}\n\n{relevance.warning(turn.relevance, checks.language)}"
+    tracing.mark("Q_RELEVANCE_WARNING", R, check=turn.relevance)
     return checks
 
 
@@ -702,7 +716,7 @@ async def figures(ctx: OutCtx) -> AnswerChecks:
     """The figure check of the prose (`domain/chat/figure_check.py`). The text of the
     model is not edited; a note is appended when the prose has rounded figures."""
     checks, turn = ctx.state, ctx.state.turn
-    injected = [preretrieval.context_passage(b) for b in turn.plan.blocks] if turn else []
+    injected = [preretrieval.context_passage(b) for b in turn.chosen_plan.blocks] if turn else []
     table = advisory_table(checks.messages)
     check = figure_check.check_answer(
         checks.answer, [*injected, *context_from_messages(checks.messages)], (table,) if table else (),
@@ -715,7 +729,7 @@ async def figures(ctx: OutCtx) -> AnswerChecks:
 
 
 async def shown(ctx: OutCtx) -> str:
-    checks, turn = ctx.state, ctx.state.turn
+    checks, turn = ctx.state, pre_turn(ctx.state)
     tracing.mark("Q_SHOWN", R, final_answer=checks.answer, citation_added=checks.citation_added,
                  keys_offered=checks.tabled != checks.with_table)
     if turn.on_trace:

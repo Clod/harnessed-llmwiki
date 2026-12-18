@@ -17,7 +17,7 @@ from __future__ import annotations
 import importlib.util
 import threading
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 MODEL_NAME = "intfloat/multilingual-e5-small"
 # The files the embedder loads. The repository also holds the same weights in other formats.
@@ -50,7 +50,7 @@ def is_installed() -> bool:
 def model_is_cached(model_name: str = MODEL_NAME) -> bool:
     """True if the files of the model are in the local Hugging Face cache."""
     try:
-        from huggingface_hub import snapshot_download
+        from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
         snapshot_download(model_name, local_files_only=True, allow_patterns=MODEL_FILES)
         return True
@@ -60,7 +60,7 @@ def model_is_cached(model_name: str = MODEL_NAME) -> bool:
 
 def download_model(model_name: str = MODEL_NAME) -> str:
     """Download the files of the model into the Hugging Face cache; return its local folder."""
-    from huggingface_hub import snapshot_download
+    from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
     return snapshot_download(model_name, allow_patterns=MODEL_FILES)
 
@@ -71,15 +71,16 @@ class LocalEmbedder:
     def __init__(self, model_name: str = MODEL_NAME, *, batch_size: int = BATCH_SIZE) -> None:
         self.name = model_name
         self.batch_size = batch_size
-        self._tokenizer = None
-        self._model = None
+        # The tokenizer and the model of `transformers`, an optional package: `_load` sets them.
+        self._tokenizer: Any = None
+        self._model: Any = None
         self._lock = threading.Lock()
 
     def _load(self) -> None:
         with self._lock:
             if self._model is not None:
                 return
-            from transformers import AutoModel, AutoTokenizer
+            from transformers import AutoModel, AutoTokenizer  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
             self._tokenizer = AutoTokenizer.from_pretrained(self.name, local_files_only=True)
             # Assigned last: another thread reads `_model` to know that both are ready.
@@ -88,7 +89,7 @@ class LocalEmbedder:
     def _embed(self, texts: Sequence[str]) -> list[list[float]]:
         if not texts:
             return []
-        import torch
+        import torch  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
         self._load()
         vectors: list[list[float]] = []

@@ -58,7 +58,7 @@ def extract() -> Catalog:
 
 def ids() -> set[str]:
     """Every singular id (a plural entry counts once, by its singular)."""
-    return {m.id[0] if isinstance(m.id, tuple) else m.id for m in extract() if m.id}
+    return {m.id if isinstance(m.id, str) else m.id[0] for m in extract() if m.id}
 
 
 def catalog_path(lang: str) -> Path:

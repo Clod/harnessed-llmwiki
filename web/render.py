@@ -496,7 +496,9 @@ def _segments(text: str, start: int, end: int) -> list[tuple[int, int]]:
     for line in text[start:end].split("\n"):
         line_start, line_end = position, position + len(line)
         position = line_end + 1
-        a = line_start + _LINE_PREFIX.match(line).end()
+        prefix = _LINE_PREFIX.match(line)
+        assert prefix is not None  # every part of the pattern is optional: it matches at the start of any line
+        a = line_start + prefix.end()
         b = line_start + len(line.rstrip())
         if b <= a:
             continue

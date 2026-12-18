@@ -69,7 +69,7 @@ def without_source(content: str, filename: str) -> str:
         except ValueError:
             fields = None
         sources = fields.get("sources") if fields else None
-        if isinstance(sources, list):
+        if fields and isinstance(sources, list):
             kept = [e for e in sources if base_name(str(e.get("resource") if isinstance(e, dict) else e)) != target]
             if len(kept) != len(sources):
                 fields["sources"] = kept

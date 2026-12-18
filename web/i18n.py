@@ -83,7 +83,7 @@ def raw_ngettext(singular: str, plural: str, n: int) -> str:
 
 
 def raw_pgettext(context: str, message: str) -> str:
-    return _TRANSLATIONS[get_language()].pgettext(context, message)
+    return _TRANSLATIONS[get_language()].pgettext(context, message)  # pyright: ignore[reportReturnType]  # babel annotates str | object; it returns the str of the catalog or `message`
 
 
 def raw_npgettext(context: str, singular: str, plural: str, n: int) -> str:

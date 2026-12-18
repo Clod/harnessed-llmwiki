@@ -11,6 +11,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Changed
+
+- **The CI checks the type annotations** (`[tool.pyright]` in `pyproject.toml`). The code had
+  type annotations that no tool checked: pyright found 124 errors in `base/` and `web/`. The
+  job of the engine tests now runs pyright in `basic` mode, and one error fails the job. Most
+  fixes are explicit checks of `None` on a value that an earlier step of the workflow sets. The
+  engine and web test suites pass without changes.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

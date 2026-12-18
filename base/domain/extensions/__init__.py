@@ -149,6 +149,8 @@ def _advisory_base(workspace: Path, language: str) -> tuple[tuple[str, ...], tup
     for module in _enabled_modules(workspace):
         if module.activate(workspace) is None:
             continue
+        # `domains` imports only packages with an `__init__.py`, which have a file.
+        assert module.__file__ is not None
         path = Path(module.__file__).parent / f"intent.{language}.toml"
         if path.is_file():
             cues += [str(c) for c in tomllib.loads(path.read_text(encoding="utf-8")).get("advisory", [])]

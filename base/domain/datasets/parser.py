@@ -203,7 +203,8 @@ def _parse_largo(
 
         dims: dict[str, str] = {}
         for dim_col in dimensiones:
-            if dim_col in header:
+            # The header holds strings: a column named by a number or a date in the front matter is absent.
+            if isinstance(dim_col, str) and dim_col in header:
                 dims[dim_col] = raw_row[header.index(dim_col)]
 
         row_as_of = as_of

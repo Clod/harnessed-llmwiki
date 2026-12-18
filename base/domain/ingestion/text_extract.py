@@ -261,5 +261,6 @@ def extract_text_file(file_path: Path, cache_dir: Path | None = None) -> tuple[l
     # image design).
     images = load_images_config(_sources_root(file_path).parent) if markdown and cache_dir is not None else None
     if images is not None and images.describe and not images.ignore:
+        assert cache_dir is not None  # `images` is None without a cache folder
         pages = keep_markdown_images(pages, file_path, cache_dir)
     return list(enumerate(pages, start=1)), f"text:{encoding}"

@@ -147,7 +147,7 @@ def ingest_uploads(
                                        progress, language=wiki.language,
                                        **({"vision": vision} if vision is not None else {})))
 
-        source_ids = [r.doc_id for r in results if r.status == "ingested" and getattr(r, "doc_id", None)]
+        source_ids = [doc_id for r in results if r.status == "ingested" and (doc_id := getattr(r, "doc_id", None))]
         _final_review(wiki, source_ids, client, model, full_repair=full_repair, progress=progress)
         if verifier is not None and source_ids:
             _verify_written(wiki, source_ids, verifier, progress)
@@ -242,7 +242,7 @@ def scan_sources(wiki: Wiki, client, model: str, *, verifier: Verifier | None = 
     extra = {"vision": vision} if vision is not None else {}
     results = scan_and_ingest(wiki.path, wiki.db_path, client, model, progress, language=wiki.language,
                               **extra)
-    source_ids = [r.doc_id for r in results if r.status == "ingested" and getattr(r, "doc_id", None)]
+    source_ids = [doc_id for r in results if r.status == "ingested" and (doc_id := getattr(r, "doc_id", None))]
     if source_ids:
         _final_review(wiki, source_ids, client, model, full_repair=False, progress=progress)
     if verifier is not None and source_ids:
@@ -269,7 +269,7 @@ def regenerate_summaries(wiki: Wiki, client, model: str, *, verifier: Verifier |
     if regenerated:
         init_wiki_repo(wiki.path)
         auto_commit(wiki.path, f"regenerate summaries: {regenerated}")
-    source_ids = [r.doc_id for r in results if r.status == "ingested" and getattr(r, "doc_id", None)]
+    source_ids = [doc_id for r in results if r.status == "ingested" and (doc_id := getattr(r, "doc_id", None))]
     if source_ids:
         _final_review(wiki, source_ids, client, model, full_repair=False, progress=progress)
     if verifier is not None and source_ids:

@@ -169,7 +169,7 @@ def mark_refused_exchanges(messages: list, language: str | None = None) -> list:
     for m in messages:
         if not _is_refused(m):
             marked.append(m)
-        elif is_dataclass(m):
+        elif is_dataclass(m) and not isinstance(m, type):
             fields = {"content": note, **({"context": ()} if hasattr(m, "context") else {})}
             marked.append(replace(m, **fields))
         else:

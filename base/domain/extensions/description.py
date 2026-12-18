@@ -12,6 +12,7 @@ import inspect
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from pydantic_ai import Tool
 
@@ -146,6 +147,7 @@ def generic_tools(workspace: Path, replaced: bool) -> tuple[ToolDescription, ...
     def role(name: str) -> str:
         return role_of(name, GENERIC_ROLES.evidence, GENERIC_ROLES.verbatim)
 
+    dataset_state: dict[str, Any]
     if not has_active_datasets(workspace):
         dataset_state = dict(active=False, reason=NO_DATASETS)
     elif replaced:

@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.util
 import threading
 from collections.abc import Sequence
+from typing import Any
 
 MODEL_NAME = "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
 # The files of the model repository the verifier loads: the weights in the safetensors
@@ -35,7 +36,7 @@ def is_installed() -> bool:
 def model_is_cached(model_name: str = MODEL_NAME) -> bool:
     """True if the model files are in the local Hugging Face cache."""
     try:
-        from huggingface_hub import snapshot_download
+        from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
         snapshot_download(model_name, local_files_only=True, allow_patterns=MODEL_FILES)
         return True
@@ -55,7 +56,7 @@ def download_model(model_name: str = MODEL_NAME) -> str:
     `quickstart.py` calls this after it installs the `verify` group, and so does the
     installation from the Maintenance screen (`domain.verify.install`).
     """
-    from huggingface_hub import snapshot_download
+    from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
     return snapshot_download(model_name, allow_patterns=MODEL_FILES)
 
@@ -69,8 +70,9 @@ class LocalNliVerifier:
         self.model_name = model_name
         self.name = f"nli:{model_name}"
         self.batch_size = batch_size
-        self._tokenizer = None
-        self._model = None
+        # The tokenizer and the model of `transformers`, an optional package: `_load` sets them.
+        self._tokenizer: Any = None
+        self._model: Any = None
         self._entailment_index = 0
         self._lock = threading.Lock()
 
@@ -81,7 +83,7 @@ class LocalNliVerifier:
     def _load_once(self) -> None:
         if self._model is not None:
             return
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
         self._tokenizer = AutoTokenizer.from_pretrained(self.model_name, local_files_only=True)
         self._model = AutoModelForSequenceClassification.from_pretrained(
@@ -93,7 +95,7 @@ class LocalNliVerifier:
     def entailment(self, pairs: Sequence[tuple[str, str]]) -> list[float]:
         if not pairs:
             return []
-        import torch
+        import torch  # pyright: ignore[reportMissingImports]  # optional package (group verify)
 
         self._load()
         order = sorted(range(len(pairs)), key=lambda i: len(pairs[i][0]) + len(pairs[i][1]))
