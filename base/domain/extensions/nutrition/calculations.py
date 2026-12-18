@@ -66,7 +66,7 @@ def meal_totals(items: list[tuple[Food, float]], metrics: list[str]) -> MealTota
     units: dict[str, str] = {}
     missing: dict[str, tuple[str, ...]] = {}
     for metric in metrics:
-        known = [line.amounts[metric] for line in lines if line.amounts[metric] is not None]
+        known = [amount for amount in (line.amounts[metric] for line in lines) if amount is not None]
         totals[metric] = sum(known)
         units[metric] = next((f.units[metric] for f, _ in items if metric in f.units), "")
         absent = tuple(line.food.name for line in lines if line.amounts[metric] is None)

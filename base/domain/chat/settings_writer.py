@@ -186,7 +186,7 @@ def _item(key: str, value):
         # A multi-line prompt is written as a multi-line string, as it is hand-written.
         return tomlkit.string("\n" + text + "\n", multiline=True) if "\n" in text else text
     if key == SUGGESTED_PROMPTS:
-        return tomlkit.array(list(value))
+        return tomlkit.array(list(value))  # pyright: ignore[reportArgumentType]  # array() parses str(list): single-quoted strings; a text with both ' and " raises
     return value
 
 

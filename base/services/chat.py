@@ -84,7 +84,7 @@ def build_agents(wiki: Wiki, base_url: str, api_key: str, model: str) -> ChatAge
     domain_prompt = domain.prompt if domain else None
     # A domain may replace query_dataset (and its prompt addendum) with its own data tools.
     replaces_dataset = bool(domain and domain.replaces_dataset_tool)
-    common = dict(
+    common: dict[str, Any] = dict(
         system_prompt=config.system_prompt, language=config.language,
         workspace=wiki.path, extra_tools=domain_tools, include_dataset_tool=not replaces_dataset,
     )

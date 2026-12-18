@@ -361,6 +361,7 @@ def describe_images(
             if desc is not None:
                 _settle(outcome, desc, trace=not dry_run)
             elif calls_allowed:
+                assert vision is not None  # `calls_allowed` requires a vision model
                 _call(outcome, vision, path, own, sha, prompt_sha, language)
             else:
                 outcome.needs_call = True

@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from functools import lru_cache
+from typing import Protocol
 
 import snowballstemmer
 
@@ -40,8 +41,15 @@ _FTS_OPERATORS = frozenset({"OR", "AND", "NOT", "NEAR"})
 _WORD_RE = re.compile(r"\w+", flags=re.UNICODE)
 
 
+class _Stemmer(Protocol):
+    """What `snowballstemmer.stemmer` returns: a stemmer of `snowballstemmer`, or of
+    PyStemmer when that package is installed. `snowballstemmer.stemmer` is a function."""
+
+    def stemWord(self, word: str) -> str: ...
+
+
 @lru_cache(maxsize=None)
-def _stemmer(language: str) -> snowballstemmer.stemmer:
+def _stemmer(language: str) -> _Stemmer:
     """The Snowball stemmer of `language`, created once per language."""
     algorithm = _ALGORITHMS.get((language or "en").lower(), "english")
     return snowballstemmer.stemmer(algorithm)

@@ -104,8 +104,10 @@ class RosterKey:
         return {k for k in (n if n in self.exact else "", self._stem(alias)) if k}
 
     def _stem(self, term: str) -> str:
+        """The stem of `term`. The callers compare by normalized form when the key has no language."""
         from domain.text.stemming import stem_text
 
+        assert self.language is not None
         return stem_text(term, self.language)
 
 

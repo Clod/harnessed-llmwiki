@@ -40,7 +40,7 @@ from pydantic_graph import GraphBuilder
 # `AnswerChecks` is the state of the graph; `_pre_retrieval_turn`, the service
 # and the tests import it from this module.
 from domain.chat.refusal import is_refusal
-from domain.chat.workflow.catalog import N_, AnswerChecks, register, trace_decisions
+from domain.chat.workflow.catalog import N_, AnswerChecks, pre_turn, register, trace_decisions
 
 # The nodes of the catalog that each output workflow registers. Both workflows
 # have no step of their own. The test `tests/unit/test_workflow_nodes_doc.py`
@@ -67,20 +67,22 @@ agent = GraphBuilder(
 def _verifies(checks: AnswerChecks) -> bool:
     """A Tier-2 answer (raw source fragments) is verified against the fragments
     with the containment coefficient (Q_IS_GROUNDED), unless the sentence verifier checks it."""
-    return checks.turn.plan.verify and not checks.turn.sentence_verifier
+    turn = pre_turn(checks)
+    return turn.chosen_plan.verify and not turn.sentence_verifier
 
 
 def _verified_by_sentences(checks: AnswerChecks) -> bool:
     """A Tier-2 answer that the sentence verifier checks after it is shown: it
     skips Q_IS_GROUNDED, and the verifier is its only comparison against the fragments."""
-    return checks.turn.plan.verify and checks.turn.sentence_verifier
+    turn = pre_turn(checks)
+    return turn.chosen_plan.verify and turn.sentence_verifier
 
 
 def _no_context(checks: AnswerChecks) -> bool:
     """Injected context is the grounding of Tier 1 and Tier 2: the tool-based
     guardrail applies only to a data question with nothing injected: injected
     dataset rows or key names ground the answer without a tool call."""
-    return checks.turn.plan.context is None
+    return pre_turn(checks).chosen_plan.context is None
 
 
 def _model_refused(checks: AnswerChecks) -> bool:
@@ -91,7 +93,7 @@ def _model_refused(checks: AnswerChecks) -> bool:
 def _refused_on_fragments(checks: AnswerChecks) -> bool:
     """A Tier-2 answer (raw source fragments) that is a refusal of the model: it skips
     Q_IS_GROUNDED, which would measure the refusal sentence against the fragments."""
-    return checks.turn.plan.verify and is_refusal(checks.raw)
+    return pre_turn(checks).chosen_plan.verify and is_refusal(checks.raw)
 
 
 def _ungrounded(checks: AnswerChecks) -> bool:
@@ -99,7 +101,7 @@ def _ungrounded(checks: AnswerChecks) -> bool:
 
 
 def _tier2(checks: AnswerChecks) -> bool:
-    return checks.turn.plan.tier == "crudo"
+    return pre_turn(checks).chosen_plan.tier == "crudo"
 
 
 # ── The output workflow of the pre-retrieval mode ─────────────────────────────

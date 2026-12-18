@@ -248,6 +248,7 @@ def repair_missing_xref(
             "SELECT id FROM documents WHERE path||filename=?", (a_path,)
         ).fetchone()
     if r:
+        assert full_content is not None  # the page exists: this function wrote it above
         update_references(db_path, r["id"], full_content, dir_a)
 
     return RepairResult(
@@ -382,6 +383,7 @@ def repair_contradiction(
             "SELECT id FROM documents WHERE path||filename=?", (a_path,)
         ).fetchone()
     if r:
+        assert full_content is not None  # the page exists: this function wrote it above
         update_references(db_path, r["id"], full_content, dir_a)
 
     return RepairResult(

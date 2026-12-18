@@ -160,6 +160,7 @@ async def document_row(ctx: Ctx) -> IngestFile:
 
 async def extract_text(ctx: Ctx) -> IngestFile:
     p, s = _pipeline(), ctx.state
+    assert s.doc_id is not None  # I_DOCUMENT_ROW set it
     cache_dir = s.workspace / ".llmwiki" / "cache" / "local" / s.doc_id
     with tracing.node("I_EXTRACT", W) as i4:
         s.images_config = p.effective_config(p.load_images_config(s.workspace), s.file_path.name)

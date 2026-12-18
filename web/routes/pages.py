@@ -65,6 +65,7 @@ def _verification_view(wiki, page: str, text: str, wiki_id: str, pages: list[str
     elif shown.state is State.VALID:
         view["status"] = "valid"
         stored = shown.stored
+        assert stored is not None  # `current_state` returns a stored verification with every state but NONE
         weak = {(s.start, s.end) for s in stored.unsupported(shown.threshold)}
         marks, described = [], 0
         for s in stored.sentences:

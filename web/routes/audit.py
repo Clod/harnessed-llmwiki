@@ -91,7 +91,7 @@ def conversation_turns(state: AppState, wiki, wiki_id: str, messages) -> list[di
     return turns
 
 
-def turn_diagrams(message) -> list[str]:
+def turn_diagrams(message) -> list[audit_diagram.Diagram]:
     """The diagrams of one answer: the overview and the one of its mode, with its path marked."""
     return audit_diagram.diagrams_for(message.mode, [step["node"] for step in message.path])
 

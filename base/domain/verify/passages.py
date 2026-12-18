@@ -72,7 +72,9 @@ def _pack(units: list[str], limit: int, joiner: str) -> list[str]:
 def _block_passage(page: str, block: str) -> Passage:
     """The passage of a description block: the generated text without the delimiters
     and the quote marks, with the image file it describes."""
-    file = _BLOCK_FILE.match(block)["file"].strip()
+    match = _BLOCK_FILE.match(block)
+    assert match is not None  # the caller passes only blocks (`is_block`), which open with this line
+    file = match["file"].strip()
     inner = block.split("\n")[1:-1]
     text = "\n".join(line[1:].lstrip() if line.startswith(">") else line for line in inner)
     return Passage(page, text, image=file or None)
