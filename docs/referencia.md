@@ -15,6 +15,7 @@ pestaña paso a paso. Es la traducción de [`reference.md`](reference.md).
 - [Formatos de documento](#formatos-de-documento)
 - [Limitaciones y objetivos excluidos](#limitaciones-y-objetivos-excluidos)
 - [Para desarrolladores](#para-desarrolladores)
+- [Referencias](#referencias)
 
 ---
 
@@ -52,13 +53,15 @@ El modo con streaming (Sin verificación) no corre ningún flujo: muestra la res
 
 ## En qué se diferencia del RAG clásico
 
-La diferencia está en cómo se construye y se mantiene la base de conocimiento. La recuperación se parece a la del RAG clásico, y ese parecido es lo que hace que el proyecto sirva como banco de pruebas.
+La diferencia está en cómo se construye y se mantiene la base de conocimiento. La recuperación se parece a la del RAG clásico (generación aumentada por recuperación; Lewis et al., 2020), y ese parecido es lo que hace que el proyecto sirva como banco de pruebas.
 
-**La construcción de la base de conocimiento.** Un sistema RAG clásico divide cada documento en fragmentos e indexa los fragmentos tal como son: los fragmentos no cambian después de la ingesta. Este proyecto hace que el LLM lea cada documento y lo integre en un conjunto persistente de páginas Markdown enlazadas: páginas de resumen, páginas de conceptos, un catálogo, un panorama general y una cronología. Las referencias cruzadas y las contradicciones se escriben en la ingesta, antes de que nadie haga una pregunta. Cada documento nuevo actualiza las páginas existentes, y las comprobaciones de lint mantienen las páginas coherentes entre sí. Los fragmentos crudos también se guardan, en un índice de texto completo de SQLite.
+**La construcción de la base de conocimiento.** Un sistema RAG clásico divide cada documento en fragmentos e indexa los fragmentos tal como son (Gao et al., 2023): los fragmentos no cambian después de la ingesta. Este proyecto hace que el LLM lea cada documento y lo integre en un conjunto persistente de páginas Markdown enlazadas: páginas de resumen, páginas de conceptos, un catálogo, un panorama general y una cronología. Las referencias cruzadas y las contradicciones se escriben en la ingesta, antes de que nadie haga una pregunta. Cada documento nuevo actualiza las páginas existentes, y las comprobaciones de lint mantienen las páginas coherentes entre sí. Los fragmentos crudos también se guardan, en un índice de texto completo de SQLite.
 
 **La recuperación.** La recuperación funciona como en un sistema RAG: el sistema busca en la base de conocimiento, le pasa los resultados al LLM, y el LLM responde citando las páginas que usó. Hay dos diferencias. Primero, la búsqueda lee primero las páginas de la wiki y recurre a los fragmentos crudos solo cuando las páginas no alcanzan. Segundo, la búsqueda la puede hacer el código o el LLM: en el modo Recuperación previa el código busca antes de llamar al LLM; en el modo Agente con comprobación de evidencia el LLM busca con herramientas.
 
-**La búsqueda: por palabras, vectorial o híbrida.** La búsqueda por defecto es de texto completo (SQLite FTS5). Una búsqueda vectorial opcional encuentra los fragmentos de significado parecido, aunque no compartan ninguna palabra con la pregunta. El usuario elige la búsqueda en cada pregunta, y cada respuesta lista los fragmentos que recibió el modelo, con la búsqueda que encontró cada uno. El lint, la reparación, las sugerencias de una negativa y el buscador del índice buscan siempre por palabras.
+**La búsqueda: por palabras, vectorial o híbrida.** La búsqueda por defecto es de texto completo (SQLite FTS5), y SQLite ordena sus resultados por BM25 (Robertson y Zaragoza, 2009). Una búsqueda vectorial opcional encuentra los fragmentos de significado parecido, aunque no compartan ninguna palabra con la pregunta. Un modelo E5 multilingüe calcula los vectores (Wang et al., 2024). La búsqueda híbrida hace las dos búsquedas y une sus dos listas de fragmentos en una sola lista. La fusión de rangos recíprocos (*reciprocal rank fusion*; Cormack et al., 2009) es un método para esa unión. El método le da a cada fragmento la suma, sobre las dos listas, de 1/(60 + su posición en la lista).
+
+El usuario elige la búsqueda en cada pregunta, y cada respuesta lista los fragmentos que recibió el modelo, con la búsqueda que encontró cada uno. El lint, la reparación, las sugerencias de una negativa y el buscador del índice buscan siempre por palabras.
 
 **Límite: la búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo (`intfloat/multilingual-e5-small`). Cada pregunta se compara con todos los vectores de la wiki: 18 ms con 20.000 fragmentos y 105 ms con 100.000, medido en una Mac. Ningún modelo reordena los resultados. SQLite hace las dos búsquedas del modo híbrido, y el código de este proyecto une sus listas (`alternate`, `base/domain/tools/retrieval.py`): un fragmento de cada una por vez. Bases de datos como Weaviate, Qdrant o Elasticsearch las unen dentro de la consulta, en general por la posición de cada fragmento en ambas listas (*reciprocal rank fusion*). Un sistema productivo de escala necesita otra arquitectura: un modelo de embeddings elegido midiéndolo con sus propias preguntas, un índice que no compare todos los vectores, y un modelo que reordene los resultados.
 
@@ -206,6 +209,8 @@ Es una concesión, no una mejora. Ganás la garantía de que hubo recuperación 
 
 `[pre_retrieval] min_coverage` (por defecto `0.2`) es un valor de partida, no uno medido. Cuando Recuperación previa responde a partir de los documentos originales, el código cuenta la fracción de las palabras de contenido de la respuesta que contienen los fragmentos de los documentos. Una respuesta por debajo del umbral se reemplaza por una negativa. El verificador de oraciones, cuando está instalado y activado, reemplaza esta comprobación. El valor correcto depende de los documentos y de las preguntas de cada wiki: medilo en las tuyas. Un valor más alto rechaza más respuestas; uno más bajo deja pasar más respuestas que los fragmentos no respaldan.
 
+El verificador de oraciones (`base/domain/verify/`) usa un modelo de inferencia en lenguaje natural, que da la probabilidad de que un pasaje implique una oración. El modelo es `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), construido sobre mDeBERTa, el modelo multilingüe de DeBERTaV3 (He et al., 2023). Para cada oración de una respuesta o de una página, el verificador se queda con el pasaje de probabilidad más alta (`base/domain/verify/core.py`). La interfaz marca una oración como no respaldada cuando esa probabilidad es menor que `[verify] threshold` (por defecto `0.5`). Ese valor por defecto es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones.
+
 ### Idioma de contenido de la wiki
 
 El idioma de una wiki se elige al crearla: el explorador de carpetas del selector lo pregunta (English o Español), y la wiki lo guarda en la sección `[wiki]` de `wiki_config.toml`. Toda la wiki — páginas, encabezados y etiquetas estructurales, y respuestas del chat — se genera en ese idioma, **sea cual sea el idioma de los documentos fuente**, y el modelo recibe sus instrucciones en ese idioma (los archivos `prompts/<nombre>.<lang>.md`):
@@ -254,7 +259,7 @@ La lista de formatos está en un solo lugar del código, `base/domain/ingestion/
 
 ## Limitaciones y objetivos excluidos
 
-Esta es una prueba de concepto funcional del patrón LLM-Wiki, no un producto terminado. El ciclo central — ingerir → construir/mantener la wiki → leer → conversar con citas → lint → reparar — está implementado por completo. Algunas ideas del concepto original están **postergadas a propósito** en la prueba de concepto:
+Esta es una prueba de concepto funcional del patrón LLM-Wiki (Karpathy, 2026), no un producto terminado. El ciclo central — ingerir → construir/mantener la wiki → leer → conversar con citas → lint → reparar — está implementado por completo. Algunas ideas del concepto original están **postergadas a propósito** en la prueba de concepto:
 
 - **Sin búsqueda web.** El agente del chat responde solo a partir de *tu* corpus local curado — nunca sale a la web, y no hay un circuito automático web→wiki. Para incorporar una fuente externa, conseguila vos (por ejemplo, guardá el artículo como PDF) y después **ingerila a mano** — dejar un archivo en `sources/` no hace nada por sí solo. Abrí la pestaña **Ingestar** y (a) elegí el archivo en el formulario de carga y hacé clic en **Ingestar**, o (b) ponelo en `WIKI_PATH/sources/` y hacé clic en **Escanear sources/**, que detecta e ingiere lo nuevo o modificado. Tratá un documento de origen no confiable como tratarías código no confiable: en la ingesta su texto se convierte automáticamente en páginas de la wiki — ver [`SECURITY.md`](../SECURITY.md).
 - **Las imágenes se ignoran por defecto.** Con `[images] ignore = true`, el valor por defecto, las imágenes incrustadas en un documento se saltean: no se guardan ni se describen. Ver [Formatos de documento](#formatos-de-documento).
@@ -410,7 +415,7 @@ uv run pytest tests/unit tests/regression -q
 
 Afirma las invariantes estructurales (integridad de la base, alineación del FTS, borrado en cascada, mecánica del guardado, lógica del lint, commits de git) con tests unitarios de LLM simulado más un **«corpus dorado» congelado de una ingesta real** — así el esqueleto se comprueba contra una ingesta real sin volver a llamar al modelo.
 
-La suite 1 ejecuta el 94 % de las líneas de `base/`: 750 de 12.523 líneas no se ejecutan (medido el 2026-12-18 con `--cov=base`, sin el verificador opcional de oraciones, como en la CI). El código de `web/` lo prueba la suite 2, que corre el servidor en otro proceso. Su cobertura no se mide.
+La suite 1 ejecuta el 94 % de las líneas de `base/` (medido en la CI el 2026-12-18). El trabajo `unit` imprime la cifra actual, archivo por archivo. El código de `web/` lo prueba la suite 2, que corre el servidor en otro proceso. Su cobertura no se mide.
 
 **2. Interfaz web** — rutas, renderizado, las comprobaciones de diseño (contraste, tokens) y flujos de Playwright sobre una copia de `tests/fixtures/wikis/finanzas-argentinas`. Los agentes están simulados: ningún test llama a un modelo, y ninguno necesita Java ni LibreOffice.
 
@@ -453,3 +458,14 @@ Para una wiki de tamaño personal (de decenas a unos pocos cientos de documentos
 El único costo que *sí* puede crecer es la comprobación de lint de **contradicciones**: hace una llamada al LLM por cada par de páginas que comparten una fuente, así que una sola fuente citada por muchas páginas de conceptos puede hacer lenta esa comprobación. Corre solo cuando iniciás el lint y la reparación en la pestaña **Mantener**. Informa su progreso y nunca bloquea la ingesta — todo lo demás se mantiene más o menos lineal.
 
 ---
+
+## Referencias
+
+- Cormack, G. V., Clarke, C. L. A. y Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. En *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). ACM. https://doi.org/10.1145/1571941.1572114
+- Gao, Y., Xiong, Y., Gao, X., Jia, K., Pan, J., Bi, Y., Dai, Y., Sun, J., Wang, M. y Wang, H. (2023). Retrieval-augmented generation for large language models: A survey. arXiv:2312.10997. https://arxiv.org/abs/2312.10997
+- He, P., Gao, J. y Chen, W. (2023). DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing. En *The Eleventh International Conference on Learning Representations (ICLR 2023)*. https://openreview.net/forum?id=sE7-XhLxHA
+- Karpathy, A. (2026, 2 de abril). LLM Knowledge Bases [Publicación en X]. https://x.com/karpathy/status/2039805659525644595
+- Laurer, M. (2022). mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 [Ficha del modelo]. Hugging Face. https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
+- Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S. y Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. En *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)* (pp. 9459–9474). https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html
+- Robertson, S. y Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+- Wang, L., Yang, N., Huang, X., Yang, L., Majumder, R. y Wei, F. (2024). Multilingual E5 text embeddings: A technical report. arXiv:2402.05672. https://arxiv.org/abs/2402.05672
