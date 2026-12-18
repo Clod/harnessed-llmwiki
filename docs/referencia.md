@@ -459,6 +459,17 @@ El único costo que *sí* puede crecer es la comprobación de lint de **contradi
 
 ---
 
+## Términos de este proyecto y de la literatura
+
+Algunos nombres de este proyecto difieren de los nombres que la literatura de RAG le da a la misma cosa. La encuesta de Gao et al. (2023) es la fuente de los términos de la literatura de esta tabla.
+
+| Término de este proyecto | Término de la literatura | Diferencia |
+| --- | --- | --- |
+| **Recuperación previa** (un modo del chat) | La búsqueda seguida de la generación: el proceso «Retrieve-Read» del Naive RAG (Gao et al., 2023, §II-A), como en Lewis et al. (2020) | En la literatura, *pre-retrieval* es la etapa anterior a la búsqueda: optimiza el índice y la pregunta, por ejemplo reescribiendo la pregunta (Gao et al., 2023, §II-B). En este proyecto, Recuperación previa nombra un modo: el código busca en la wiki antes de llamar al modelo, y el modelo escribe la respuesta con lo que el código encontró. |
+| **Agente con comprobación de evidencia** (un modo del chat) | *Adaptive retrieval* (Gao et al., 2023, §V-C) | En la *adaptive retrieval*, el modelo decide cuándo buscar y qué buscar. Este modo hace lo mismo con herramientas de búsqueda, y el código agrega un aviso a la respuesta cuando ninguna herramienta devolvió evidencia. |
+| **Fragmento** | *Chunk* (Gao et al., 2023, §III-B1) | La misma cosa: un pedazo de un documento que la búsqueda devuelve. |
+| **Página** | Una página de la LLM Wiki (Karpathy, 2026) | La literatura recupera *chunks* de los documentos originales. Una página de este proyecto es un documento que el modelo escribió a partir de los documentos originales, en la ingesta. La búsqueda devuelve fragmentos de las páginas y de los documentos originales. |
+
 ## Referencias
 
 - Cormack, G. V., Clarke, C. L. A. y Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. En *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). ACM. https://doi.org/10.1145/1571941.1572114
