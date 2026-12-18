@@ -6,11 +6,11 @@ import pytest
 
 from domain.chat import settings_writer as sw
 from domain.chat.config import load_config
+from domain.tools.wiki_fs import create_page
 from domain.vectors import install
 from domain.wiki_settings import VectorsConfig, load_vectors_config
 from services import vectors
 from services.wiki import open_wiki, save_page
-from domain.tools.wiki_fs import create_page
 from tests.helpers.embedding import FakeEmbedder
 
 

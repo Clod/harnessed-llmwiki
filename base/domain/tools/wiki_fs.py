@@ -12,30 +12,35 @@ while ensuring disk and database are kept in perfect harmony.
 """
 
 # Structured logging for best-effort steps that must not break a delete
-import logging
-
 # Standard JSON encoder/decoder to pack and unpack tag arrays
 import json
+import logging
+
 # '/'-separated path arithmetic, used to resolve markdown link hrefs
 import posixpath
+
 # Regular expression library to match and replace dead links
 import re
+
 # Standard SQLite database library
 import sqlite3
+
 # Generator for unique random IDs (Universally Unique Identifiers)
 import urllib.parse
 import uuid
+
 # Cross-platform file path management library
 from dataclasses import dataclass
 from pathlib import Path
 
 # Specialized connection opener function from our local database utilities
 from domain import tracing
+
+# Frontmatter writer/parser shared with dataset files — see module docstring
+from domain.datasets.frontmatter import parse_frontmatter, render_frontmatter, split_frontmatter
 from domain.text.stemming import stem_text
 from domain.tools.db import open_db
 from domain.wiki_settings import load_wiki_language
-# Frontmatter writer/parser shared with dataset files — see module docstring
-from domain.datasets.frontmatter import parse_frontmatter, render_frontmatter, split_frontmatter
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +119,7 @@ def _insert_chunks(
             (str(uuid.uuid4()), doc_id, c.index, c.content,
              stem, c.page,
              c.start_char, c.token_count, c.header_breadcrumb)
-            for c, stem in zip(chunks, stemmed)
+            for c, stem in zip(chunks, stemmed, strict=True)
         ],
     )
     tracing.mark("W_INSERT_CHUNKS", tracing.WRITING, document_id=doc_id, fragments=len(chunks))

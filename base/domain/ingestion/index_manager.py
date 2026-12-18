@@ -8,7 +8,6 @@ from pathlib import Path
 
 from domain.i18n import get_locale
 
-
 _ENTRY_RE = re.compile(r"^- \[([^\]]+)\]\(([^)]+)\)")
 
 # The longest one-line summary of an index entry, in characters.

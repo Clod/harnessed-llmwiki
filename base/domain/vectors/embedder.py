@@ -50,17 +50,21 @@ def is_installed() -> bool:
 def model_is_cached(model_name: str = MODEL_NAME) -> bool:
     """True if the files of the model are in the local Hugging Face cache."""
     try:
-        from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+        from huggingface_hub import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+            snapshot_download,
+        )
 
         snapshot_download(model_name, local_files_only=True, allow_patterns=MODEL_FILES)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 — any failure means the model is not cached
         return False
 
 
 def download_model(model_name: str = MODEL_NAME) -> str:
     """Download the files of the model into the Hugging Face cache; return its local folder."""
-    from huggingface_hub import snapshot_download  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+    from huggingface_hub import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+        snapshot_download,
+    )
 
     return snapshot_download(model_name, allow_patterns=MODEL_FILES)
 
@@ -80,7 +84,10 @@ class LocalEmbedder:
         with self._lock:
             if self._model is not None:
                 return
-            from transformers import AutoModel, AutoTokenizer  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+            from transformers import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)
+                AutoModel,
+                AutoTokenizer,
+            )
 
             self._tokenizer = AutoTokenizer.from_pretrained(self.name, local_files_only=True)
             # Assigned last: another thread reads `_model` to know that both are ready.

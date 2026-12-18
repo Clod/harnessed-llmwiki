@@ -652,7 +652,7 @@ def test_ingest_uploads_does_not_send_the_advisory_findings_to_the_repair(wiki, 
     import domain.repair.runner as repair_runner
     from domain.lint.report import LintIssue, LintReport
     from services import ingest
-    from services.ingest import ADVISORY_CHECKS, _NOT_REPAIRED_ON_INGEST
+    from services.ingest import _NOT_REPAIRED_ON_INGEST, ADVISORY_CHECKS
 
     assert ADVISORY_CHECKS <= _NOT_REPAIRED_ON_INGEST and "orphan" in _NOT_REPAIRED_ON_INGEST
     page = "wiki/concepts/x.md"

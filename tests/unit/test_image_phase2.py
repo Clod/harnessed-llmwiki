@@ -16,16 +16,18 @@ from domain.ingestion.describe_pass import describe_wiki_images, image_counts, r
 from domain.ingestion.images import desc_name, images_dir
 from domain.ingestion.wiki_generator import figures_section
 from domain.lint.image_checks import (
-    image_without_description_check, orphan_image_check, stale_image_description_check,
+    image_without_description_check,
+    orphan_image_check,
+    stale_image_description_check,
 )
 from domain.lint.runner import lint_wiki
 from domain.repair.runner import repair_wiki
 from domain.tools.db import get_connection, open_db, seed_workspace_row
 from domain.verify import ContextPassage, FakeVerifier, verify_answer
 from domain.verify.models import image_source, split_source
+from domain.verify.page import verify_page
 from domain.verify.passages import split_passages
 from domain.verify.store import load_verification
-from domain.verify.page import verify_page
 from tests.helpers.fake_vision import FakeVisionClient
 from tests.helpers.image_ingest import CHART, COVER, config, fake_extract, figures, ingest, stored_pages
 from tests.unit.test_verify_page import add_page, add_source

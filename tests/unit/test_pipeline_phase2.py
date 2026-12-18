@@ -7,7 +7,6 @@ import json
 import shutil
 from pathlib import Path
 
-
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.ingestion.pipeline import ingest_file
 from domain.ingestion.wiki_generator import make_wiki_slug

@@ -10,7 +10,6 @@ no LLM.
 
 from domain.chat.overlap import coverage, is_supported
 
-
 # A faithful answer that reuses the source's vocabulary (the caución page).
 CAUCION_SOURCE = (
     "# Cauciones Bursátiles\n"

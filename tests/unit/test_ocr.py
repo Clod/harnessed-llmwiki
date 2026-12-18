@@ -14,8 +14,14 @@ import pytest
 
 from domain.ingestion import extractor, ocr
 from domain.ingestion.ocr import (
-    OcrNotConfiguredError, TesseractEngine, VisionEngine, apply_ocr, engine_status,
-    page_needs_ocr, pages_needing_ocr, strip_fence,
+    OcrNotConfiguredError,
+    TesseractEngine,
+    VisionEngine,
+    apply_ocr,
+    engine_status,
+    page_needs_ocr,
+    pages_needing_ocr,
+    strip_fence,
 )
 from tests.helpers.scanned_pdf import SPANISH_TEXT, scanned_pdf, text_pdf
 

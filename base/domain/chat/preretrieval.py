@@ -12,17 +12,20 @@ against. Everything here is derived from a `DatasetSource`; no LLM.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from domain import tracing
+from domain.chat import relevance as relevance_check
 from domain.chat.config import (
-    DEFAULT_NUMBER_TOLERANCE, DEFAULT_SOURCE_FRAGMENTS, DEFAULT_WIKI_FRAGMENTS,
+    DEFAULT_NUMBER_TOLERANCE,
+    DEFAULT_SOURCE_FRAGMENTS,
+    DEFAULT_WIKI_FRAGMENTS,
 )
 from domain.chat.dataset_tools import basis_of, format_rows_as_table
-from domain.chat import relevance as relevance_check
+from domain.chat.intent import IntentLists, base_collection, load_intent
 from domain.chat.refusal import (
     Refusal,
     fixed_sentence,
@@ -30,7 +33,6 @@ from domain.chat.refusal import (
     roster_suggestions,
     search_suggestions,
 )
-from domain.chat.intent import IntentLists, base_collection, load_intent
 from domain.chat.scope import (
     _mentions,
     _normalize,
@@ -43,9 +45,9 @@ from domain.chat.scope import (
     mentions_known_data,
 )
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
-from domain.prompts import load_prompt
 from domain.datasets.models import DatasetSource
 from domain.datasets.source import LocalMarkdownSource
+from domain.prompts import load_prompt
 from domain.text.stemming import stem_text
 from domain.text.stopwords import STOPWORDS, stopwords
 from domain.tools import retrieval
@@ -570,7 +572,7 @@ def plan_retrieval(
     doc_hits: list[str],
     has_data: bool,
     in_roster: bool,
-    collection_hits: list[str] = [],
+    collection_hits: list[str] = [],  # noqa: B006 — the function only reads the list
     beyond_roster: bool = False,
 ) -> RetrievalPlan:
     """Decide the plan. Order: blacklist first (refuse), then — for a covered

@@ -104,7 +104,7 @@ def _refused(calls: ModelCalls) -> bool:
 
 
 first_call = g.decision(node_id="model_call", note=N_("What text was injected into the prompt?"))
-for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS):
+for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS, strict=True):
     first_call = first_call.branch(g.match(ModelCalls, matches=_first(_node)).label(_label).to(call_steps[_node]))
 
 g.add(

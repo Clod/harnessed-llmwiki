@@ -193,7 +193,7 @@ def combine(db_path: str, text: str, lexical: list[dict], *, scope: str, limit: 
     try:
         near = store.nearest(db_path, session.embedder.query(session.vector_query),
                              session.embedder.name, scope=scope, limit=limit)
-    except Exception:
+    except Exception:  # noqa: BLE001 — the turn goes on with the keyword search
         logger.warning("vector search failed for %r; searching by keywords", text, exc_info=True)
         session.failed, session.fallback = True, "failed"
         return lexical

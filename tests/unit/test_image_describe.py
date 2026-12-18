@@ -16,11 +16,14 @@ import pytest
 
 from domain import tracing
 from domain.ingestion import describe
-from domain.ingestion.extractor import check_java
 from domain.ingestion.chunker import chunk_pages
 from domain.ingestion.describe import Vision
+from domain.ingestion.extractor import check_java
 from domain.ingestion.images import (
-    file_sha256, image_link, images_dir, replace_dir,
+    file_sha256,
+    image_link,
+    images_dir,
+    replace_dir,
 )
 from domain.ingestion.pipeline import ingest_file
 from domain.tools.db import get_connection
@@ -29,6 +32,7 @@ from domain.tools.search import search_chunks
 from tests.helpers.fake_vision import ANSWER, DECORATIVE_ANSWER, FakeVisionClient, answer
 from tests.helpers.image_ingest import CHART, COVER, EXTRACTION, config, fake_extract, figures, ingest, stored_pages
 from tests.helpers.pngs import png_bytes
+
 
 @pytest.fixture
 def ws(tmp_workspace):

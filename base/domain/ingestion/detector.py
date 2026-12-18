@@ -5,8 +5,8 @@ Uses mtime_ns as a fast pre-check; only computes SHA-256 when mtime changed.
 """
 
 import hashlib
-import sqlite3
 import logging
+import sqlite3
 from pathlib import Path
 
 logger = logging.getLogger(__name__)

@@ -18,20 +18,27 @@ from typing import Any
 
 from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.messages import (
-    ModelRequest, ModelResponse, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta,
-    ToolCallPart, UserPromptPart,
+    ModelRequest,
+    ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    TextPartDelta,
+    ToolCallPart,
+    UserPromptPart,
 )
 
 from domain import tracing
-from domain.chat.agent import create_agent
 from domain.chat import figure_check, relevance
+from domain.chat.agent import create_agent
+from domain.chat.condense import prompt as condense_user_prompt
+from domain.chat.condense import system_prompt as condense_prompt
 from domain.chat.config import DEFAULT_NUMBER_TOLERANCE, WikiAssistantConfig, load_config
 from domain.chat.guardrail import has_grounding, strip_refused_exchanges
+
 # `model_history` is imported here under the same name: callers use `chat.model_history`.
 from domain.chat.history import history_counts, model_history  # noqa: F401
 from domain.chat.postprocess import advisory_table
-from domain.chat.condense import prompt as condense_user_prompt
-from domain.chat.condense import system_prompt as condense_prompt
 from domain.chat.preretrieval import pre_retrieval_answer, with_open_page
 from domain.chat.workflow import input_checks, output_checks
 from domain.prompts import load_prompt

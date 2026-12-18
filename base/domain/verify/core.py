@@ -77,7 +77,7 @@ def verify_answer(
     best: dict[int, tuple[float, int]] = {}
     best_text: dict[int, tuple[float, int]] = {}
     best_image: dict[int, tuple[float, int]] = {}
-    for (i, j), score in zip(owners, scores):
+    for (i, j), score in zip(owners, scores, strict=True):
         if i not in best or score > best[i][0]:
             best[i] = (score, j)
         kind = best_image if passages[j].image else best_text

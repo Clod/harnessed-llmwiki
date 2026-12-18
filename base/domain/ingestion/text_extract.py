@@ -24,8 +24,14 @@ from domain.i18n import get_locale
 from domain.wiki_settings import load_images_config, load_wiki_language
 
 from .images import (
-    FIGURES_FILENAME, IMAGES_DIRNAME, RASTER_EXTENSIONS, enrich_figures, image_link, kept_name,
-    replace_dir, write_figures,
+    FIGURES_FILENAME,
+    IMAGES_DIRNAME,
+    RASTER_EXTENSIONS,
+    enrich_figures,
+    image_link,
+    kept_name,
+    replace_dir,
+    write_figures,
 )
 
 PAGE_CHARS = 4000

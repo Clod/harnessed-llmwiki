@@ -23,8 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "base"))
 
-from domain.rollback.revert import DirtyWiki, IndexUnavailable, RevertError  # noqa: E402
-from services import wiki as wiki_service  # noqa: E402
+from domain.rollback.revert import DirtyWiki, IndexUnavailable, RevertError
+from services import wiki as wiki_service
 
 
 def main(argv: list[str] | None = None) -> int:

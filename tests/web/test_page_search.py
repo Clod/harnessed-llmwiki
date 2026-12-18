@@ -1,7 +1,6 @@
 """The text search of the index column: the "Text" switch and GET /w/{wiki}/search."""
 
 from domain.tools.wiki_fs import create_page
-
 from tests.web.conftest import WIKI_ID
 
 

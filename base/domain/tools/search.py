@@ -2,6 +2,7 @@
 
 import logging
 import re
+import sqlite3
 from dataclasses import dataclass, field
 
 from domain.text.stemming import stem_fts_query, stem_text
@@ -54,7 +55,7 @@ def search_chunks(
     with get_connection(db_path) as conn:
         try:
             rows = conn.execute(sql, params).fetchall()
-        except Exception:
+        except sqlite3.Error:
             logger.warning("FTS5 search failed for query %r", query, exc_info=True)
             return []
 

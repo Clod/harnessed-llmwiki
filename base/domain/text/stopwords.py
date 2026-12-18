@@ -33,7 +33,7 @@ STOPWORDS: dict[str, frozenset[str]] = {
         # From the former Tier-2 list of domain/chat/overlap.py, merged here so
         # each language has one set (design_stemming.md, decision 11).
         "el", "la", "un", "lo", "al", "de", "en", "a", "y", "o", "u", "e", "se",
-        "su", "sin", "si", "no", "es", "ser", "estos", "ha", "han", "ya", "le",
+        "su", "sin", "si", "no", "es", "ser", "ha", "han", "ya", "le",
         "me", "te", "fue", "tiene", "tienen", "puede", "pueden", "porque",
         "tambien", "también", "solo", "cada", "sea", "ni", "cuanto", "cuánto",
     }),

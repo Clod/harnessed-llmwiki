@@ -12,6 +12,7 @@ that builds an LLM client decides what to require.
 """
 
 from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Project root = parent of base/. The web Settings screen writes the models to this file.

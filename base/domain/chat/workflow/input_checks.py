@@ -35,10 +35,11 @@ from pydantic_graph import GraphBuilder, StepContext, TypeExpression
 
 from domain.chat import preretrieval
 from domain.chat.preretrieval import PreRetrievalTurn
-from domain.tools import retrieval
+
 # `Refused` and `AgentCall` are the outputs of the graph; `_pre_retrieval_turn`
 # and the tests import them from this module.
 from domain.chat.workflow.catalog import N_, AgentCall, Refused, register, trace_decisions
+from domain.tools import retrieval
 
 Ctx = StepContext[PreRetrievalTurn, None, PreRetrievalTurn]
 
@@ -240,12 +241,12 @@ AGENT_LABELS = (
 # ends the checks with a plan goes to C_OPEN_PAGE_NOTE, Q_SYNONYMS and Q_PROMPT, which build the prompt,
 # and then here.
 agent = g.decision(node_id="agent", note=N_("What text was injected into the prompt?"))
-for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS):
+for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS, strict=True):
     agent = agent.branch(g.match(PreRetrievalTurn, matches=_calls(_node)).label(_label).to(agent_calls[_node]))
 
 g.add(
     g.edge_from(g.start_node).to(history_steps[0]),
-    *(g.edge_from(a).to(b) for a, b in zip(history_steps, history_steps[1:])),
+    *(g.edge_from(a).to(b) for a, b in zip(history_steps, history_steps[1:], strict=False)),
     g.edge_from(history_steps[-1]).to(question),
     g.edge_from(question).to(normalize),
     g.edge_from(normalize).to(blacklist),
@@ -373,7 +374,7 @@ agent_open_page_note = register(sg, "C_OPEN_PAGE_NOTE")
 agent_refuse_blacklist = register(sg, "R_BLACKLIST")
 sg.add(
     sg.edge_from(sg.start_node).to(agent_history[0]),
-    *(sg.edge_from(a).to(b) for a, b in zip(agent_history, agent_history[1:])),
+    *(sg.edge_from(a).to(b) for a, b in zip(agent_history, agent_history[1:], strict=False)),
     sg.edge_from(agent_history[-1]).to(agent_blacklist),
     sg.edge_from(agent_blacklist).to(
         sg.decision(node_id="after_Q_IN_BLACKLIST", note=N_("Does the question name a blacklisted term?"))

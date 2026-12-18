@@ -26,10 +26,10 @@ from .data_tools import DATA_TOOL_NAMES, TOOL_SPECS, allowed_values, make_data_t
 from .formulae import projected_gain, tea
 from .instrument_attrs import InstrumentAttributes, attributes_from_meta
 from .requirements import (
-    default_manifest_path,
-    load_default_requirements,
     CategoryRequirements,
     FinanceRequirements,
+    default_manifest_path,
+    load_default_requirements,
     load_requirements_file,
     parse_requirements_markdown,
 )

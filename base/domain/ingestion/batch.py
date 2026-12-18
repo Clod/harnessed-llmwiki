@@ -16,12 +16,15 @@ very end. This speeds up processing significantly and keeps the git history clea
 
 # Import the standard logging library to log batch progress and alerts
 import logging
-# Import datetime and timezone to generate UTC timestamps for the log files
-from datetime import datetime, timezone
+
+# Import Callable to define standard signature types for callback functions
+from collections.abc import Callable
+
+# Import datetime and UTC to generate UTC timestamps for the log files
+from datetime import UTC, datetime
+
 # Import Path to handle cross-platform directory paths
 from pathlib import Path
-# Import Callable to define standard signature types for callback functions
-from typing import Callable
 
 # Import core pipeline elements:
 # - IngestResult: Dataclass tracking success/fail status for a file
@@ -29,15 +32,19 @@ from typing import Callable
 # - _init_wiki_workspace: Prepares folders like wiki/concepts/ if missing
 # - ingest_file: The standard single-file ingestion executor
 from domain import tracing
-from .describe import Vision
-from .pipeline import IngestResult, _all_concept_names, _init_wiki_workspace, ingest_file
-# Import the function that uses LLMs to structure a global wiki overview document
-from .wiki_generator import update_overview
+from domain.messages import M_
+
+# Import git utilities to initialize tracking and commit all newly updated files
+from domain.tools.git_ops import auto_commit, init_wiki_repo
+
 # Import filesystem helper to write/append log lines to a page on disk
 from domain.tools.wiki_fs import append_to_page
-# Import git utilities to initialize tracking and commit all newly updated files
-from domain.tools.git_ops import init_wiki_repo, auto_commit
-from domain.messages import M_
+
+from .describe import Vision
+from .pipeline import IngestResult, _all_concept_names, _init_wiki_workspace, ingest_file
+
+# Import the function that uses LLMs to structure a global wiki overview document
+from .wiki_generator import update_overview
 
 # Initialize a logger for this module
 logger = logging.getLogger(__name__)
@@ -146,7 +153,7 @@ def batch_ingest(
                 # E. Save the updated overview back to disk
                 (workspace / "wiki" / "overview.md").write_text(new_overview, encoding="utf-8")
                 i10.payload("overview", new_overview, channel="markdown", ext="md")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — the overview must not fail the batch
             logger.warning("Batch overview update failed: %s", exc)
 
         # ── Optional lint ─────────────────────────────────────────────────────────
@@ -160,7 +167,7 @@ def batch_ingest(
                     lint_report = lint_wiki(db_path, workspace)
                     i13.set(issues=len(lint_report.issues))
                 _cb(M_("🩺 Lint: %(summary)s", summary=lint_report.summary()))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — the lint must not fail the batch
                 logger.warning("Batch lint failed: %s", exc)
                 lint_report = None
         else:
@@ -168,7 +175,7 @@ def batch_ingest(
 
         # ── Single log entry for the whole batch ─────────────────────────────────
         # Group results into status categories to print a beautiful markdown log section.
-        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+        timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M")
         ingested = [r for r in results if r.status == "ingested"]
         skipped  = [r for r in results if r.status == "skipped"]
         failed   = [r for r in results if r.status == "failed"]

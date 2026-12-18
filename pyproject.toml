@@ -79,10 +79,14 @@ vector = [
 [tool.ruff]
 exclude = [".trellis", ".venv", ".claude", ".agent"]
 line-length = 120
+# The packages `domain` and `services` live in `base/`: with `base` in `src`, the import
+# sorter (I001) groups them with the first-party packages, as `extraPaths` does for pyright.
+src = [".", "base"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W"]
-ignore = ["E501"]
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "RUF100"]
+# B008: FastAPI declares `Depends` and `Form` as default values of the route parameters.
+ignore = ["E501", "B008"]
 
 # The packages `domain` and `services` live in `base/`; the entry points add `base/` to
 # `sys.path` at run time, and `extraPaths` resolves them for the type checker.

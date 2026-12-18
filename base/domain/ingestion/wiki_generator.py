@@ -17,7 +17,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from domain.datasets.frontmatter import render_frontmatter, split_frontmatter
@@ -280,7 +280,7 @@ def build_summary_page(
     "Figures" section after the model's text, before the source information.
     """
     loc = get_locale(language)
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d")
     title = _title_from_filename(doc_meta["filename"])
 
     # The text of an image file is wholly generated: the code says so, not the model (D11).
@@ -290,7 +290,7 @@ def build_summary_page(
     concept_links = ""
     if extraction.concepts:
         slugs = [make_wiki_slug(c.name) for c in extraction.concepts]
-        items = [f"- [{c.name}](../concepts/{s}.md)" for c, s in zip(extraction.concepts, slugs)]
+        items = [f"- [{c.name}](../concepts/{s}.md)" for c, s in zip(extraction.concepts, slugs, strict=True)]
         concept_links = f"\n## {loc.h_related_concepts}\n\n" + "\n".join(items) + "\n"
 
     return (
@@ -548,7 +548,7 @@ def build_wiki_page(
 ) -> str:
     """Legacy: call the LLM and return the full wiki page markdown string."""
     content = _prepare_content(page_contents)
-    ingested_at = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ingested_at = datetime.now(UTC).strftime("%Y-%m-%d")
     title = _title_from_filename(doc_meta["filename"])
 
     user_msg = load_prompt("ingest_user_template", "en").format(

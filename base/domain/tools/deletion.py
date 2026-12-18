@@ -9,8 +9,8 @@ from pathlib import Path
 
 from domain.datasets.frontmatter import parse_frontmatter, render_frontmatter, split_frontmatter
 from domain.ingestion.images import document_dir
-from domain.repair.report import RepairResult
 from domain.messages import M_
+from domain.repair.report import RepairResult
 
 logger = logging.getLogger(__name__)
 
@@ -274,7 +274,7 @@ def delete_source(
             file_removed=file_removed,
         )
 
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — returned as a failed SourceDeletion
         logger.error("delete_source failed for %s: %s", doc_id, exc)
         return SourceDeletion(
             check="delete_source",

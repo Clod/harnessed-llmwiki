@@ -5,8 +5,8 @@ Regression: pipeline-generated concept pages previously never linked to one
 another (inject_see_also was only wired into the chat "Save to wiki" path).
 """
 
-from domain.ingestion.pipeline import crosslink_wiki_pages
 from domain.i18n import get_locale
+from domain.ingestion.pipeline import crosslink_wiki_pages
 from domain.tools.wiki_fs import create_page, read_page
 from tests.helpers.workspace import WorkspaceFixture
 

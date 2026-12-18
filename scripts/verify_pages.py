@@ -73,9 +73,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def verification_pages(wiki) -> list[str]:
-    from services.wiki import list_pages
-    from services.verification import page_id
     from domain.tools.db import get_connection
+    from services.verification import page_id
+    from services.wiki import list_pages
 
     with get_connection(wiki.db_path) as conn:
         indexed = {page_id(r["relative_path"]) for r in conn.execute(

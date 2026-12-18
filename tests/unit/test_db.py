@@ -2,6 +2,8 @@
 
 import sqlite3
 
+import pytest
+
 from domain.tools.db import get_connection, open_db
 
 
@@ -60,11 +62,8 @@ def test_get_connection_closes_on_exit(tmp_path) -> None:
     with get_connection(db_path) as conn:
         assert isinstance(conn, sqlite3.Connection)
     # After the context, the connection should be closed — writing to it raises
-    try:
+    with pytest.raises(sqlite3.ProgrammingError):
         conn.execute("SELECT 1")
-        assert False, "Expected connection to be closed"
-    except Exception:
-        pass
 
 
 def test_get_connection_row_factory(tmp_path) -> None:

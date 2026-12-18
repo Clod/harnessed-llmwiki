@@ -130,9 +130,9 @@ def model_call_diagram(path_ids) -> str:
         return ""
     ids = [f"n{n}" for n in range(len(chain))]
     lines = ["stateDiagram-v2"]
-    lines += [f'  state "{_label(node)}" as {i}' for i, node in zip(ids, chain)]
+    lines += [f'  state "{_label(node)}" as {i}' for i, node in zip(ids, chain, strict=True)]
     lines.append("")
-    lines += [f"  {a} --> {b}" for a, b in zip(["[*]", *ids], ids)]
+    lines += [f"  {a} --> {b}" for a, b in zip(["[*]", *ids], ids, strict=False)]
     return _with_style("\n".join(lines), ids)
 
 

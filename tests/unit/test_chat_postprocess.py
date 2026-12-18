@@ -23,7 +23,6 @@ from domain.chat.postprocess import (
     ensure_citation,
 )
 
-
 # ── message fabricators (no LLM) ─────────────────────────────────────────────
 
 def _tool_return(tool_name: str, content: str) -> ModelRequest:
@@ -367,6 +366,7 @@ def test_an_answer_with_a_reference_line_gets_the_note_as_an_addition():
 
 def test_the_word_referencia_in_the_prose_is_not_a_citation():
     from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
+
     from domain.chat.postprocess import ensure_citation
     messages = [
         ModelResponse(parts=[ToolCallPart(tool_name="query_dataset", args={"categoria": "dolar"},

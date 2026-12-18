@@ -10,7 +10,8 @@ from domain.tools.wiki_fs import create_page
 from domain.verify import FakeVerifier
 from services import chat
 from services.wiki import open_wiki, save_page
-from tests.unit.test_chat_context import BODY, agents as make_agents, tool_messages
+from tests.unit.test_chat_context import BODY, tool_messages
+from tests.unit.test_chat_context import agents as make_agents
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

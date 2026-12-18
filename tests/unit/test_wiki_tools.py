@@ -7,7 +7,11 @@ LLM and is covered by manual / E2E testing.
 
 
 from domain.chat.wiki_tools import (
-    draft_wiki_page, read_wiki_page, save_to_wiki, search_wiki_fts, write_wiki_page,
+    draft_wiki_page,
+    read_wiki_page,
+    save_to_wiki,
+    search_wiki_fts,
+    write_wiki_page,
 )
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.tools.wiki_fs import create_page
@@ -106,6 +110,7 @@ def test_search_wiki_fts_no_results(tmp_workspace: WorkspaceFixture) -> None:
 def test_search_wiki_fts_respects_wiki_scope(tmp_workspace: WorkspaceFixture) -> None:
     """search_wiki_fts must not return source-kind documents."""
     import uuid
+
     from domain.tools.db import get_connection
 
     # Insert a source doc with the same content

@@ -103,7 +103,7 @@ def _estimar_alternativas(
         result = estimate_alternatives(
             monto, horizonte_meses, requirements, source, moneda
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — the model reads the failure as the tool result
         logger.warning("estimar_alternativas failed: %s", exc)
         return f"No se pudo estimar alternativas: {exc}"
     return render_markdown(result)

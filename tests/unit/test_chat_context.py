@@ -6,8 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic_ai import AgentRunResultEvent
-from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
-from pydantic_ai.messages import ModelRequest, ToolReturnPart
+from pydantic_ai.messages import ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta, ToolReturnPart
 from pydantic_ai.usage import RunUsage
 
 from domain.chat.guardrail import REFUSAL_EN

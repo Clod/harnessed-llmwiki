@@ -15,7 +15,6 @@ A DOCX never goes through OCR: LibreOffice writes its text as text.
 """
 
 from __future__ import annotations
-from domain.messages import M_
 
 import base64
 import io
@@ -23,8 +22,11 @@ import logging
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
+
+from domain.messages import M_
 
 from .pdf_extract import extract_pdf
 
@@ -203,7 +205,7 @@ class VisionEngine:
                 try:
                     png = _render_png(document[number - 1])
                     results.append((number, self._read_page(png, language)))
-                except Exception as exc:  # one page fails alone
+                except Exception as exc:  # noqa: BLE001 — one page fails alone
                     failures += 1
                     logger.warning("OCR failed on page %d of %s: %s", number, pdf_path.name, exc)
                     if progress:

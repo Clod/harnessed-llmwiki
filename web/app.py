@@ -17,16 +17,28 @@ if str(ROOT / "base") not in sys.path:
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import HTMLResponse, PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
-from starlette.datastructures import MutableHeaders  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
+from starlette.datastructures import MutableHeaders  # noqa: E402
 
+from domain.tools.db import SchemaMismatchError  # noqa: E402
 from domain.vectors.embedder import Embedder  # noqa: E402
 from domain.verify.verifier import Verifier  # noqa: E402
-from domain.tools.db import SchemaMismatchError  # noqa: E402
 from web import i18n  # noqa: E402
 from web.deps import status_label  # noqa: E402
 from web.i18n import _  # noqa: E402
-from web.routes import audit, chat, datasets, history, ingest, lang, pages, picker, relations, tools, vocabulary  # noqa: E402
+from web.routes import (  # noqa: E402
+    audit,
+    chat,
+    datasets,
+    history,
+    ingest,
+    lang,
+    pages,
+    picker,
+    relations,
+    tools,
+    vocabulary,
+)
 from web.routes import settings as wiki_settings  # noqa: E402
 from web.settings import WebSettings  # noqa: E402
 from web.state import AgentsFactory, AppState, UnknownWiki  # noqa: E402

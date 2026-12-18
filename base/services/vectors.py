@@ -15,7 +15,6 @@ from domain.messages import M_
 from domain.vectors import store
 from domain.vectors.embedder import MODEL_NAME, Embedder
 from domain.wiki_settings import load_vectors_config
-
 from services.wiki import Wiki
 
 logger = logging.getLogger(__name__)

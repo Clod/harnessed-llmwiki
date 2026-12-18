@@ -29,6 +29,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   job of the engine tests now runs pyright in `basic` mode, and one error fails the job. Most
   fixes are explicit checks of `None` on a value that an earlier step of the workflow sets. The
   engine and web test suites pass without changes.
+- **The lint runs the rules that the code already names** (`[tool.ruff.lint]` in
+  `pyproject.toml`). The code had 43 `# noqa: BLE001` comments for a rule that ruff did not
+  run, so the comments suppressed nothing. Another 16 handlers caught `Exception` and gave no
+  reason. Ruff now also checks the order of the imports (`I`), likely bugs (`B`), outdated
+  syntax (`UP`), handlers of `Exception` (`BLE`) and unused `noqa` comments (`RUF100`). Those
+  16 handlers now name a narrower exception or a reason, and each `zip` says with `strict`
+  whether its sequences must have the same length. A test of `get_connection` caught its own
+  `AssertionError` and could not fail: it now uses `pytest.raises`.
 
 ## [0.7.0] - 2026-12-18
 

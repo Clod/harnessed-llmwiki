@@ -1,6 +1,6 @@
 """Lint orchestrator."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .checks import (
@@ -18,7 +18,10 @@ from .checks import (
     vocabulary_check,
 )
 from .image_checks import (
-    image_without_description_check, missing_image_check, orphan_image_check, stale_image_description_check,
+    image_without_description_check,
+    missing_image_check,
+    orphan_image_check,
+    stale_image_description_check,
 )
 from .report import LintReport
 
@@ -77,5 +80,5 @@ def lint_wiki(
 
     return LintReport(
         issues=issues,
-        checked_at=datetime.now(timezone.utc).isoformat(),
+        checked_at=datetime.now(UTC).isoformat(),
     )

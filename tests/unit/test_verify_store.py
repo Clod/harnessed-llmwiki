@@ -3,8 +3,7 @@ import pytest
 
 from domain.tools.db import get_connection, open_db, seed_workspace_row
 from domain.tools.wiki_fs import create_page, delete_page, write_page_content
-from domain.verify import SentenceResult, VerificationReport
-from domain.verify import store
+from domain.verify import SentenceResult, VerificationReport, store
 
 
 @pytest.fixture

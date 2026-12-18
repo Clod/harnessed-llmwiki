@@ -5,6 +5,7 @@ from pathlib import Path
 
 from domain.lint.report import LintReport
 from domain.messages import M_
+
 from .actions import (
     repair_contradiction,
     repair_data_gap,

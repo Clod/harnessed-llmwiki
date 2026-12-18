@@ -15,8 +15,8 @@ from sse_starlette.sse import EventSourceResponse
 from domain import tracing
 from domain.chat.config import DEFAULT_VERIFY_THRESHOLD, load_config
 from domain.chat.postprocess import injected_pages, resolve_injected
-from domain.datasets.frontmatter import split_frontmatter
 from domain.chat.relevance import choice as relevance_choice
+from domain.datasets.frontmatter import split_frontmatter
 from domain.verify import verify_answer
 from domain.wiki_settings import LEXICAL, search_mode
 from services import chat as chat_service
@@ -24,8 +24,14 @@ from services.wiki import list_pages, source_names
 from web.deps import BUSY, MODE_LABELS, described_marks, get_state, get_templates, index_groups
 from web.i18n import N_, _, format_number, ngettext
 from web.render import (
-    SENTENCE_CLASS, data_tables_html, figure_marks, page_url, render_marked, render_markdown,
-    render_verified, retrieved_html,
+    SENTENCE_CLASS,
+    data_tables_html,
+    figure_marks,
+    page_url,
+    render_markdown,
+    render_marked,
+    render_verified,
+    retrieved_html,
 )
 from web.state import AppState, Message, Turn, Verification
 

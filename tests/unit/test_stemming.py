@@ -22,7 +22,6 @@ from domain.tools.db import SchemaMismatchError, open_db, seed_workspace_row
 from domain.tools.search import search_chunks
 from domain.tools.wiki_fs import create_page
 
-
 # ── 1. stem_text ─────────────────────────────────────────────────────────────
 
 def test_plural_and_singular_reach_the_same_string():

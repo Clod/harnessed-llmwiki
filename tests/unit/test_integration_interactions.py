@@ -92,7 +92,7 @@ def test_the_revert_route_of_a_text_wiki_is_a_reindex_that_needs_no_java(text_hi
 # ── 4. Relations graph and the new formats (relations-graph + text-formats) ──
 
 def test_a_md_and_a_txt_source_are_source_nodes_of_the_graph(text_history):
-    from services.wiki import open_wiki, graph
+    from services.wiki import graph, open_wiki
 
     ws, _ = text_history
     data = graph(open_wiki(ws.workspace))
@@ -152,7 +152,7 @@ def test_reverting_to_the_point_before_a_reviewed_save_removes_the_page(text_his
 def test_a_regenerated_summary_of_a_spanish_wiki_is_spanish_and_a_save_still_makes_one_commit(tmp_workspace):
     from domain.i18n import get_locale
     from services import chat as chat_service
-    from services.wiki import open_wiki, history
+    from services.wiki import history, open_wiki
     from tests.helpers.fake_llm import FakeLLMClient
 
     ws = tmp_workspace

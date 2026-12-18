@@ -23,8 +23,8 @@ reaches the step. `stem_text` and `blacklist_term` come from their own modules.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 from pydantic_graph import GraphBuilder, Step, StepContext
@@ -34,16 +34,22 @@ from pydantic_graph.paths import LabelMarker
 
 from domain import tracing
 from domain.chat import condense as condensation
-from domain.chat import figure_check, history, preretrieval
-from domain.chat import relevance
+from domain.chat import figure_check, history, preretrieval, relevance
 from domain.chat.config import DEFAULT_NUMBER_TOLERANCE
 from domain.chat.figure_check import FigureCheck
 from domain.chat.guardrail import (
-    count_refused, has_grounding, mark_refused_exchanges,
+    count_refused,
+    has_grounding,
+    mark_refused_exchanges,
 )
 from domain.chat.overlap import coverage
 from domain.chat.postprocess import (
-    advisory_table, answer_with_table, ensure_citation, injected_pages, mark_injected, mark_uncited,
+    advisory_table,
+    answer_with_table,
+    ensure_citation,
+    injected_pages,
+    mark_injected,
+    mark_uncited,
 )
 from domain.chat.preretrieval import PreRetrievalTurn
 from domain.chat.refusal import Refusal, RefusalCause, is_refusal
@@ -182,7 +188,7 @@ async def compact_tables(ctx: QCtx) -> QuestionState:
     turn = ctx.state
     before = turn.kept
     turn.kept = history.compact_tables(before)
-    tracing.mark("C_DROP_TABLES", R, compacted=sum(1 for old, new in zip(before, turn.kept) if old is not new))
+    tracing.mark("C_DROP_TABLES", R, compacted=sum(1 for old, new in zip(before, turn.kept, strict=True) if old is not new))
     return turn
 
 

@@ -91,9 +91,9 @@ def split_passages(page: ContextPassage, max_chars: int) -> list[Passage]:
         units: list[str] = []
 
         def flush() -> None:
-            for chunk in _pack(units, room, "\n\n"):
-                passages.append(Passage(page.page, prefix + chunk))
-            units.clear()
+            for chunk in _pack(units, room, "\n\n"):  # noqa: B023 — flush runs inside this iteration
+                passages.append(Passage(page.page, prefix + chunk))  # noqa: B023 — flush runs inside this iteration
+            units.clear()  # noqa: B023 — flush runs inside this iteration
 
         for paragraph in _PARAGRAPH_BREAK.split(body.strip()):
             paragraph = paragraph.strip()

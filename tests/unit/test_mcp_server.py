@@ -19,9 +19,10 @@ import time
 from pathlib import Path
 
 import pytest
-from domain.verify import FakeVerifier, nli
 from mcp import Client, MCPError, StdioServerParameters
 from mcp.client.stdio import stdio_client
+
+from domain.verify import FakeVerifier, nli
 
 ROOT = Path(__file__).resolve().parents[2]
 INVALID_PARAMS = -32602

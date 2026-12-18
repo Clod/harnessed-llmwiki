@@ -7,7 +7,13 @@ from domain.tools.references import update_references
 from domain.tools.wiki_fs import create_page, write_page_content
 from domain.verify import FakeVerifier, store
 from domain.verify.page import (
-    CHAT, CONCEPT, SUMMARY, current_state, generated_texts, resolve_context, verify_page,
+    CHAT,
+    CONCEPT,
+    SUMMARY,
+    current_state,
+    generated_texts,
+    resolve_context,
+    verify_page,
 )
 
 SOURCE_A = "El plazo fijo UVA ajusta el capital por inflación. Tiene un plazo mínimo de 180 días."

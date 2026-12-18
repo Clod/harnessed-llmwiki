@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from functools import lru_cache
+from functools import cache
 from typing import Protocol
 
 import snowballstemmer
@@ -48,7 +48,7 @@ class _Stemmer(Protocol):
     def stemWord(self, word: str) -> str: ...
 
 
-@lru_cache(maxsize=None)
+@cache
 def _stemmer(language: str) -> _Stemmer:
     """The Snowball stemmer of `language`, created once per language."""
     algorithm = _ALGORITHMS.get((language or "en").lower(), "english")

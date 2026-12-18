@@ -3,15 +3,14 @@ the coverage roster check (Q_IN_ROSTER, Q_CONDENSED). The short texts of the nod
 tests/web/test_audit.py: they live in web/, which needs the `web` group."""
 
 import asyncio
-from dataclasses import replace
 import json
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 from pydantic_ai import AgentRunResultEvent
-from pydantic_ai.messages import ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
-from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.messages import ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta, ToolReturnPart
 
 from domain import tracing
 from domain.chat.scope import matched_terms, mentions_known_data

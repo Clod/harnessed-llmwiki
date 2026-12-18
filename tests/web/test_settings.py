@@ -10,8 +10,8 @@ import pytest
 
 import config
 from domain import prompts
-from domain.ingestion import ocr
 from domain.chat.config import load_config
+from domain.ingestion import ocr
 from tests.web.conftest import WIKI_ID, fake_agents
 from web.app import create_app
 
@@ -67,8 +67,8 @@ def test_a_spanish_wiki_without_a_prompt_shows_and_restores_the_spanish_default(
     default = prompts.load_prompt("system_prompt", "es").strip()
     first = default.splitlines()[0]
     assert first[:40] != prompts.load_prompt("system_prompt", "en").splitlines()[0][:40]
-    assert re.search(r'data-default="%s' % re.escape(first[:40]), html)       # the restore button's value
-    assert re.search(r'>%s' % re.escape(first[:40]), html)                      # the text shown now
+    assert re.search(f'data-default="{re.escape(first[:40])}', html)       # the restore button's value
+    assert re.search(f'>{re.escape(first[:40])}', html)                      # the text shown now
 
 
 def test_saving_changes_the_file_keeping_comments_and_other_sections(client, config_wiki):
@@ -107,6 +107,7 @@ def test_the_next_chat_turn_uses_the_saved_prompt(settings, home):
         return fake_agents("Cinderella lost a glass slipper.")
 
     from fastapi.testclient import TestClient
+
     from web.i18n import COOKIE
     app = create_app(settings, agents_factory=factory)
     client = TestClient(app, follow_redirects=False, cookies={COOKIE: "es"})
@@ -238,6 +239,7 @@ def test_a_missing_env_file_is_created(client, app, tmp_path):
 
 def test_the_next_question_builds_the_agents_with_the_new_model(env_file, settings, tmp_path):
     from fastapi.testclient import TestClient
+
     from tests.web.conftest import SPANISH
 
     built = []

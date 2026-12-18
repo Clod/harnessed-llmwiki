@@ -29,7 +29,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -40,9 +40,23 @@ from domain.wiki_settings import ImagesConfig
 
 from .formats import IMAGE_EXTENSIONS
 from .images import (
-    DECORATIVE, DESC_SUFFIX, DUPLICATE, FAILED, IMAGE_LINK_RE, IMAGES_DIRNAME, OVER_LIMIT,
-    TOO_SMALL, alt_page, desc_name, document_dir, enrich_figures, file_sha256, image_size,
-    read_description, read_figures, write_figures,
+    DECORATIVE,
+    DESC_SUFFIX,
+    DUPLICATE,
+    FAILED,
+    IMAGE_LINK_RE,
+    IMAGES_DIRNAME,
+    OVER_LIMIT,
+    TOO_SMALL,
+    alt_page,
+    desc_name,
+    document_dir,
+    enrich_figures,
+    file_sha256,
+    image_size,
+    read_description,
+    read_figures,
+    write_figures,
 )
 
 logger = logging.getLogger(__name__)
@@ -283,7 +297,7 @@ def _write_description(path: Path, sha: str, vision: Vision, prompt_sha: str, la
                        answer: dict, tokens_in: int, tokens_out: int) -> None:
     path.write_text(json.dumps({
         "image_sha256": sha, "model": vision.model, "prompt_sha256": prompt_sha, "language": language,
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tokens_input": tokens_in, "tokens_output": tokens_out, "answer": answer,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -369,7 +383,7 @@ def describe_images(
     if dry_run:
         return DescribeResult(list(page_contents), images=len(figures), outcomes=outcomes)
 
-    for fig, outcome in zip(figures, outcomes):
+    for fig, outcome in zip(figures, outcomes, strict=True):
         fig["description"] = (desc_name(outcome.file) if outcome.kind == "described"
                               else outcome.reason if outcome.kind in ("skipped", "decorative") else "")
         if outcome.kind == "skipped":

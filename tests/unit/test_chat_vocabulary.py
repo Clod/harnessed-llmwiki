@@ -15,7 +15,6 @@ from domain.chat.vocabulary import (
     write_generated_aliases,
 )
 
-
 # ── normalize (reused from scope) ─────────────────────────────────────────────
 
 def test_normalize_folds_case_accents_underscore() -> None:

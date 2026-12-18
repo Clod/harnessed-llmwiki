@@ -10,7 +10,6 @@ from domain.datasets.frontmatter import parse_frontmatter, render_frontmatter, s
 from domain.tools.wiki_fs import create_page
 from tests.helpers.workspace import WorkspaceFixture
 
-
 # ── render_frontmatter ────────────────────────────────────────────────────────
 
 def test_render_frontmatter_fixed_key_order_and_omits_empty() -> None:

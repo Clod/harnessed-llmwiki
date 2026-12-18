@@ -440,9 +440,9 @@ def test_a_stale_version_is_refused_and_the_message_survives_the_redirect(client
 def test_an_error_text_with_url_characters_is_encoded_in_the_redirect(client, wiki, monkeypatch):
     """Defect A.3.2: `html.escape` does not encode a URL; `urlencode` does. The values of the
     notice travel in the URL, the text does not."""
+    import web.routes.pages as pages_routes
     from domain.messages import M_
     from services.wiki import PageConflict
-    import web.routes.pages as pages_routes
 
     def refuse(*args, **kwargs):
         raise PageConflict(M_("%(page)s changed since it was opened (version %(version)s)",
@@ -460,8 +460,8 @@ def test_an_error_text_with_url_characters_is_encoded_in_the_redirect(client, wi
 
 
 def _set_topics(wiki, page, topics):
-    from services.wiki import save_page
     from domain.datasets.frontmatter import split_frontmatter
+    from services.wiki import save_page
     body = split_frontmatter(read_page(wiki, page))[1]
     save_page(wiki, page, body, None, topics=topics)
 
@@ -603,7 +603,7 @@ def test_a_txt_source_is_served_inline_as_utf8_text(client, wiki):
     assert response.headers["content-type"] == "text/plain; charset=utf-8"
     assert "content-disposition" not in response.headers
     assert response.headers["cache-control"] == "no-cache"
-    assert response.content == "Canción <b>no html</b>".encode("utf-8")
+    assert response.content == "Canción <b>no html</b>".encode()
 
 
 def test_a_cp1252_txt_source_is_served_converted_to_utf8(client, wiki):

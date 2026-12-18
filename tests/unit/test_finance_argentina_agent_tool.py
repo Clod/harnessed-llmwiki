@@ -65,9 +65,10 @@ def test_old_path_is_an_alias_of_the_new_package():
     `domain.extensions.finance_argentina`, so monkeypatching either name acts on both."""
     import sys
 
-    import domain.finance_argentina as old
-    import domain.extensions.finance_argentina as new
     from domain.finance_argentina.agent_tool import estimar_alternativas as old_tool
+
+    import domain.extensions.finance_argentina as new
+    import domain.finance_argentina as old
 
     assert old_tool is estimar_alternativas
     assert old.tea is new.tea

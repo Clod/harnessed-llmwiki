@@ -11,11 +11,11 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 
 from domain.chat.config import load_config
+from domain.messages import M_
 from domain.tools.db import get_connection
 from domain.verify import store
 from domain.verify.page import PageOutcome, current_state, pages_with_context, verify_page
 from domain.verify.verifier import Verifier
-from domain.messages import M_
 from services.wiki import Wiki
 
 Progress = Callable[[str], None]

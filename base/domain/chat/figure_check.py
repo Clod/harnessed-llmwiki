@@ -26,7 +26,6 @@ from domain.verify.checkable import is_citation_line
 from domain.verify.figures import FigureReport, check_figures
 from domain.verify.models import ContextPassage
 
-
 # The origin of a value that a message of the user wrote.
 QUESTION = "pregunta"
 

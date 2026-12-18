@@ -12,8 +12,8 @@ import re
 from collections.abc import Iterable
 
 from domain.chat import refusal
-from domain.chat.postprocess import TABLE_NOTE
 from domain.chat.guardrail import LEGACY_REFUSALS, REFUSAL_EN, REFUSAL_ES
+from domain.chat.postprocess import TABLE_NOTE
 from domain.verify.models import Sentence
 
 # `Referencia: x`, `**Fuente:** y`, `- Fuentes: z`, in Spanish and English, also with

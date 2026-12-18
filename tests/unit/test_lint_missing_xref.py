@@ -2,10 +2,10 @@
 
 import uuid
 
+from domain.lint.checks import missing_xref_check
 from domain.tools.db import get_connection
 from domain.tools.references import update_references
 from domain.tools.wiki_fs import create_page
-from domain.lint.checks import missing_xref_check
 from tests.helpers.workspace import WorkspaceFixture
 
 _BASE = (

@@ -13,8 +13,10 @@ program (letting other users continue their actions while database searches are 
 # Import standard logging library to record database search issues
 import asyncio
 import logging
+
 # Import aiosqlite for asynchronous (non-blocking) SQLite operations
 import aiosqlite
+
 # Import RunContext from pydantic_ai to access shared dependencies (the database path)
 from pydantic_ai import RunContext
 
@@ -101,7 +103,7 @@ async def _search_source_chunks(ctx: RunContext[str], query: str, limit: int = 1
                                        scope="sources", limit=limit)
         found = retrieval.record(rows, lexical)
 
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — the model reads the failure as the tool result
         # If the database or query fails, log it and return a message guiding the AI
         logger.warning("FTS5 search failed for %r: %s", query, exc)
         return f"Search failed for '{query}': {exc}. Try simpler or different search terms.", False, {}

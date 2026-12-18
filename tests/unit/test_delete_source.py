@@ -4,11 +4,9 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
-
-from domain.tools.deletion import delete_source
 from domain.tools.db import get_connection
+from domain.tools.deletion import delete_source
 from tests.helpers.workspace import WorkspaceFixture
-
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 

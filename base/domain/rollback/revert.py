@@ -25,11 +25,11 @@ from pathlib import Path
 from typing import Literal
 
 from domain.ingestion import extractor
+from domain.ingestion.formats import IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, TEXT_EXTENSIONS
+from domain.messages import M_
 from domain.rollback import snapshots
 from domain.tools.git_ops import GENERATED_ALIASES, autocommit_enabled, head_sha
-from domain.ingestion.formats import IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, TEXT_EXTENSIONS
 from domain.tools.reindex import SOURCE_SUFFIXES, NothingExtracted, ReindexReport, reindex_from_disk
-from domain.messages import M_
 
 logger = logging.getLogger(__name__)
 

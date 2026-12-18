@@ -32,10 +32,11 @@ import json
 import logging
 import os
 import threading
+from collections.abc import Iterator
 from contextvars import ContextVar
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Iterator
+from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.sdk.trace import ReadableSpan, Span, SpanProcessor, TracerProvider

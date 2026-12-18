@@ -24,8 +24,8 @@ import pytest
 from domain.chat.preretrieval import retrieve_source_chunks
 from domain.chat.vocabulary import read_generated_aliases
 from domain.tools.db import get_connection, open_db
-from domain.tools.references import base_name, cited_in_text, header_sources
 from domain.tools.deletion import delete_source, remove_missing_sources
+from domain.tools.references import base_name, cited_in_text, header_sources
 from domain.tools.reindex import reindex_from_disk
 
 ROOT = Path(__file__).resolve().parents[2]

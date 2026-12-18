@@ -11,12 +11,11 @@ import tomllib
 from pathlib import Path
 
 from domain.chat.scope import advisory_intent as _advisory_intent
-from domain.extensions import finance_argentina
 from domain.chat.scope import (
     is_blacklisted,
     mentions_known_data,
 )
-
+from domain.extensions import finance_argentina
 
 # ── is_blacklisted (blacklist, checked at the top of the flow) ────────────────
 

@@ -8,7 +8,6 @@ import pytest
 
 from domain.extensions.finance_argentina.formulae import projected_gain, tea
 
-
 # ── §8 test_tea_simple ──────────────────────────────────────────────────────
 
 
