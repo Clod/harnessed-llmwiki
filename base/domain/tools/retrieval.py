@@ -8,9 +8,14 @@ model receives:
 - `vector`:  the nearest fragments by vector. The rows of the keyword search only say which of
              them hold the words of the search.
 - `hybrid`:  one row of the vector search, one of the keyword search, and so on, without
-             repeats. The first of each list always enters: with the sum of ranks, the usual
-             way to merge two lists, a fragment that is first in one list and sixth in the
-             other fell out of the four that the model receives.
+             repeats: the first row of each list always enters. Reciprocal rank fusion
+             (Cormack, Clarke and Büttcher, SIGIR 2009) orders the rows by the sum of
+             1 / (60 + position) over the two lists instead. `scripts/evaluate_search.py`
+             compares the two methods on 44 questions of the example wikis. The model receives
+             4 fragments of the source documents. One of them answers in 19 of 22 questions
+             with the alternation, and in 17 with the fusion. Of the 6 fragments of the wiki
+             pages, one answers in 22 of 22 questions with both methods. 44 questions do not
+             show that one method is better in general.
 
 The mode of the turn is a `Session`, in a context variable: the tools of the agent receive only
 the path of the index. The session also records each search, for the list of fragments below the

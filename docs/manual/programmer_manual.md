@@ -123,7 +123,7 @@ the bar are covered, and one is not, which is why this is neither ✅ nor ❌.
 | Karpathy's bar | Here |
 | --- | --- |
 | **Vector / semantic** retrieval | ✅ optional, off by default: `store.nearest` compares the question with every vector of the scope. Without it, FTS5 matches tokens, not meaning: a query for "central bank" does not surface a page that only says "the Fed" |
-| **Hybrid** BM25 + vector fusion | ✅ optional, joined in Python: SQLite runs the two searches, and `retrieval.alternate` takes one fragment of each list in turn. It is not the rank fusion of a database with a hybrid query: with the sum of ranks, a fragment first in one list and sixth in the other fell out of the four that the model receives |
+| **Hybrid** BM25 + vector fusion | ✅ optional, joined in Python: SQLite runs the two searches, and `retrieval.alternate` takes one fragment of each list in turn. Reciprocal rank fusion (Cormack, Clarke and Büttcher, SIGIR 2009) orders the fragments by the sum of 1 / (60 + position) over the two lists instead. The [search evaluation](../search_evaluation.md) (`scripts/evaluate_search.py`) compares the two methods on 44 questions of the example wikis. The model receives 4 fragments of the source documents. One of them answers in 19 of 22 questions with the alternation, and in 17 with the fusion. Of the 6 fragments of the wiki pages, one answers in 22 of 22 questions with both methods. 44 questions do not show that one method is better in general |
 | **LLM re-ranking** | ❌ the order of each search, no rerank pass |
 | **CLI + MCP** surface | 🟡 the MCP server publishes the search tools ([`mcp_server.md`](../mcp_server.md)); there is no CLI |
 

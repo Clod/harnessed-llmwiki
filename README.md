@@ -190,6 +190,7 @@ The full list, with the reason for each cut, is in the [reference](docs/referenc
 | [User manual](docs/user_manual/README.md) ([Spanish](docs/manual_usuario/README.md)) | The person who reads a wiki, asks questions and adds documents |
 | [MCP server](docs/mcp_server.md) ([Spanish](docs/servidor_mcp.md)) | The person who queries a wiki from Claude Desktop, Claude Code or another MCP client |
 | [Reference](docs/reference.md) | Models, settings, document formats, files on disk, tests |
+| [Search evaluation](docs/search_evaluation.md) ([Spanish](docs/evaluacion_busqueda.md)) | The reader who wants the measurement behind the keyword, vector and hybrid searches |
 | [Programmer manual](docs/manual/programmer_manual.md) | The person who changes the code |
 | [From Idea to Product](docs/from_idea_to_product.md) | Why a generic agent pointed at a folder of notes is not enough: seventeen cases |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) | One corpus followed through its whole lifecycle, from a real run |
