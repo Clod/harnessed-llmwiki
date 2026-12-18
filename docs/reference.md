@@ -494,6 +494,17 @@ The one cost that *can* grow is the **contradiction** lint check: it makes one L
 
 ---
 
+## Terms of this project and of the literature
+
+Some names of this project differ from the names that the RAG literature gives to the same thing. The survey of Gao et al. (2023) is the source of the literature terms below.
+
+| Term of this project | Term of the literature | Difference |
+| --- | --- | --- |
+| **Pre-retrieval** (a mode of the chat) | Retrieval followed by generation: the "Retrieve-Read" process of Naive RAG (Gao et al., 2023, §II-A), as in Lewis et al. (2020) | In the literature, *pre-retrieval* is the stage before the search: it optimises the index and the question, for example by rewriting the question (Gao et al., 2023, §II-B). In this project, Pre-retrieval names a mode: the code searches the wiki before it calls the model, and the model writes the answer from what the code found. |
+| **Agent with evidence check** (a mode of the chat) | Adaptive retrieval (Gao et al., 2023, §V-C) | In adaptive retrieval, the model decides when to search and what to search for. This mode does the same with search tools, and the code adds a warning to an answer when no tool returned evidence. |
+| **Fragment** | Chunk (Gao et al., 2023, §III-B1) | Same thing: a piece of a document that the search returns. |
+| **Page** | A page of the LLM Wiki (Karpathy, 2026) | The literature retrieves chunks of the original documents. A page of this project is a document that the model wrote from the original documents at ingestion. The search returns fragments of the pages and of the original documents. |
+
 ## References
 
 - Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. In *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). ACM. https://doi.org/10.1145/1571941.1572114
