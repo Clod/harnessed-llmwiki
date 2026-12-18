@@ -98,11 +98,23 @@ db.py          open_db, get_connection: WAL, foreign keys on; applies the schema
 wiki_fs.py     create_page, read_page, append_to_page, delete_page, strip_links_to
 references.py  update_references: the cites and links_to rows of a page
 search.py      search over chunks_fts, scope all, wiki or sources
+retrieval.py   the search mode of a chat turn (lexical, vector, hybrid) in a context
+               variable; combine, alternate; the report of the fragments found
 deletion.py    delete_source: deletes the pages only that source supported,
                marks stale the pages that also cite another source
 reindex.py     reindex_from_disk: a fresh index from the files, no model call
 git_ops.py     auto_commit; optional, WIKI_AUTOCOMMIT=0 turns it off
 ```
+
+## domain/vectors/ — the optional vector search
+
+```
+embedder.py    Embedder protocol; LocalEmbedder: multilingual-e5-small, in-process
+store.py       chunk_vectors: embed_missing writes it; nearest reads it with sqlite-vec
+install.py     status and steps of the installation (requirements-vector.txt)
+```
+
+`services/vectors.py:update` runs at the end of each operation that writes fragments.
 
 ## domain/verify/ and domain/rollback/
 

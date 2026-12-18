@@ -113,6 +113,12 @@ erDiagram
         TEXT content_stemmed
     }
 
+    chunk_vectors {
+        TEXT chunk_id PK
+        TEXT model
+        BLOB embedding
+    }
+
     page_verifications {
         TEXT id PK
         TEXT document_id FK
@@ -146,6 +152,7 @@ erDiagram
     documents ||--o| page_verifications : "last verification"
     page_verifications ||--o{ verification_sentences : "checked sentences"
     document_chunks ||--|| chunks_fts : "automatically synced to"
+    document_chunks ||--o| chunk_vectors : "vector (optional)"
 ```
 
 ---
@@ -253,7 +260,7 @@ of the index must extract the images again.
 ---
 
 ### 3.4. `document_chunks`
-Stores smaller, semantic fragments (chunks) of documents. They back the **FTS5 keyword search** (`chunks_fts`) and are fed to the chat agent as retrieval context. (There is no vector/embedding search — retrieval is lexical BM25 only.)
+Stores smaller, semantic fragments (chunks) of documents. They back the **FTS5 keyword search** (`chunks_fts`) and are fed to the chat agent as retrieval context. The optional vector search reads their vectors from `chunk_vectors` (§3.4b).
 
 | Column | Data Type | Key / Constraints | Default Value | Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -267,6 +274,19 @@ Stores smaller, semantic fragments (chunks) of documents. They back the **FTS5 k
 | `token_count` | `INTEGER` | `NOT NULL` | None | Number of words or LLM tokens contained inside this chunk. |
 | `header_breadcrumb` | `TEXT` | None | None | Structural navigation context (e.g. `"Section 1 > Subsection A > Introduction"`). |
 | `created_at` | `TEXT` | None | `(datetime('now'))` | UTC timestamp of chunk record creation. |
+
+---
+
+### 3.4b. `chunk_vectors`
+Stores the vector of each chunk, for the **optional vector search** of the chat. The table is empty in a wiki that never computed vectors. It is an ordinary table, not a `vec0` virtual table of the extension `sqlite-vec`: a wiki with vectors opens, ingests and deletes on a computer where the extension does not load. Only the search needs the extension, for its function `vec_distance_cosine` (`base/domain/vectors/store.py:nearest`).
+
+| Column | Data Type | Key / Constraints | Default Value | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `chunk_id` | `TEXT` | `PRIMARY KEY`, `FOREIGN KEY REFERENCES document_chunks(id) ON DELETE CASCADE` | None | The chunk. Deleting the chunk deletes its vector. |
+| `model` | `TEXT` | `NOT NULL` | None | The embedding model that computed the vector. Vectors of two models cannot be compared. |
+| `embedding` | `BLOB` | `NOT NULL` | None | The vector: 384 floats of 32 bits, little-endian. |
+
+The vectors are derived data: emptying the table loses nothing that Maintain cannot compute again. `embed_missing` computes the ones that are missing.
 
 ---
 
@@ -375,6 +395,15 @@ Fires automatically when a chunk row is updated. It handles this in two distinct
 CREATE TRIGGER IF NOT EXISTS chunks_fts_update AFTER UPDATE ON document_chunks BEGIN
     INSERT INTO chunks_fts(chunks_fts, rowid, content_stemmed) VALUES('delete', old.rowid, old.content_stemmed);
     INSERT INTO chunks_fts(rowid, content_stemmed) VALUES (new.rowid, new.content_stemmed);
+END;
+```
+
+### 5.4. `chunk_vectors_stale`
+Fires when the text of a chunk changes. It deletes the vector of that chunk, which described the old text. The next `embed_missing` computes the new one.
+```sql
+CREATE TRIGGER IF NOT EXISTS chunk_vectors_stale
+AFTER UPDATE OF content ON document_chunks WHEN old.content IS NOT new.content BEGIN
+    DELETE FROM chunk_vectors WHERE chunk_id = old.id;
 END;
 ```
 

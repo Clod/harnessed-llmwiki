@@ -25,6 +25,8 @@ web      fastapi, jinja2, uvicorn, sse-starlette, markdown, python-multipart,
 dev      pytest, pytest-asyncio, playwright, ruff
 verify   transformers, torch, sentencepiece, protobuf: the optional sentence verifier;
          installed from the Maintain screen or with uv sync --group verify
+vector   the packages of verify, and sqlite-vec: the optional vector search;
+         installed from the Maintain screen or with uv sync --group vector
 ```
 
 ## External programs

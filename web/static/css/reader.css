@@ -85,6 +85,8 @@ body.chat-hidden .chat { display: none; }
 .data-tables summary:hover { color: var(--color-accent-strong); }
 .data-tables .data-table-file { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-mono); color: var(--color-text-muted); }
 .data-tables table { display: block; max-width: 100%; overflow-x: auto; }
+.retrieved th, .retrieved td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
+.retrieved-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 .meta { margin-top: calc(-1 * var(--space-2)); font-size: var(--text-xs); color: var(--color-text-muted); }
 .meta:empty { display: none; }
 .typing { display: inline-flex; gap: var(--space-1); padding: var(--space-2) 0; }

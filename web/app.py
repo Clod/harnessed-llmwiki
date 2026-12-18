@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from starlette.datastructures import MutableHeaders  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 
+from domain.vectors.embedder import Embedder  # noqa: E402
 from domain.verify.verifier import Verifier  # noqa: E402
 from domain.tools.db import SchemaMismatchError  # noqa: E402
 from web import i18n  # noqa: E402
@@ -101,15 +102,17 @@ class RevalidatedStaticFiles(StaticFiles):
 
 
 def create_app(settings: WebSettings | None = None, *, agents_factory: AgentsFactory | None = None,
-               verifier: Verifier | None = None) -> FastAPI:
+               verifier: Verifier | None = None, embedder: Embedder | None = None) -> FastAPI:
     """Build an application with its own empty state.
 
     `agents_factory` builds the chat agents of a wiki; the default builds the real
     ones from the LLM settings. A test passes simulated agents. `verifier` is the
     sentence verifier; the default is the local NLI model when it is installed.
+    `embedder` is the embedding model of the vector search; the default is the local one,
+    when the vector search is installed.
     """
     app = FastAPI(title="llmwiki")
-    app.state.web = AppState(settings or WebSettings.from_env(), agents_factory, verifier)
+    app.state.web = AppState(settings or WebSettings.from_env(), agents_factory, verifier, embedder)
     app.state.templates = make_templates()
     app.mount("/static", RevalidatedStaticFiles(directory=str(_HERE / "static")), name="static")
     for module in (picker, pages, chat, audit, ingest, history, relations, wiki_settings, vocabulary, datasets, tools, lang):

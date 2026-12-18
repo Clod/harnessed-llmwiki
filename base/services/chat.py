@@ -35,6 +35,8 @@ from domain.chat.condense import system_prompt as condense_prompt
 from domain.chat.preretrieval import pre_retrieval_answer, with_open_page
 from domain.chat.workflow import input_checks, output_checks
 from domain.prompts import load_prompt
+from domain.tools import retrieval
+from domain.vectors.embedder import Embedder
 from domain.verify.context import context_from_messages
 from domain.verify.figures import FigureReport
 from domain.verify.models import ContextPassage
@@ -185,6 +187,9 @@ class ChatResult:
     input_tokens: int = 0
     output_tokens: int = 0
     figures: FigureReport | None = None
+    # What the searches of the turn gave the model (`domain/tools/retrieval.py`). None in the
+    # streaming mode, which shows nothing about the answer, and for a refusal with no search.
+    retrieved: retrieval.Report | None = None
 
 
 # ── figure check ─────────────────────────────────────────────────────────────
@@ -276,12 +281,27 @@ def _judge(agents: ChatAgents, language: str | None, tokens: _Tokens | None = No
     return judge
 
 
+def _mark_meaning_warning(session: retrieval.Session, report: retrieval.Report) -> None:
+    """Record whether the answer carries the warning of the vector search (node
+    C_MEANING_WARNING), and what decides it: the fragments that reached the model, the data rows
+    of a key the question names, and a failure of the vector search. A search by keywords
+    never warns, and records nothing."""
+    if session.mode != retrieval.LEXICAL:
+        tracing.mark("C_MEANING_WARNING", tracing.READING, answer=report.only_by_meaning,
+                     fragments=len(report.fragments), data_rows=session.data_rows,
+                     failed=report.failed, no_vectors=report.no_vectors)
+
+
 async def chat_turn_with_context(
     wiki: Wiki, agents: ChatAgents, messages: Sequence[Any], *,
     mode: str, conversation_id: str | None = None, open_page: str | None = None,
     sentence_verifier: bool = False, relevance_check: str = "none",
+    search: str = retrieval.LEXICAL, embedder: Embedder | None = None,
 ) -> ChatResult:
     """Answer the last message of `messages` in the pre-retrieval or agent mode.
+
+    `search` is the search mode of the turn (`domain/tools/retrieval.py`): by keywords, by
+    vectors or both. The last two need `embedder`; without it the search is by keywords.
 
     `open_page` is the id of the page the user is reading, or None. The context
     does not depend on `WIKI_TRACE`. `sentence_verifier` is True when the caller
@@ -320,7 +340,8 @@ async def chat_turn_with_context(
             outputs.append(str(result.output))
             return result
 
-        with tracing.collect() as path, tracing.root("turn", wiki.path, **attributes) as root:
+        with (retrieval.using(search, embedder) as session, tracing.collect() as path,
+              tracing.root("turn", wiki.path, **attributes) as root):
             # The input workflow records C_COUNT_HISTORY, C_WHICH_MODE, C_MARK_REFUSED, C_DROP_TABLES, C_TRIM_TURNS and C_ORIGIN_LINES.
             checked: list[figure_check.FigureCheck] = []
             answer = await pre_retrieval_answer(
@@ -334,10 +355,14 @@ async def chat_turn_with_context(
             run_messages = ran[-1] if ran else []
             table = advisory_table(run_messages)
             raw_answer = _raw_answer(outputs[-1], answer) if outputs else None
+            # A search whose fragments did not reach the model is left out.
+            report = session.report(passage.page for passage in injected)
+            _mark_meaning_warning(session, report)
             result = ChatResult(
                 answer, (*injected, *context_from_messages(run_messages)), (table,) if table else (),
                 raw_answer=raw_answer, path=tuple(path),
                 input_tokens=tokens.input, output_tokens=tokens.output,
+                retrieved=report,
             )
             # C_FIGURES ran in the output workflow; a refusal did not reach it.
             result = _with_figures(result, checked[-1] if checked else None, in_answer=True)
@@ -346,7 +371,8 @@ async def chat_turn_with_context(
 
     if mode != AGENT:
         raise ValueError(f"chat_turn answers the pre-retrieval and agent modes, not {mode!r}")
-    with tracing.collect() as path, tracing.root("turn", wiki.path, **attributes) as root:
+    with (retrieval.using(search, embedder) as session, tracing.collect() as path,
+          tracing.root("turn", wiki.path, **attributes) as root):
         # The input workflow of the agent mode: the history (C_COUNT_HISTORY to C_ORIGIN_LINES), the
         # blacklist (Q_IN_BLACKLIST, R_BLACKLIST) and the question that the model receives
         # (C_OPEN_PAGE_NOTE). A refusal ends the turn: no model call, no output workflow.
@@ -384,13 +410,16 @@ async def chat_turn_with_context(
             conversation=tuple(figure_check.conversation_sources(messages)),
         )
         answer = await output_checks.agent_graph.run(state=checks, inputs=checks)
+        report = session.report()
+        _mark_meaning_warning(session, report)
         root.set(raw_output=raw, final_answer=answer, grounded=checks.grounded,
                  refusal_substituted=checks.refusal_substituted, **figure_counts(
                      checks.figures.report if checks.figures else None))
     table = advisory_table(messages_run)
     result = ChatResult(answer, tuple(context_from_messages(messages_run)), (table,) if table else (),
                         raw_answer=_raw_answer(raw, answer), path=tuple(path),
-                        input_tokens=tokens.input, output_tokens=tokens.output)
+                        input_tokens=tokens.input, output_tokens=tokens.output,
+                        retrieved=report)
     return _with_figures(result, checks.figures, in_answer=True)
 
 
@@ -411,8 +440,10 @@ async def chat_turn(
 async def chat_turn_stream_with_context(
     wiki: Wiki, agents: ChatAgents, messages: Sequence[Any], *,
     conversation_id: str | None = None, open_page: str | None = None,
+    search: str = retrieval.LEXICAL, embedder: Embedder | None = None,
 ) -> AsyncIterator[str | ChatResult]:
-    """Answer the last message of `messages` in the streaming mode.
+    """Answer the last message of `messages` in the streaming mode. `search` and `embedder`
+    are the ones of `chat_turn_with_context`.
 
     Yields the text chunks as they arrive, then one `ChatResult` as the last
     item, with the whole answer and the tool returns of the run. The code changes
@@ -431,10 +462,11 @@ async def chat_turn_stream_with_context(
     run_messages: list = []
     tokens = _Tokens()
     R = tracing.READING
-    with tracing.collect() as path, tracing.root("turn", wiki.path, **attributes) as root:
+    with (retrieval.using(search, embedder) as session, tracing.collect() as path,
+          tracing.root("turn", wiki.path, **attributes) as root):
         tracing.mark("C_COUNT_HISTORY", R, prior_messages=len(prior), refused_marked=0,
                      history_messages=len(history))
-        tracing.mark("C_WHICH_MODE", R, mode=STREAMING)
+        tracing.mark("C_WHICH_MODE", R, mode=STREAMING, search=session.mode)
         with tracing.node("F_AGENT", R) as f1:
             # run_stream_events runs the whole agent — every model request and every
             # tool call — and streams the text as it arrives. run_stream took the first

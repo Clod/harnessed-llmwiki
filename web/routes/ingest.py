@@ -16,8 +16,10 @@ from sse_starlette.sse import EventSourceResponse
 
 from domain.ingestion.formats import IMAGE_EXTENSIONS, sorted_extensions, supported_extensions
 from domain.tools.reindex import NothingExtracted
+from domain.vectors import install as vectors_install
 from domain.verify import install as verifier_install
 from services import ingest as ingest_service
+from services import vectors as vectors_service
 from services import verification as verification_service
 from services import wiki as wiki_service
 from web.deps import BUSY, get_state, get_templates, page_context
@@ -107,11 +109,13 @@ def maintain_page(request: Request, wiki_id: str, notice: str = "", state: AppSt
     wiki = state.get_wiki(wiki_id).wiki
     model, base_url = state.ingest_model()
     context = page_context(state, wiki_id, "", section="maintain")
+    vectors_done, vectors_total = vectors_service.counts(wiki, state.get_embedder())
     context.update(sources=ingest_service.list_sources(wiki), stale=ingest_service.list_stale_pages(wiki),
                    verifiable=len(verification_service.verifiable_pages(wiki)),
                    tools=ingest_service.tool_status(wiki.language), model=model, base_url=base_url,
                    notice=notice_text(notice, request.query_params),
-                   verifier_status=state.verifier_status(),
+                   verifier_status=state.verifier_status(), vectors_status=state.vectors_status(),
+                   vectors_done=vectors_done, vectors_total=vectors_total,
                    images=ingest_service.image_counts(wiki), vision_model=state.vision_model(),
                    images_ignored=ingest_service.images_ignored(wiki))
     return templates.TemplateResponse(request, "maintain.html", context)
@@ -269,6 +273,26 @@ INSTALL_STEPS = {
 }
 
 
+VECTOR_STEPS = {
+    "torch": INSTALL_STEPS["torch"],
+    "packages": N_("→ Installing the packages of the vector search"),
+    "model": N_("→ Downloading the embedding model"),
+}
+
+
+def _run_steps(state: AppState, steps, labels: dict[str, str], progress) -> tuple[str, int]:
+    """Run the commands of an installation, in order, until one fails; return the label of the
+    last one and its exit code."""
+    label, code = "", 0
+    for step, command in steps:
+        label = _(labels[step])
+        progress(label)
+        code = state.run_command(command, progress)
+        if code != 0:
+            break
+    return label.lstrip("→ "), code
+
+
 @router.post("/w/{wiki_id}/verifier/install", response_class=HTMLResponse)
 def verifier_install_post(request: Request, wiki_id: str, state: AppState = Depends(get_state),
                           templates: Jinja2Templates = Depends(get_templates)):
@@ -279,14 +303,14 @@ def verifier_install_post(request: Request, wiki_id: str, state: AppState = Depe
     state.get_wiki(wiki_id)
 
     def work(progress) -> str:
-        for step, command in verifier_install.install_steps(sys.executable, uv=os.environ.get("UV") or None):
-            progress(_(INSTALL_STEPS[step]))
-            code = state.run_command(command, progress)
-            if code != 0:
-                raise RuntimeError(_("The step “%(step)s” ended with the code %(code)s. The verifier is not "
-                                     "installed. The lines above give the cause. The button runs every step again.",
-                                     step=_(INSTALL_STEPS[step]).lstrip("→ "), code=code))
+        step, code = _run_steps(state, verifier_install.install_steps(sys.executable, uv=os.environ.get("UV") or None),
+                                INSTALL_STEPS, progress)
+        if code != 0:
+            raise RuntimeError(_("The step “%(step)s” ended with the code %(code)s. The verifier is not "
+                                 "installed. The lines above give the cause. The button runs every step again.",
+                                 step=step, code=code))
         state.refresh_verifier()
+        state.refresh_vectors()   # the two installations share packages
         if state.verifier_status() != "installed":
             raise RuntimeError(_("The steps ended, but the verifier is still not found."))
         return _("✓ The verifier is installed. Reload a screen to use it.")
@@ -295,6 +319,51 @@ def verifier_install_post(request: Request, wiki_id: str, state: AppState = Depe
     if op_id is None:
         return HTMLResponse(f'<p class="warn">{html.escape(_("An installation of the verifier is already running."))}</p>')
     return _log(request, templates, wiki_id, op_id)
+
+
+@router.post("/w/{wiki_id}/vectors/install", response_class=HTMLResponse)
+def vectors_install_post(request: Request, wiki_id: str, state: AppState = Depends(get_state),
+                         templates: Jinja2Templates = Depends(get_templates)):
+    """Install the vector search into the environment of this server, as the verifier: the
+    packages, then the embedding model (`domain.vectors.install`)."""
+    state.get_wiki(wiki_id)
+
+    def work(progress) -> str:
+        step, code = _run_steps(state, vectors_install.install_steps(sys.executable, uv=os.environ.get("UV") or None),
+                                VECTOR_STEPS, progress)
+        if code != 0:
+            raise RuntimeError(_("The step “%(step)s” ended with the code %(code)s. The vector search is not "
+                                 "installed. The lines above give the cause. The button runs every step again.",
+                                 step=step, code=code))
+        state.refresh_vectors()
+        state.refresh_verifier()
+        if state.vectors_status() != "installed":
+            raise RuntimeError(_("The steps ended, but the vector search cannot run yet."))
+        return _("✓ The vector search is installed. Reload the screen to compute the vectors of this wiki.")
+
+    op_id = state.start_operation(None, work, lock=state.install_lock)
+    if op_id is None:
+        return HTMLResponse(f'<p class="warn">{html.escape(_("Another installation is already running."))}</p>')
+    return _log(request, templates, wiki_id, op_id)
+
+
+@router.post("/w/{wiki_id}/vectors/compute", response_class=HTMLResponse)
+def vectors_compute_post(request: Request, wiki_id: str, state: AppState = Depends(get_state),
+                         templates: Jinja2Templates = Depends(get_templates)):
+    """Compute the missing vectors of the wiki, as a streamed operation under its lock. It
+    calls no language model, and runs also when `[vectors] enabled` is off."""
+    entry = state.get_wiki(wiki_id)
+    embedder = state.get_embedder()
+    if embedder is None:
+        return HTMLResponse(f'<p class="warn">{html.escape(_("The vector search is not installed"))}</p>')
+
+    def work(progress):
+        computed = vectors_service.compute(entry.wiki, embedder, progress)
+        done, total = vectors_service.counts(entry.wiki, embedder)
+        return _("🏁 Vectors: %(computed)s computed; %(done)s of %(total)s fragments have one",
+                 computed=computed, done=done, total=total)
+
+    return _log(request, templates, wiki_id, state.start_operation(entry, work))
 
 
 @router.post("/w/{wiki_id}/describe-images", response_class=HTMLResponse)
@@ -322,6 +391,7 @@ def stale_delete(wiki_id: str, state: AppState = Depends(get_state)):
         return _redirect(wiki_id, "busy", "maintain")
     try:
         deleted, _names = ingest_service.delete_stale_pages(entry.wiki)
+        state.update_vectors(entry)
     finally:
         entry.busy.release()
     return _redirect(wiki_id, "stale-deleted", "maintain", n=deleted)

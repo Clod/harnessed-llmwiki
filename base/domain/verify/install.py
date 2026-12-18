@@ -55,21 +55,23 @@ def install_commands(python: str, requirements: Path, *, uv: str | None = None,
     return commands
 
 
-def model_command(python: str, base_dir: Path) -> list[str]:
-    """The command that downloads the NLI model. It runs in a process of its own: the
+def model_command(python: str, base_dir: Path, module: str = "domain.verify.nli") -> list[str]:
+    """The command that downloads the model of `module`, the NLI model by default. It runs in a process of its own: the
     server imports `huggingface_hub` only after the packages are installed."""
     code = (f"import sys; sys.path.insert(0, {str(base_dir)!r}); "
-            "from domain.verify.nli import download_model; print(download_model())")
+            f"from {module} import download_model; print(download_model())")
     return [python, "-c", code]
 
 
-def install_steps(python: str, *, uv: str | None = None,
-                  platform: str = sys.platform) -> list[tuple[str, list[str]]]:
+def install_steps(python: str, *, uv: str | None = None, platform: str = sys.platform,
+                  requirements: Path = REQUIREMENTS,
+                  module: str = "domain.verify.nli") -> list[tuple[str, list[str]]]:
     """Every step of the installation, in order, as (step, command): `torch` (Linux only:
-    the CPU build), `packages` (the pinned file), `model` (the download of the model)."""
-    packages = install_commands(python, REQUIREMENTS, uv=uv, platform=platform)
+    the CPU build), `packages` (the pinned file), `model` (the download of the model
+    of `module`). The installation of the vector search uses it too (`domain/vectors/install.py`)."""
+    packages = install_commands(python, requirements, uv=uv, platform=platform)
     steps = [("torch", packages[0])] if len(packages) == 2 else []
-    return [*steps, ("packages", packages[-1]), ("model", model_command(python, ROOT / "base"))]
+    return [*steps, ("packages", packages[-1]), ("model", model_command(python, ROOT / "base", module))]
 
 
 def run_command(command: list[str], progress: Callable[[str], None]) -> int:

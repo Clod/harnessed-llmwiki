@@ -57,7 +57,9 @@ The difference is in how the knowledge base is built and maintained. Retrieval i
 
 **Retrieval.** Retrieval works as in a RAG system: the system searches the knowledge base, passes the results to the LLM, and the LLM answers citing the pages it used. Two things differ. First, the search reads the wiki pages first and falls back to the raw chunks only when the pages are not enough. Second, the search can be run by the code or by the LLM: in Pre-retrieval mode the code runs the search before calling the LLM; in Agent with evidence check mode the LLM runs the search with tools.
 
-**Exception: lexical search only.** The search is full-text (SQLite FTS5), not vector similarity over embeddings. Results that this test bench gives about guardrails, traces, tools and model evaluation apply to a vector-based RAG system. Results about search quality do not apply.
+**The search: by keywords, by vectors, or hybrid.** The default search is full-text (SQLite FTS5). An optional vector search finds the fragments of similar meaning, also when they share no word with the question. The user chooses the search for each question, and each answer lists the fragments the model received, with the search that found each one. Lint, repair, the suggestions of a refusal and the search box of the index always search by keywords.
+
+**Limit: the vector search is pocket-size.** The embedding model is fixed (`intfloat/multilingual-e5-small`). Each question is compared with every vector of the wiki: 18 ms with 20,000 fragments and 105 ms with 100,000, measured on one Mac. No model reorders the results. SQLite runs the two searches of the hybrid mode, and the code of this project joins their lists (`alternate`, `base/domain/tools/retrieval.py`): one fragment of each in turn. Databases such as Weaviate, Qdrant or Elasticsearch join them inside the query, usually by the position of each fragment in both lists (reciprocal rank fusion). A production system at scale needs another architecture: an embedding model chosen by measuring it on its own questions, an index that does not compare every vector, and a model that reorders the results.
 
 ---
 
@@ -102,7 +104,7 @@ Each wiki has nine tabs:
 | --- | --- |
 | **Read** | Browse the generated pages through the page index, read a page, verify each of its sentences against its sources, edit it in a Markdown editor with a live preview, or delete it. In the same tab, **chat** about your documents: the agent reads the curated pages first, queries the datasets for figures and falls back to the source fragments, citing every fact. Under each answer, a line gives its mode and its tokens, and **Criterion**, **Sources** and **Model answer** open the audit page. **Save** turns the conversation into a wiki page after you review the draft. The conversation survives navigation, the editor and a reload. |
 | **Ingest** | Add PDF, office (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, text or, when the wiki does not ignore images, image files, or copy them to `sources/` and click **Scan sources/ for changes**. The pipeline extracts the text, writes or updates the summary and concept pages, the catalogue, the overview and the timeline, and commits the result to the wiki's git repo. The tab also lists and deletes sources. [Adding documents](user_manual/03_adding_documents.md) explains what the scan changes. |
-| **Maintain** | Regenerate the summary pages, verify every page against its sources, run lint and repair, delete stale pages, describe the images with a vision model, install the local sentence verifier, and rebuild the search index without calling the model. |
+| **Maintain** | Regenerate the summary pages, verify every page against its sources, run lint and repair, delete stale pages, describe the images with a vision model, install the local sentence verifier and the vector search, compute the vectors of the fragments, and rebuild the search index without calling the model. |
 | **Relations** | The graph of pages and sources, with a page search, zoom buttons and the graph of one page and its neighbours. |
 | **Vocabulary** | The names the wiki covers (read only, with a search field), their aliases, the rejected aliases and the blacklist of terms the chat must refuse. Every change is a point of the history. |
 | **Data** | The data files of the wiki: their metadata and their tables. |
@@ -368,6 +370,7 @@ base/                   # Ingestion pipeline + chat agent (self-contained Python
     ├── lint/              # Wiki health checks
     ├── repair/            # Auto-fixes for safe lint issues
     ├── verify/            # Sentence-level verification of pages and answers against their sources
+    ├── vectors/           # The optional vector search: embedding model, vectors table, installation
     ├── rollback/          # Return of a wiki to an earlier point: pages and index together
     ├── text/              # Snowball stemming per wiki language
     ├── tools/             # Native CRUD: wiki_fs, search, references, deletion, reindex, git_ops, db

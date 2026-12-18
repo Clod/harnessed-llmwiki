@@ -17,8 +17,11 @@ the whole wiki · 13».](images/05_1-vocabulary.png)
 - **Roster**: the names the wiki covers. They come from four places: the
   categories and the keys of the data tables, the titles of the concept pages,
   and the topics the pages declare. Each name shows its origin, such as «page
-  topic» or «dataset key». A question that names none of them is refused. The
-  roster only reads: it changes with the pages and the data tables.
+  topic» or «dataset key». In the mode Pre-retrieval with the search by
+  keywords, a question that names none of them is refused. The vector and hybrid
+  searches look for fragments anyway ([chapter
+  2](02_asking_questions.md#the-three-searches)). The roster only reads: it
+  changes with the pages and the data tables.
 - **Aliases**: the other names of each name of the roster. An alias marked
   «generated» was proposed by the model during an ingestion. An alias marked
   «hand-written» was written from this tab or in `wiki_config.toml`.

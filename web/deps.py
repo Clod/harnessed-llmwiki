@@ -31,6 +31,21 @@ MODES = (
 )
 MODE_LABELS = {value: label for value, label, _tip in MODES}
 
+# The three search modes (`domain/tools/retrieval.py`): value, label and tooltip. The selector
+# of the composer and the one of the Settings screen both read this list.
+SEARCHES = (
+    ("lexical", N_("By keywords"), N_("The search finds the fragments that hold the words of the question")),
+    ("vector", N_("Vector"),
+     N_("The search finds the fragments with the nearest meaning, also when they share no word with the question. It always finds some, even when none answers")),
+    ("hybrid", N_("Hybrid"), N_("The model receives one fragment of the vector search, one of the keyword search, and so on")),
+)
+# Why the vector and the hybrid search are disabled (`AppState.vector_search_problem`).
+SEARCH_PROBLEMS = {
+    "missing": N_("The vector search is not installed. Install it from Maintain, in the line “Vector search”."),
+    "unsupported": N_("The Python of this server does not load SQLite extensions, so the vector search cannot run. The manual gives the remedy."),
+    "no-vectors": N_("The fragments of this wiki have no vectors yet. Compute them from Maintain, in “Vectors of the fragments”."),
+}
+
 # The texts are marked here and translated where they are used (`kind_label`, `index_groups`).
 _KIND = {"concepts": N_("Concept"), "summaries": N_("Summary"), "": N_("Wiki")}
 _GROUP = {"concepts": N_("Concepts"), "summaries": N_("Summaries"), "": N_("General")}
@@ -94,11 +109,15 @@ def page_context(state: AppState, wiki_id: str, page: str, section: str = "read"
     """
     entry = state.get_wiki(wiki_id)
     pages = list_pages(entry.wiki)
+    config = load_config(entry.wiki.path)
+    problem = state.vector_search_problem(entry)
     return {"wiki_id": wiki_id, "page": page, "pages": pages,
             "groups": index_groups(entry, pages), "wikis": state.wiki_options(),
             "conversation_id": state.new_id(), "section": section,
             "kind": _KIND.get(posixpath.dirname(page), N_("Page")),
             "path_label": f"wiki/{page}.md" if page else "",
             "model": state.settings.llm_model, "modes": MODES,
-            "prompts": load_config(entry.wiki.path).suggested_prompts,
+            "prompts": config.suggested_prompts,
+            "searches": SEARCHES, "search": config.vectors.search if not problem else "lexical",
+            "search_problem": _(SEARCH_PROBLEMS[problem]) if problem else "",
             "verifier_available": state.verifier_available()}

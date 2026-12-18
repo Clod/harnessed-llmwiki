@@ -173,3 +173,24 @@ def test_no_color_and_a_dumb_terminal_turn_color_off(monkeypatch):
     assert quickstart.style("1", "x") == "x"
     _terminal(monkeypatch, quickstart, TERM="dumb")
     assert quickstart.style("1", "x") == "x"
+
+
+# ── Optional vector search ───────────────────────────────────────────────────
+
+def test_the_vector_search_asks_and_yes_alone_does_not_install_it(monkeypatch, capsys):
+    quickstart = _load_quickstart()
+    monkeypatch.setattr(quickstart, "ask", lambda prompt, default="": "y")
+    assert quickstart.want_vectors(None, assume_yes=False) is True
+    assert "470 MB" in capsys.readouterr().out
+    assert quickstart.want_vectors(None, assume_yes=True) is False
+    assert quickstart.want_vectors(True, assume_yes=True) is True
+
+
+def test_the_vector_search_installs_its_pinned_file_and_its_model(monkeypatch, tmp_path):
+    quickstart = _load_quickstart()
+    ran = []
+    monkeypatch.setattr(quickstart, "_run", lambda command, _what: ran.append(command))
+    quickstart.install_vectors(tmp_path)
+    assert str(REPO_ROOT / "requirements-vector.txt") in ran[-2]
+    assert "domain.vectors.embedder" in ran[-1][-1]
+    assert quickstart.pinned_version(REPO_ROOT / "requirements-vector.txt", "sqlite-vec")

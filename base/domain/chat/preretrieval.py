@@ -18,7 +18,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from domain import tracing
-from domain.chat.config import DEFAULT_NUMBER_TOLERANCE
+from domain.chat.config import (
+    DEFAULT_NUMBER_TOLERANCE, DEFAULT_SOURCE_FRAGMENTS, DEFAULT_WIKI_FRAGMENTS,
+)
 from domain.chat.dataset_tools import basis_of, format_rows_as_table
 from domain.chat import relevance as relevance_check
 from domain.chat.refusal import (
@@ -46,6 +48,7 @@ from domain.datasets.models import DatasetSource
 from domain.datasets.source import LocalMarkdownSource
 from domain.text.stemming import stem_text
 from domain.text.stopwords import STOPWORDS, stopwords
+from domain.tools import retrieval
 from domain.tools.search import search_chunks
 from domain.tools.wiki_fs import concept_page_names, topic_pages
 from domain.verify.models import ContextPassage
@@ -90,15 +93,20 @@ def _format_hits(rows: list[dict]) -> list[str]:
     preguntas y siempre dice la verdad» on the page of the magic mirror, which the
     body does not repeat.
     """
-    blocks: list[str] = []
+    return [block for _row, block in _labelled(rows)]
+
+
+def _labelled(rows: list[dict]) -> list[tuple[dict, str]]:
+    """Each row with its block (`_format_hits`); a row with no text is dropped."""
+    labelled: list[tuple[dict, str]] = []
     for row in rows:
         raw = (row.get("content") or "").strip()
         if not raw:
             continue
         content = _page_text(raw) or raw  # a chunk that is *only* front-matter keeps it
         label = f"{row.get('path') or ''}{row.get('filename') or ''}"
-        blocks.append(f"[{label}]\n{content}" if label else content)
-    return blocks
+        labelled.append((row, f"[{label}]\n{content}" if label else content))
+    return labelled
 
 
 def _page_text(raw: str) -> str:
@@ -158,13 +166,14 @@ def retrieve_wiki(
     When they do not fit, the earlier step comes first, and within a step the pages
     the search found come first, in the order of the search.
 
-    The search fills the remaining places with its chunks, by BM25, without the
-    chunks of the pages already in. «¿qué es un FCI?» names the page «FCI Money
+    The search fills the remaining places with its chunks, without the chunks of the
+    pages already in: by BM25, or as the search mode of the turn says
+    (`domain/tools/retrieval.py`). «¿qué es un FCI?» names the page «FCI Money
     Market» by its alias; BM25 puts the two chunks of that page 7th and 8th, after
     six chunks of pages that mention FCI, so without `named` the page is not sent."""
-    found = _format_hits(
-        search_chunks(db_path, _fts_query(query, language), limit=limit * 4, scope="wiki", language=language)
-    )
+    lexical = search_chunks(db_path, _fts_query(query, language), limit=limit * 4, scope="wiki", language=language)
+    pairs = _labelled(retrieval.combine(db_path, query, lexical, scope="wiki", limit=limit * 4))
+    found = [block for _row, block in pairs]
     rank = {label: i for i, label in reversed(list(enumerate(_hit_labels(found))))}
     first: list[str] = []
     for group in (list(summaries), list(named), list(topical)):
@@ -173,8 +182,9 @@ def retrieve_wiki(
         first += sorted(group, key=lambda block: rank.get(_hit_labels([block])[0], len(rank)))
     first = first[:limit - 1]
     taken = set(_hit_labels(first))
-    rest = [hit for hit in found if _hit_labels([hit])[0] not in taken]
-    return first + rest[:limit - len(first)]
+    rest = [pair for pair in pairs if _hit_labels([pair[1]])[0] not in taken][:limit - len(first)]
+    retrieval.record([row for row, _block in rest], lexical, named=_hit_labels(first))
+    return first + [block for _row, block in rest]
 
 
 def named_pages(
@@ -281,9 +291,20 @@ def retrieve_source_chunks(
     db_path: str, query: str, *, limit: int = 4, language: str | None = None
 ) -> list[str]:
     """Top raw source-document chunks for `query` (Tier 2). Empty if none."""
-    return _format_hits(
-        search_chunks(db_path, _fts_query(query, language), limit=limit, scope="sources", language=language)
-    )
+    lexical = search_chunks(db_path, _fts_query(query, language), limit=limit, scope="sources", language=language)
+    pairs = _labelled(retrieval.combine(db_path, query, lexical, scope="sources", limit=limit))
+    retrieval.record([row for row, _block in pairs], lexical)
+    return [block for _row, block in pairs]
+
+
+def wiki_limit(turn: PreRetrievalTurn) -> int:
+    """How many blocks of wiki pages the model receives (`[pre_retrieval] wiki_fragments`)."""
+    return getattr(turn.config, "wiki_fragments", DEFAULT_WIKI_FRAGMENTS)
+
+
+def source_limit(turn: PreRetrievalTurn) -> int:
+    """How many source fragments the model receives (`[pre_retrieval] source_fragments`)."""
+    return getattr(turn.config, "source_fragments", DEFAULT_SOURCE_FRAGMENTS)
 
 
 def source_query(turn: PreRetrievalTurn) -> str:
@@ -550,6 +571,7 @@ def plan_retrieval(
     has_data: bool,
     in_roster: bool,
     collection_hits: list[str] = [],
+    beyond_roster: bool = False,
 ) -> RetrievalPlan:
     """Decide the plan. Order: blacklist first (refuse), then — for a covered
     topic — curated wiki (Tier 1); then a collection-level question (Tier 1,
@@ -574,6 +596,10 @@ def plan_retrieval(
     `retrieve_collection_pages`), so this branch is a no-op — not a special
     case — on a wiki without one.
 
+    `beyond_roster` is True when the turn searches by vectors: a question that names no
+    topic is then answered from what that search found, after the collection and the data
+    (node Q_BEYOND_ROSTER). The model decides whether the fragments answer.
+
     The function records no node. The input workflow
     (`domain/chat/workflow/input_checks.py`) takes the same decisions in the
     same order, and records each one as its node: Q_PAGE_FOUND, Q_IS_COLLECTION, Q_IS_DATA, Q_FRAGMENT_FOUND and Q_ROSTER_REFUSAL.
@@ -592,6 +618,10 @@ def plan_retrieval(
         # the actual number.
         return data_plan()
     if doc_hits and in_roster:
+        return tier2_plan(doc_hits)
+    if beyond_roster and wiki_hits:
+        return tier1_plan(wiki_hits)
+    if beyond_roster and doc_hits:
         return tier2_plan(doc_hits)
     return _REFUSE
 
@@ -816,6 +846,9 @@ class PreRetrievalTurn:
     has_data: bool = False
     matched: list[str] = field(default_factory=list)
     in_roster: bool = False
+    # The question names no topic of the wiki, and the turn searches by vectors: the search
+    # runs anyway, and the model decides whether the fragments answer (Q_BEYOND_ROSTER).
+    beyond_roster: bool = False
     open_block: str | None = None
     wiki_hits: list[str] = field(default_factory=list)
     doc_hits: list[str] = field(default_factory=list)
@@ -850,6 +883,12 @@ class PreRetrievalTurn:
             self.search = self.question
 
     @property
+    def answers_from_search(self) -> bool:
+        """The plan may use what the searches found: the question is in the roster, or the
+        vector search ran without it (Q_BEYOND_ROSTER)."""
+        return self.in_roster or self.beyond_roster
+
+    @property
     def noted_page(self) -> str | None:
         """The page that the note of C_OPEN_PAGE_NOTE names: the open page, when Q_PAGE_OPEN found it."""
         return self.open_page if self.open_block is not None else None
@@ -878,6 +917,13 @@ def ensure_roster(turn: PreRetrievalTurn) -> None:
     # docs) is allowed ONLY for a covered topic, so an uncovered question
     # can't pull a tangential chunk as a fig leaf — that was the CEDEARs leak.
     turn.roster_terms = turn.categories | set(concept_page_names(turn.db_path))
+
+
+def beyond_roster_hits(turn: PreRetrievalTurn, hits: list[str]) -> list[str]:
+    """`hits`, or none when the question names no topic of the wiki and the vector search gave
+    nothing (it failed, or there are no vectors). The fragments are then the ones of the keyword
+    search, which the roster keeps out: one shared word let a fragment answer about CEDEARs."""
+    return [] if turn.beyond_roster and retrieval.dropped_to_keywords() else hits
 
 
 def blacklist(turn: PreRetrievalTurn, text: str) -> bool:
@@ -989,8 +1035,10 @@ def search_sources_for_retry(turn: PreRetrievalTurn, refused_output: str, on_con
         query = f"{query} {title}"
     with tracing.node("Q_RETRY_SOURCES", tracing.READING, refused_output=refused_output,
                       fts_query=_fts_query(query, turn.language)) as retry:
-        hits = retrieve_source_chunks(turn.db_path, query, language=turn.stem_language)
-        retry.set(fragments=_hit_labels(hits))
+        hits = retrieve_source_chunks(turn.db_path, query, language=turn.stem_language,
+                                      limit=source_limit(turn))
+        hits = beyond_roster_hits(turn, hits)
+        retry.set(fragments=_hit_labels(hits), **retrieval.attributes())
     if not hits:
         return False
     turn.doc_hits = hits

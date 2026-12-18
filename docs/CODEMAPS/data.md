@@ -22,6 +22,8 @@ document_chunks        one row per fragment: content (original text),
 document_references    cites (wiki page → source) and links_to (wiki page → wiki page)
 chunks_fts             FTS5 index over content_stemmed, tokenizer unicode61,
                        external content; triggers on insert, update and delete
+chunk_vectors          optional: the vector of a fragment, with the model that computed it;
+                       a trigger deletes it when the text of the fragment changes
 page_verifications     one row per verified page
 verification_sentences one row per sentence of a verified page, with its verdict
 ```
@@ -36,6 +38,7 @@ triggers remove its index entries.
 workspace 1──* documents
 documents 1──* document_pages
 documents 1──* document_chunks ──── chunks_fts (by rowid, through the triggers)
+document_chunks 1──0..1 chunk_vectors
 documents *──* documents through document_references
 documents 1──1 page_verifications 1──* verification_sentences
 ```

@@ -53,9 +53,12 @@ from domain.chat.wiki_tools import read_wiki_page, search_wiki_fts
 from domain.datasets.source import has_active_datasets
 from domain.extensions import DomainTools, activate_all
 from domain.prompts import load_prompt
+from domain.tools import retrieval
 from domain.verify import verify_answer
 from domain.verify.models import ContextPassage, VerificationReport
+from domain.vectors.embedder import Embedder
 from domain.verify.verifier import Verifier
+from domain.wiki_settings import load_vectors_config
 from services.wiki import Wiki, list_pages, read_page
 
 logger = logging.getLogger(__name__)
@@ -318,7 +321,7 @@ async def _log_request(ctx: ServerRequestContext, call_next: CallNext) -> Handle
     return result
 
 
-def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
+def build_server(wiki: Wiki, verifier: Verifier | None = None, embedder: Embedder | None = None) -> Server:
     """Build the MCP server of `wiki`: what it offers, and how it answers each request.
 
     It works in two moments. On the call, it decides once what depends on the configuration
@@ -326,9 +329,10 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
 
       1. the active domains (`activate_all`), such as finance or nutrition;
       2. the tools: the ones of the chat of this wiki, and `verify_text` with a `verifier`;
-      3. the text of the instructions, which the prompt `answer_from_wiki` repeats.
+      3. the text of the instructions, which the prompt `answer_from_wiki` repeats;
+      4. the search mode (`[vectors] search`), which the search tools use.
 
-    A domain or a dataset enabled later needs a restart of the server.
+    A domain, a dataset or a search mode changed later needs a restart of the server.
 
     Then, on each request of the client, the SDK calls one of the functions defined here:
 
@@ -347,6 +351,7 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
     Args:
         wiki: The open wiki to serve.
         verifier: The local verifier of sentences. Without it, `verify_text` is not offered.
+        embedder: The embedding model of the vector search. Without it, the search is by keywords.
 
     Returns:
         The server, not connected to any client. `serve_stdio` connects it to stdin and
@@ -360,6 +365,11 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
     logger.info("wiki %s: language %s, %d page(s)", wiki.path, wiki.language, len(list_pages(wiki)))
     logger.info("%d tools: %s", len(tools), ", ".join(tools))
     logger.info("sentence verifier: %s", verifier.name if verifier else "not installed")
+    search = load_vectors_config(wiki.path).search
+    if search != retrieval.LEXICAL and embedder is None:
+        logger.warning("the wiki asks for the %s search, which is not installed; searching by keywords", search)
+        search = retrieval.LEXICAL
+    logger.info("search: %s", search)
     logger.debug("instructions: %s", _short(guidance))
     # The tools read only `deps`, the path of the index. No model takes part in a call.
     context: RunContext[str] = RunContext(deps=wiki.db_path, model=None, usage=RunUsage())  # type: ignore[arg-type]
@@ -387,7 +397,8 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
         schema = tools[params.name].function_schema
         try:
             arguments = schema.validator.validate_python(params.arguments or {})
-            return _tool_result(str(await schema.call(arguments, context)))
+            with retrieval.using(search, embedder):
+                return _tool_result(str(await schema.call(arguments, context)))
         # The model can correct its call only if it reads the reason.
         except (ValueError, ModelRetry) as exc:         # how a tool rejects an argument
             return _tool_result(str(exc), is_error=True)
@@ -444,7 +455,8 @@ def build_server(wiki: Wiki, verifier: Verifier | None = None) -> Server:
     return server
 
 
-async def serve_stdio(wiki: Wiki, verifier: Verifier | None = None) -> None:
+async def serve_stdio(wiki: Wiki, verifier: Verifier | None = None,
+                      embedder: Embedder | None = None) -> None:
     """Serve `wiki` to one client over stdio, until the client closes the connection.
 
     The client starts this process, writes one JSON message per line to its stdin and reads
@@ -455,7 +467,7 @@ async def serve_stdio(wiki: Wiki, verifier: Verifier | None = None) -> None:
     # real stdout and diverts its descriptor, but a `print` that stays in the buffer of Python
     # would reach the channel at the exit. So both blocks redirect it, and not `stdio_server`.
     with contextlib.redirect_stdout(sys.stderr):
-        server = build_server(wiki, verifier)
+        server = build_server(wiki, verifier, embedder)
     async with stdio_server() as (read, write):
         with contextlib.redirect_stdout(sys.stderr):
             logger.info("%s %s waits for a client on stdio", SERVER_NAME, server.version)
@@ -511,8 +523,8 @@ def http_url(host: str, port: int) -> str:
     return f"http://{f'[{host}]' if ':' in host else host}:{port}{HTTP_PATH}"
 
 
-def http_app(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: int,
-             token: str | None = None, auth_server: str | None = None) -> Starlette:
+def http_app(wiki: Wiki, verifier: Verifier | None = None, embedder: Embedder | None = None, *,
+             host: str, port: int, token: str | None = None, auth_server: str | None = None) -> Starlette:
     """Build the web application that serves `wiki` to several clients over Streamable HTTP.
 
     Each request is independent (`stateless_http`): the server keeps nothing between two
@@ -529,6 +541,7 @@ def http_app(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: i
     Args:
         wiki: The open wiki to serve.
         verifier: The local verifier of sentences. Without it, `verify_text` is not offered.
+        embedder: The embedding model of the vector search. Without it, the search is by keywords.
         host: The address where the server listens.
         port: The port where the server listens.
         token: The token that each request must carry. None admits every request.
@@ -544,19 +557,19 @@ def http_app(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: i
         # `issuer_url` is mandatory. Without `resource_server_url` the SDK does not publish it.
         auth = AuthSettings(issuer_url=auth_server or url, resource_server_url=url if auth_server else None,
                             validate_token_resource=False)      # a fixed token names no server
-    return build_server(wiki, verifier).streamable_http_app(
+    return build_server(wiki, verifier, embedder).streamable_http_app(
         streamable_http_path=HTTP_PATH, host=host, stateless_http=True, json_response=True,
         auth=auth, token_verifier=StaticToken(token) if token else None)
 
 
-async def serve_http(wiki: Wiki, verifier: Verifier | None = None, *, host: str, port: int,
-                     token: str | None = None, auth_server: str | None = None) -> None:
+async def serve_http(wiki: Wiki, verifier: Verifier | None = None, embedder: Embedder | None = None, *,
+                     host: str, port: int, token: str | None = None, auth_server: str | None = None) -> None:
     """Serve `wiki` over HTTP until the process is interrupted (Ctrl+C).
 
     The arguments are the ones of `http_app`. The messages travel without encryption,
     the token included: a network that other people use needs a VPN or an SSH tunnel.
     """
-    app = http_app(wiki, verifier, host=host, port=port, token=token, auth_server=auth_server)
+    app = http_app(wiki, verifier, embedder, host=host, port=port, token=token, auth_server=auth_server)
     logger.info("%s starts on %s, %s", SERVER_NAME, http_url(host, port),
                 "with a token" if token else "without a token, only to this machine")
     if auth_server:

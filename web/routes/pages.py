@@ -238,6 +238,7 @@ def save_edit(wiki_id: str, page: str, body: str = Form(...), version: str = For
                                 status_code=303)
     except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=404, detail=_("The page does not exist.")) from exc
+    state.update_vectors_if_free(state.get_wiki(wiki_id))
     return RedirectResponse(page_url(wiki_id, page), status_code=303)
 
 
@@ -252,5 +253,6 @@ def delete(wiki_id: str, page: str, title: str = Form(""), state: AppState = Dep
     if not existed:
         raise HTTPException(status_code=404, detail=_("The page does not exist."))
     state.reset_agents(wiki_id)     # the chat reloads the aliases, without those of the page
+    state.update_vectors_if_free(state.get_wiki(wiki_id))   # of the pages that lost a link to it
     return RedirectResponse(f"/w/{wiki_id}/pages/overview?deleted={urllib.parse.quote(title or page)}",
                             status_code=303)

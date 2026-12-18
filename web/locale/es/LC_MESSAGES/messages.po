@@ -71,6 +71,52 @@ msgstr "Sin verificación"
 msgid "The answer appears as the model generates it. The code does not check that the answer comes from the wiki"
 msgstr "La respuesta aparece a medida que el modelo la genera. El código no comprueba que la respuesta salga de la wiki"
 
+#: web/deps.py
+msgid "By keywords"
+msgstr "Por palabras"
+
+#: web/deps.py
+msgid "The search finds the fragments that hold the words of the question"
+msgstr "La búsqueda encuentra los fragmentos que tienen las palabras de la pregunta"
+
+#: web/deps.py
+msgid "Vector"
+msgstr "Vectorial"
+
+#: web/deps.py
+msgid ""
+"The search finds the fragments with the nearest meaning, also when they share no word with the question. It always "
+"finds some, even when none answers"
+msgstr ""
+"La búsqueda encuentra los fragmentos de significado más cercano, aunque no compartan ninguna palabra con la pregunta."
+" Siempre encuentra alguno, aunque ninguno responda"
+
+#: web/deps.py
+msgid "Hybrid"
+msgstr "Híbrida"
+
+#: web/deps.py
+msgid "The model receives one fragment of the vector search, one of the keyword search, and so on"
+msgstr ""
+"El modelo recibe un fragmento de la búsqueda vectorial, uno de la búsqueda por palabras, y así hasta completar la "
+"cantidad"
+
+#: web/deps.py
+msgid "The vector search is not installed. Install it from Maintain, in the line “Vector search”."
+msgstr "La búsqueda vectorial no está instalada. Se instala desde Mantener, en la línea «Búsqueda vectorial»."
+
+#: web/deps.py
+msgid ""
+"The Python of this server does not load SQLite extensions, so the vector search cannot run. The manual gives the "
+"remedy."
+msgstr ""
+"El Python de este servidor no carga extensiones de SQLite, así que la búsqueda vectorial no puede funcionar. El "
+"manual da el remedio."
+
+#: web/deps.py
+msgid "The fragments of this wiki have no vectors yet. Compute them from Maintain, in “Vectors of the fragments”."
+msgstr "Los fragmentos de esta wiki todavía no tienen vectores. Se calculan desde Mantener, en «Vectores de los fragmentos»."
+
 #: web/deps.py web/templates/relations.html
 msgid "Concept"
 msgstr "Concepto"
@@ -176,6 +222,85 @@ msgid "Data the model received (%(n)s row)"
 msgid_plural "Data the model received (%(n)s rows)"
 msgstr[0] "Datos que recibió el modelo (%(n)s fila)"
 msgstr[1] "Datos que recibió el modelo (%(n)s filas)"
+
+#: web/render.py
+msgid "keywords"
+msgstr "palabras"
+
+#: web/render.py
+msgid "meaning"
+msgstr "significado"
+
+#: web/render.py
+msgid "keywords and meaning"
+msgstr "palabras y significado"
+
+#: web/render.py
+msgid "named in the question"
+msgstr "nombrada en la pregunta"
+
+#: web/render.py
+msgid "The vector search failed. The answer used the search by keywords."
+msgstr "La búsqueda vectorial falló. La respuesta usó la búsqueda por palabras."
+
+#: web/render.py
+msgid ""
+"A search had no vectors to compare, and used the keywords. Compute the vectors from Maintain, in “Vectors of the "
+"fragments”."
+msgstr ""
+"Una búsqueda no tenía vectores para comparar y usó las palabras. Los vectores se calculan desde Mantener, en "
+"«Vectores de los fragmentos»."
+
+#: web/render.py
+msgid "The keyword search found no fragment. The vector search gave the nearest ones, which may not answer."
+msgstr ""
+"La búsqueda por palabras no encontró ningún fragmento. La búsqueda vectorial trajo los más cercanos, que pueden no "
+"responder."
+
+#: web/render.py
+msgid "whole page"
+msgstr "página entera"
+
+#: web/render.py
+#, python-format
+msgid "Fragments the model received (%(n)s)"
+msgid_plural "Fragments the model received (%(n)s)"
+msgstr[0] "Fragmentos que recibió el modelo (%(n)s)"
+msgstr[1] "Fragmentos que recibió el modelo (%(n)s)"
+
+#: web/render.py
+msgid "Document"
+msgstr "Documento"
+
+#: web/render.py
+msgid "The page of the wiki or the source document"
+msgstr "La página de la wiki o el documento original"
+
+#: web/render.py
+msgid "Fragment"
+msgstr "Fragmento"
+
+#: web/render.py
+msgid "The number of the fragment within the document, from 0"
+msgstr "El número del fragmento dentro del documento, desde 0"
+
+#: web/render.py
+msgid "Found by"
+msgstr "Encontrado por"
+
+#: web/render.py
+msgid "The search that found the fragment"
+msgstr "La búsqueda que encontró el fragmento"
+
+#: web/render.py
+msgid "Distance"
+msgstr "Distancia"
+
+#: web/render.py
+msgid "From 0 to 2: the lower, the nearer the meaning of the fragment to the question. Only the vector search measures it"
+msgstr ""
+"De 0 a 2: cuanto menor, más cerca está el significado del fragmento del de la pregunta. Solo la búsqueda vectorial la"
+" mide"
 
 #: web/render.py
 msgid "No source of this page supports this sentence"
@@ -450,6 +575,14 @@ msgid "→ Downloading the NLI model"
 msgstr "→ Bajando el modelo NLI"
 
 #: web/routes/ingest.py
+msgid "→ Installing the packages of the vector search"
+msgstr "→ Instalando los paquetes de la búsqueda vectorial"
+
+#: web/routes/ingest.py
+msgid "→ Downloading the embedding model"
+msgstr "→ Bajando el modelo que calcula los vectores"
+
+#: web/routes/ingest.py
 #, python-format
 msgid ""
 "The step “%(step)s” ended with the code %(code)s. The verifier is not installed. The lines above give the cause. The "
@@ -469,6 +602,36 @@ msgstr "✓ El verificador está instalado. Recargá una pantalla para usarlo."
 #: web/routes/ingest.py
 msgid "An installation of the verifier is already running."
 msgstr "Ya hay una instalación del verificador en curso."
+
+#: web/routes/ingest.py
+#, python-format
+msgid ""
+"The step “%(step)s” ended with the code %(code)s. The vector search is not installed. The lines above give the cause."
+" The button runs every step again."
+msgstr ""
+"El paso «%(step)s» terminó con el código %(code)s. La búsqueda vectorial no quedó instalada. Las líneas de arriba dan"
+" la causa. El botón vuelve a correr todos los pasos."
+
+#: web/routes/ingest.py
+msgid "The steps ended, but the vector search cannot run yet."
+msgstr "Los pasos terminaron, pero la búsqueda vectorial todavía no puede funcionar."
+
+#: web/routes/ingest.py
+msgid "✓ The vector search is installed. Reload the screen to compute the vectors of this wiki."
+msgstr "✓ La búsqueda vectorial está instalada. Recargá la pantalla para calcular los vectores de esta wiki."
+
+#: web/routes/ingest.py
+msgid "Another installation is already running."
+msgstr "Ya hay otra instalación en curso."
+
+#: web/routes/ingest.py web/templates/maintain.html
+msgid "The vector search is not installed"
+msgstr "La búsqueda vectorial no está instalada"
+
+#: web/routes/ingest.py
+#, python-format
+msgid "🏁 Vectors: %(computed)s computed; %(done)s of %(total)s fragments have one"
+msgstr "🏁 Vectores: %(computed)s calculados; %(done)s de %(total)s fragmentos tienen el suyo"
 
 #: web/routes/ingest.py
 msgid ""
@@ -612,6 +775,11 @@ msgstr "El valor debe estar entre 0 y 1."
 #: web/routes/settings.py
 msgid "Write a whole number, 1 or more."
 msgstr "Escribí un número entero, 1 o más."
+
+#: web/routes/settings.py
+#, python-format
+msgid "Write a whole number, from 1 to %(max)s."
+msgstr "Escribí un número entero, de 1 a %(max)s."
 
 #: web/routes/settings.py
 msgid "Write a whole number, 0 or more."
@@ -2243,6 +2411,30 @@ msgid "Install the verifier"
 msgstr "Instalar el verificador"
 
 #: web/templates/maintain.html
+msgid "Vector search"
+msgstr "Búsqueda vectorial"
+
+#: web/templates/maintain.html
+msgid "The SQLite extension that compares vectors, and the local model that computes them"
+msgstr "La extensión de SQLite que compara vectores, y el modelo local que los calcula"
+
+#: web/templates/maintain.html
+msgid "This Python cannot run it"
+msgstr "Este Python no la puede usar"
+
+#: web/templates/maintain.html
+msgid "Without it, the wiki is searched by keywords"
+msgstr "Sin ella, la búsqueda en la wiki es por palabras"
+
+#: web/templates/maintain.html
+msgid "Install the packages and the model of the vector search; asks for confirmation"
+msgstr "Instala los paquetes y el modelo de la búsqueda vectorial; pide confirmación"
+
+#: web/templates/maintain.html
+msgid "Install the vector search"
+msgstr "Instalar la búsqueda vectorial"
+
+#: web/templates/maintain.html
 msgid ""
 "Install the verifier? It downloads its packages (between 0.5 and 1 GB) and the NLI model (about 550 MB) into this "
 "computer, and can take several minutes. The server keeps running, and the verification is available when it ends."
@@ -2261,6 +2453,16 @@ msgstr "Instalar"
 #: web/templates/maintain.html
 msgid "Close without installing"
 msgstr "Cerrar sin instalar"
+
+#: web/templates/maintain.html
+msgid ""
+"Install the vector search? It downloads its packages (the ones of the NLI verifier, between 0.5 and 1 GB when that is"
+" not installed) and the embedding model (about 470 MB) into this computer, and can take several minutes. The server "
+"keeps running."
+msgstr ""
+"¿Instalar la búsqueda vectorial? Baja a esta computadora sus paquetes (los del verificador NLI, entre 0,5 y 1 GB si "
+"no está instalado) y el modelo que calcula los vectores (unos 470 MB), y puede llevar varios minutos. El servidor "
+"sigue funcionando."
 
 #: web/templates/maintain.html
 msgid "Summary pages"
@@ -2555,6 +2757,30 @@ msgid "Close without describing"
 msgstr "Cerrar sin describir"
 
 #: web/templates/maintain.html
+msgid "Vectors of the fragments"
+msgstr "Vectores de los fragmentos"
+
+#: web/templates/maintain.html
+msgid ""
+"Computes the vector of each fragment that has none, for the vector search of the chat. It runs on this computer, "
+"without calling the language model, and changes no page."
+msgstr ""
+"Calcula el vector de cada fragmento que no lo tiene, para la búsqueda vectorial del chat. Corre en esta computadora, "
+"sin llamar al modelo de lenguaje, y no cambia ninguna página."
+
+#: web/templates/maintain.html
+msgid "Every fragment has its vector"
+msgstr "Todos los fragmentos tienen su vector"
+
+#: web/templates/maintain.html
+msgid "Compute the missing vectors; progress appears in the console"
+msgstr "Calcula los vectores que faltan; el progreso aparece en la consola"
+
+#: web/templates/maintain.html web/templates/settings.html
+msgid "Compute the vectors"
+msgstr "Calcular los vectores"
+
+#: web/templates/maintain.html
 msgid "Index of the wiki"
 msgstr "Índice de la wiki"
 
@@ -2801,6 +3027,14 @@ msgstr "Enviar la pregunta (Enter)"
 #: web/templates/page.html
 msgid "Send"
 msgstr "Enviar"
+
+#: web/templates/page.html
+msgid "Search"
+msgstr "Búsqueda"
+
+#: web/templates/page.html
+msgid "How the search finds the fragments the model receives"
+msgstr "Cómo encuentra la búsqueda los fragmentos que recibe el modelo"
 
 #: web/templates/page.html
 msgid ""
@@ -3333,6 +3567,48 @@ msgid "yes"
 msgstr "sí"
 
 #: web/templates/settings.html
+msgid "Fragments of the pages"
+msgstr "Fragmentos de las páginas"
+
+#: web/templates/settings.html
+#, python-format
+msgid ""
+"The most fragments of wiki pages the model receives in the Pre-retrieval mode. More fragments take more tokens. A "
+"whole number, from 1 to %(max)s."
+msgstr ""
+"La cantidad máxima de fragmentos de páginas que recibe el modelo en el modo Recuperación previa. Más fragmentos "
+"gastan más tokens. Un número entero, de 1 a %(max)s."
+
+#: web/templates/settings.html
+msgid "Fragments of the documents"
+msgstr "Fragmentos de los documentos"
+
+#: web/templates/settings.html
+#, python-format
+msgid ""
+"The most fragments of the source documents the model receives in the Pre-retrieval mode, when the pages do not "
+"answer. A whole number, from 1 to %(max)s."
+msgstr ""
+"La cantidad máxima de fragmentos de los documentos originales que recibe el modelo en el modo Recuperación previa, "
+"cuando las páginas no responden. Un número entero, de 1 a %(max)s."
+
+#: web/templates/settings.html
+msgid ""
+"Each operation that writes pages or documents ends by computing the vectors of the new fragments, on this computer. "
+"Maintain installs the vector search and computes the vectors of what the wiki already holds."
+msgstr ""
+"Cada operación que escribe páginas o documentos termina calculando los vectores de los fragmentos nuevos, en esta "
+"computadora. Desde Mantener se instala la búsqueda vectorial y se calculan los vectores de lo que la wiki ya tiene."
+
+#: web/templates/settings.html
+msgid "Initial search"
+msgstr "Búsqueda inicial"
+
+#: web/templates/settings.html
+msgid "The search the chat starts with, and the one of the MCP server. Without vectors, the search is by keywords."
+msgstr "La búsqueda con la que empieza el chat, y la que usa el servidor MCP. Sin vectores, la búsqueda es por palabras."
+
+#: web/templates/settings.html
 msgid "Threshold"
 msgstr "Umbral"
 
@@ -3606,6 +3882,10 @@ msgid "found no wiki page"
 msgstr "no encontró ninguna página de la wiki"
 
 #: base/domain/chat/workflow/input_checks.py
+msgid "the vector search found a page for a question with no wiki topic"
+msgstr "la búsqueda vectorial encontró una página para una pregunta sin tema de la wiki"
+
+#: base/domain/chat/workflow/input_checks.py
 msgid "found a wiki page"
 msgstr "encontró una página de la wiki"
 
@@ -3634,20 +3914,24 @@ msgid "Does the question name data?"
 msgstr "¿La pregunta nombra datos?"
 
 #: base/domain/chat/workflow/input_checks.py
+msgid "names no data and no wiki topic, and the search is by vectors"
+msgstr "no nombra datos ni temas de la wiki, y la búsqueda es por vectores"
+
+#: base/domain/chat/workflow/input_checks.py
 msgid "names no data"
 msgstr "no nombra datos"
 
 #: base/domain/chat/workflow/input_checks.py
-msgid "Did the source search find a fragment, and does the question name a wiki topic?"
-msgstr "¿La búsqueda en los documentos encontró un fragmento y la pregunta nombra un tema de la wiki?"
+msgid "Did the source search find a fragment that may answer?"
+msgstr "¿La búsqueda en las fuentes encontró un fragmento que puede responder?"
 
 #: base/domain/chat/workflow/input_checks.py
-msgid "found a source fragment and names a wiki topic"
-msgstr "encontró un fragmento de los documentos y nombra un tema de la wiki"
+msgid "found a source fragment, for a wiki topic or a vector search"
+msgstr "encontró un fragmento de las fuentes, para un tema de la wiki o en una búsqueda por vectores"
 
 #: base/domain/chat/workflow/input_checks.py
-msgid "found no source fragment or names no wiki topic"
-msgstr "no encontró ningún fragmento de los documentos o no nombra ningún tema de la wiki"
+msgid "found no source fragment, or names no wiki topic in a search by keywords"
+msgstr "no encontró ningún fragmento de las fuentes, o no nombra ningún tema de la wiki en una búsqueda por palabras"
 
 #: base/domain/chat/workflow/input_checks.py base/domain/chat/workflow/node_texts.py
 msgid "Does the question name a dataset category?"
@@ -3770,6 +4054,10 @@ msgid "Note of the open page added to the question"
 msgstr "Se agrega a la pregunta la nota de la página abierta"
 
 #: base/domain/chat/workflow/node_texts.py
+msgid "Does the answer carry the warning of the vector search?"
+msgstr "¿La respuesta lleva el aviso de la búsqueda vectorial?"
+
+#: base/domain/chat/workflow/node_texts.py
 msgid "Sentences of the answer checked against the passages of the turn"
 msgstr "Oraciones de la respuesta comprobadas contra los fragmentos del turno"
 
@@ -3852,6 +4140,10 @@ msgstr "¿La pregunta trata sobre toda la wiki?"
 #: base/domain/chat/workflow/node_texts.py
 msgid "Is it a data question?"
 msgstr "¿Es una pregunta de datos?"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "No wiki topic named: the vector search looks for the nearest fragments anyway"
+msgstr "No nombra ningún tema de la wiki: la búsqueda vectorial busca igual los fragmentos más cercanos"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Did the source search find a fragment?"
@@ -4356,6 +4648,11 @@ msgstr "🔗 Reconstruyendo las referencias"
 msgid "♻️ Replacing the index; the old one stays as index.db.bak"
 msgstr "♻️ Reemplazando el índice; el anterior queda como index.db.bak"
 
+#: base/domain/vectors/store.py
+#, python-format
+msgid "🧭 Computing the vectors of %(n)s fragment(s)"
+msgstr "🧭 Calculando los vectores de %(n)s fragmento(s)"
+
 #: base/services/ingest.py
 #, python-format
 msgid "♻️ %(file)s — replaced the previous version"
@@ -4408,6 +4705,16 @@ msgstr "🔧 Se encontraron %(n)s problema(s): reparando…"
 #, python-format
 msgid "🔎 Verifying %(n)s page(s) the repairs wrote…"
 msgstr "🔎 Verificando %(n)s página(s) que escribieron las reparaciones…"
+
+#: base/services/vectors.py
+#, python-format
+msgid "⚠️ %(n)s fragment(s) have no vector: the vector search is not installed. Install it from Maintain."
+msgstr "⚠️ %(n)s fragmento(s) no tienen vector: la búsqueda vectorial no está instalada. Se instala desde Mantener."
+
+#: base/services/vectors.py
+#, python-format
+msgid "⚠️ The vectors were not computed: %(error)s. Those fragments are found by keywords only."
+msgstr "⚠️ Los vectores no se calcularon: %(error)s. Esos fragmentos se encuentran solo por palabras."
 
 #: base/services/verification.py
 #, python-format
@@ -4566,5 +4873,17 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ "marcadas como obsoletas."
 
 #~ msgid "Not enabled"
+#~ msgstr ""
+
+#~ msgid "Did the source search find a fragment, and does the question name a wiki topic?"
+#~ msgstr "¿La búsqueda en los documentos encontró un fragmento y la pregunta nombra un tema de la wiki?"
+
+#~ msgid "found a source fragment and names a wiki topic"
+#~ msgstr "encontró un fragmento de los documentos y nombra un tema de la wiki"
+
+#~ msgid "found no source fragment or names no wiki topic"
+#~ msgstr "no encontró ningún fragmento de los documentos o no nombra ningún tema de la wiki"
+
+#~ msgid "found no source fragment, or a keyword search names no wiki topic"
 #~ msgstr ""
 

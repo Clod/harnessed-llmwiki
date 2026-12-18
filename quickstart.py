@@ -439,7 +439,7 @@ def pinned_version(requirements: Path, package: str) -> str | None:
 
 
 def verifier_install_commands(py: str, requirements: Path, *, platform: str = sys.platform) -> list[list[str]]:
-    """The pip commands that install the `verify` group, in order.
+    """The pip commands that install the `verify` group, or the `vector` one, in order.
 
     On Linux `torch` comes first, from the CPU wheel index: the default wheel
     pulls about 2 GB of CUDA libraries, and `requirements-verify.txt` leaves
@@ -473,6 +473,53 @@ def install_verifier(venv_dir: Path) -> None:
         [py, "-c", "import sys; sys.path.insert(0, 'base'); "
                    "from domain.verify.nli import download_model; print(download_model())"],
         "download the NLI model into the Hugging Face cache",
+    )
+
+
+# ── Optional vector search ────────────────────────────────────────────────────
+
+VECTORS_NOTE = (
+    "  The chat can also search a wiki by meaning: it finds a fragment that shares no\n"
+    "  word with the question. It runs on this computer. It adds:\n"
+    "    - the packages of the sentence verifier (about 0.5 to 1 GB, once for both)\n"
+    "      and sqlite-vec, an extension of SQLite;\n"
+    "    - an embedding model, downloaded once to the Hugging Face cache: about 470 MB.\n"
+    "  Answering no installs nothing of it; the chat searches by keywords."
+)
+VECTORS_UNSUPPORTED = (
+    "  Skipped: this Python does not load SQLite extensions, so the vector search cannot\n"
+    "  run. That is the case of the installer of python.org on macOS. To use it, delete\n"
+    "  .venv and run quickstart.py again with another Python, such as the one of Homebrew\n"
+    "  or of uv."
+)
+
+
+def python_loads_extensions() -> bool:
+    """True if the `sqlite3` of this Python, which is the one of the venv, loads extensions."""
+    import sqlite3
+
+    return hasattr(sqlite3.Connection, "enable_load_extension")
+
+
+def want_vectors(choice: bool | None, *, assume_yes: bool) -> bool:
+    """Whether to install the vector search: the flag (`--with-vectors` or `--no-vectors`), or
+    None to ask. `--yes` alone does not install it, as with the verifier."""
+    if choice is not None:
+        return choice
+    if assume_yes:
+        return False
+    say(VECTORS_NOTE)
+    return confirm("  Install the vector search?", assume_yes=False, default=False)
+
+
+def install_vectors(venv_dir: Path) -> None:
+    py = str(venv_python(venv_dir))
+    for command in verifier_install_commands(py, REPO_ROOT / "requirements-vector.txt"):
+        _run(command, "install the packages of the vector search (this can take several minutes)")
+    _run(
+        [py, "-c", "import sys; sys.path.insert(0, 'base'); "
+                   "from domain.vectors.embedder import download_model; print(download_model())"],
+        "download the embedding model into the Hugging Face cache",
     )
 
 
@@ -582,6 +629,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                           help="install the local sentence verifier without asking")
     verifier.add_argument("--no-verifier", dest="verifier", action="store_false",
                           help="do not install the local sentence verifier, and do not ask")
+    vectors = p.add_mutually_exclusive_group()
+    vectors.add_argument("--with-vectors", dest="vectors", action="store_true", default=None,
+                         help="install the vector search without asking")
+    vectors.add_argument("--no-vectors", dest="vectors", action="store_false",
+                         help="do not install the vector search, and do not ask")
     return p.parse_args(argv)
 
 
@@ -617,12 +669,19 @@ def main(argv: list[str]) -> int:
     install_deps(venv_dir)
     check_provider(provider)
 
-    step(6, total, "Optional: local sentence verifier")
+    step(6, total, "Optional: local sentence verifier and vector search")
     if want_verifier(args.verifier, assume_yes=args.yes):
         install_verifier(venv_dir)
     else:
         say("  Skipped. The web interface keeps the checkbox disabled; install it later "
             "by re-running quickstart.py with --with-verifier.")
+    if args.vectors is not False and not python_loads_extensions():
+        say(VECTORS_UNSUPPORTED)
+    elif want_vectors(args.vectors, assume_yes=args.yes):
+        install_vectors(venv_dir)
+    else:
+        say("  Vector search skipped. Install it later from the Maintain screen of the web "
+            "interface, or by re-running quickstart.py with --with-vectors.")
 
     step(7, total, "Validate the chat model")
     if args.no_eval:

@@ -3,7 +3,9 @@
 The keys the Configuración screen edits, named `section.key`:
 
   - `[assistant] system_prompt`, `suggested_prompts`;
-  - `[pre_retrieval] enabled`, `min_coverage`, `condense_question`;
+  - `[pre_retrieval] enabled`, `min_coverage`, `condense_question`, `wiki_fragments`,
+    `source_fragments`;
+  - `[vectors] enabled`, `search`;
   - `[verify] threshold`, `candidates`, `number_tolerance`;
   - `[images] ignore`, `describe`, `min_side_px`, `min_bytes`, `max_per_document`.
 
@@ -28,20 +30,28 @@ import tomlkit
 from domain.chat import config_writer
 from domain.chat.config import (
     DEFAULT_NUMBER_TOLERANCE,
+    DEFAULT_SOURCE_FRAGMENTS,
     DEFAULT_VERIFY_CANDIDATES,
     DEFAULT_VERIFY_THRESHOLD,
+    DEFAULT_WIKI_FRAGMENTS,
+    MAX_FRAGMENTS,
     WikiAssistantConfig,
 )
 from domain.i18n import get_locale
 from domain.prompts import load_prompt
 from domain.wiki_settings import (
-    DEFAULT_MAX_PER_DOCUMENT, DEFAULT_MIN_BYTES, DEFAULT_MIN_SIDE_PX, load_wiki_language,
+    DEFAULT_MAX_PER_DOCUMENT, DEFAULT_MIN_BYTES, DEFAULT_MIN_SIDE_PX, LEXICAL, SEARCH_MODES,
+    load_wiki_language,
 )
 
 SYSTEM_PROMPT = "assistant.system_prompt"
 SUGGESTED_PROMPTS = "assistant.suggested_prompts"
 MIN_COVERAGE = "pre_retrieval.min_coverage"
 CONDENSE = "pre_retrieval.condense_question"
+WIKI_FRAGMENTS = "pre_retrieval.wiki_fragments"
+SOURCE_FRAGMENTS = "pre_retrieval.source_fragments"
+VECTORS = "vectors.enabled"
+SEARCH = "vectors.search"
 THRESHOLD = "verify.threshold"
 CANDIDATES = "verify.candidates"
 IGNORE = "images.ignore"
@@ -51,18 +61,20 @@ MIN_BYTES = "images.min_bytes"
 MAX_PER_DOCUMENT = "images.max_per_document"
 NUMBER_TOLERANCE = "verify.number_tolerance"
 
-KEYS = (SYSTEM_PROMPT, SUGGESTED_PROMPTS, MIN_COVERAGE, CONDENSE, THRESHOLD, CANDIDATES,
+KEYS = (SYSTEM_PROMPT, SUGGESTED_PROMPTS, MIN_COVERAGE, CONDENSE, WIKI_FRAGMENTS,
+        SOURCE_FRAGMENTS, VECTORS, SEARCH, THRESHOLD, CANDIDATES,
         NUMBER_TOLERANCE, IGNORE, DESCRIBE, MIN_SIDE_PX, MIN_BYTES, MAX_PER_DOCUMENT)
-_BOOLEANS = (CONDENSE, IGNORE, DESCRIBE)
+_BOOLEANS = (CONDENSE, VECTORS, IGNORE, DESCRIBE)
 _FRACTIONS = (MIN_COVERAGE, THRESHOLD, NUMBER_TOLERANCE)
 _COUNTS = (MIN_SIDE_PX, MIN_BYTES)   # whole numbers, 0 or more
+_FRAGMENTS = (WIKI_FRAGMENTS, SOURCE_FRAGMENTS)   # whole numbers, 1 to MAX_FRAGMENTS
 
 
 class SettingsError(Exception):
     """Values refused before the file is written.
 
     `errors` maps each refused key to a code: "empty", "not_a_number", "out_of_range",
-    "not_positive" or "unknown". The web layer turns the code into a message.
+    "not_positive", "negative", "not_fragments" or "unknown". The web layer turns the code into a message.
     """
 
     def __init__(self, errors: dict[str, str]) -> None:
@@ -76,6 +88,8 @@ def defaults(language: str) -> dict:
         SYSTEM_PROMPT: load_prompt("system_prompt", language).strip(),
         SUGGESTED_PROMPTS: list(get_locale(language).suggested_prompts),
         MIN_COVERAGE: 0.2, CONDENSE: True,
+        WIKI_FRAGMENTS: DEFAULT_WIKI_FRAGMENTS, SOURCE_FRAGMENTS: DEFAULT_SOURCE_FRAGMENTS,
+        VECTORS: False, SEARCH: LEXICAL,
         THRESHOLD: DEFAULT_VERIFY_THRESHOLD, CANDIDATES: DEFAULT_VERIFY_CANDIDATES,
         IGNORE: True, DESCRIBE: False, MIN_SIDE_PX: DEFAULT_MIN_SIDE_PX, MIN_BYTES: DEFAULT_MIN_BYTES,
         MAX_PER_DOCUMENT: DEFAULT_MAX_PER_DOCUMENT,
@@ -88,6 +102,8 @@ def current(config: WikiAssistantConfig) -> dict:
     return {
         SYSTEM_PROMPT: config.system_prompt, SUGGESTED_PROMPTS: list(config.suggested_prompts),
         MIN_COVERAGE: config.min_coverage, CONDENSE: config.condense_question,
+        WIKI_FRAGMENTS: config.wiki_fragments, SOURCE_FRAGMENTS: config.source_fragments,
+        VECTORS: config.vectors.enabled, SEARCH: config.vectors.search,
         THRESHOLD: config.verify_threshold, CANDIDATES: config.verify_candidates,
         IGNORE: config.images.ignore, DESCRIBE: config.images.describe, MIN_SIDE_PX: config.images.min_side_px,
         MIN_BYTES: config.images.min_bytes, MAX_PER_DOCUMENT: config.images.max_per_document,
@@ -110,6 +126,11 @@ def _error(key: str, value) -> str | None:
         return None if 0.0 <= value <= 1.0 else "out_of_range"
     if key in (CANDIDATES, MAX_PER_DOCUMENT):
         return None if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else "not_positive"
+    if key in _FRAGMENTS:
+        valid = isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_FRAGMENTS
+        return None if valid else "not_fragments"
+    if key == SEARCH:
+        return None if value in SEARCH_MODES else "unknown"
     if key in _COUNTS:
         return None if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else "negative"
     return "unknown"
@@ -138,11 +159,12 @@ def parse_form(raw: dict) -> tuple[dict, dict[str, str]]:
                 values[key] = float(str(value).strip().replace(",", "."))
             except ValueError:
                 errors[key] = "not_a_number"
-        elif key in (CANDIDATES, MAX_PER_DOCUMENT, *_COUNTS):
+        elif key in (CANDIDATES, MAX_PER_DOCUMENT, *_COUNTS, *_FRAGMENTS):
             try:
                 values[key] = int(str(value).strip())
             except ValueError:
-                errors[key] = "negative" if key in _COUNTS else "not_positive"
+                errors[key] = ("negative" if key in _COUNTS else
+                               "not_fragments" if key in _FRAGMENTS else "not_positive")
         else:
             values[key] = value
     return values, {**validate(values), **errors}

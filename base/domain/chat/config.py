@@ -23,7 +23,9 @@ from domain.i18n import get_locale
 # The default prompts are files, one per language.
 from domain.prompts import load_prompt
 # Single source of truth for reading [wiki].language from wiki_config.toml.
-from domain.wiki_settings import ImagesConfig, images_config_from, load_wiki_language
+from domain.wiki_settings import (
+    ImagesConfig, VectorsConfig, images_config_from, load_wiki_language, vectors_config_from,
+)
 # Merge the ingest-generated alias artifact under the hand-written overrides.
 from domain.chat.vocabulary import merge_aliases, read_generated_aliases
 from domain.datasets.source import LocalMarkdownSource
@@ -38,6 +40,11 @@ DEFAULT_VERIFY_CANDIDATES = 5
 # Largest relative deviation a rounded figure of an answer may have from the value it
 # rounds (`[verify] number_tolerance`). See domain/verify/figures.py.
 DEFAULT_NUMBER_TOLERANCE = 0.05
+# Fragments the model receives in the pre-retrieval mode (`[pre_retrieval] wiki_fragments` and
+# `source_fragments`): of the wiki pages, and of the source documents.
+DEFAULT_WIKI_FRAGMENTS = 6
+DEFAULT_SOURCE_FRAGMENTS = 4
+MAX_FRAGMENTS = 20
 
 
 # ── DEFAULT SYSTEM PROMPT (THE AI'S CONSTITUTION) ─────────────────────────────
@@ -93,6 +100,10 @@ class WikiAssistantConfig:
     # the coverage gate and the search run on the rewrite
     # (`[pre_retrieval] condense_question`). On by default.
     condense_question: bool = True
+    # The most fragments the model receives in the pre-retrieval mode, from the wiki pages
+    # and from the source documents (`[pre_retrieval] wiki_fragments`, `source_fragments`).
+    wiki_fragments: int = DEFAULT_WIKI_FRAGMENTS
+    source_fragments: int = DEFAULT_SOURCE_FRAGMENTS
     # Sentence verification: the entailment probability a sentence needs to
     # count as supported (`[verify] threshold`). The owner calibrates it.
     verify_threshold: float = DEFAULT_VERIFY_THRESHOLD
@@ -109,6 +120,8 @@ class WikiAssistantConfig:
     # Figure check: the largest relative deviation a rounded figure of the prose may have
     # from its authorised value (`[verify] number_tolerance`).
     number_tolerance: float = DEFAULT_NUMBER_TOLERANCE
+    # The vectors of the fragments and the search the chat starts with (`[vectors]`).
+    vectors: VectorsConfig = field(default_factory=VectorsConfig)
 
 
 # ── CONFIG LOADER ─────────────────────────────────────────────────────────────
@@ -142,6 +155,13 @@ def _candidates(value) -> int:
     except (TypeError, ValueError):
         return DEFAULT_VERIFY_CANDIDATES
     return number if number >= 1 else DEFAULT_VERIFY_CANDIDATES
+
+
+def _fragments(value, default: int) -> int:
+    """A number of fragments, from 1 to `MAX_FRAGMENTS`; `default` when absent or invalid."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return value if 1 <= value <= MAX_FRAGMENTS else default
 
 
 def load_config(wiki_path: Path) -> WikiAssistantConfig:
@@ -207,6 +227,10 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
     min_coverage = float(data.get("pre_retrieval", {}).get("min_coverage", 0.2))
     condense_question = bool(data.get("pre_retrieval", {}).get("condense_question", True))
 
+    pre_retrieval = data.get("pre_retrieval", {})
+    wiki_fragments = _fragments(pre_retrieval.get("wiki_fragments"), DEFAULT_WIKI_FRAGMENTS)
+    source_fragments = _fragments(pre_retrieval.get("source_fragments"), DEFAULT_SOURCE_FRAGMENTS)
+
     verify_threshold = _threshold(data.get("verify", {}).get("threshold"))
     verify_candidates = _candidates(data.get("verify", {}).get("candidates"))
     number_tolerance = _number_tolerance(data.get("verify", {}).get("number_tolerance"))
@@ -228,9 +252,12 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
         false_synonyms=false_synonyms,
         min_coverage=min_coverage,
         condense_question=condense_question,
+        wiki_fragments=wiki_fragments,
+        source_fragments=source_fragments,
         verify_threshold=verify_threshold,
         verify_candidates=verify_candidates,
         intent_section={k: list(v) for k, v in data.get("intent", {}).items()},
         images=images_config_from(data.get("images")),
         number_tolerance=number_tolerance,
+        vectors=vectors_config_from(data.get("vectors")),
     )

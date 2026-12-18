@@ -18,8 +18,11 @@ The line at the top shows what the wiki uses:
 - **Model** and **Server**: the model and the address of its service.
 - **Java** and **LibreOffice**: the programs that read PDF and office files.
 - **OCR**: the engine that reads scanned PDFs.
-- **NLI verifier**: the local verifier of sentences. A missing
-program shows why an ingestion can fail ([chapter 3](03_adding_documents.md)).
+- **NLI verifier**: the local verifier of sentences.
+- **Vector search**: the SQLite extension and the model that search by meaning.
+
+A missing program shows why an ingestion can fail ([chapter
+3](03_adding_documents.md)).
 
 The local verifier is a model that runs on the computer and checks whether a
 passage supports a sentence. When the line says «Not installed», **Install the
@@ -38,6 +41,7 @@ console «Progress» shows each step.
 | Verify pages | **Verify all pages** | checks each sentence of each page against the text of its documents. The text of the pages does not change | no: the local verifier only |
 | Lint and repair | **Run Wiki Lint & Repair** | reviews every page of the wiki and repairs the problems it finds, such as a link to a page that does not exist | yes |
 | Stale pages | **Delete N stale pages** | deletes the pages marked stale | no |
+| Vectors of the fragments | **Compute the vectors** | computes the vector of each fragment that has none. The title of the panel counts the fragments with a vector and all of them | no: only the local model that computes the vectors |
 | Index of the wiki | **Rebuild the index** | rebuilds the search index from `sources/` and `wiki/`. The previous index is kept as a copy | no |
 
 A stale page is a page that cites a deleted document and was not written again
@@ -55,6 +59,59 @@ still hold sentences from the deleted document.
 
 Each operation that changes pages makes a commit, which is a point of the tab
 **History** ([chapter 9](09_history.md)).
+
+## The vector search
+
+The vector search finds a fragment that shares no word with the question
+([chapter 2](02_asking_questions.md#the-three-searches)). It is optional and off
+by default.
+
+To use it in a wiki that already has documents:
+
+1. Click **Install the vector search** in the configuration line, and confirm.
+   The installation downloads the model that computes the vectors, about 470 MB,
+   and the same packages that the verifier uses.
+2. Reload the tab and click **Compute the vectors**. The operation runs on the
+   computer and does not call the language model.
+3. Tick **Compute the vectors** in the tab **Settings**. From then on, each
+   operation that writes pages or documents ends by computing the new vectors.
+4. Choose the search in the chat.
+
+### When it says «This Python cannot run it»
+
+The vector search is an extension of SQLite. The Python of some installers does
+not load extensions: it happens with the one of python.org on macOS. The wiki
+works, and searches by keywords. The remedy is to create the environment again
+with another Python:
+
+1. Install Python with Homebrew (`brew install python@3.12`) or with `uv` (`uv
+   python install 3.12`).
+2. Delete the folder `.venv` of the application. The wikis are not in that
+   folder.
+3. Run `quickstart.py` with the new Python.
+
+### A pocket RAG
+
+This vector search is made for one wiki on one computer. It serves to compare the
+searches on one's own documents before designing a system. **A production system
+at scale needs another architecture.**
+
+| | In this wiki | In a system at scale |
+|---|---|---|
+| The model that computes the vectors | fixed, `multilingual-e5-small`: it runs on the computer, in several languages | chosen by measuring several models with its own questions |
+| The comparison | with every vector, in each question | with an index that compares only a part |
+| The union of the two lists, in the hybrid search | made by the code of the application: one fragment of each list in turn | made by the database, in the same query |
+| The order of the results | the one of each search | the one of a second model, which reads the first results again |
+
+**The database does not do the hybrid search.** SQLite runs the search by
+keywords and compares the vectors. The application joins the two lists. Some
+databases, such as Weaviate, Qdrant or Elasticsearch, receive one query and
+return one list. They usually add up the positions of each fragment in both
+lists. The results of the hybrid search of this wiki do not predict the results
+of those databases.
+
+The model reads 512 tokens of each fragment. The end of a longer fragment does
+not count in its vector.
 
 ## Work on one page
 
