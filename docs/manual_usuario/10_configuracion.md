@@ -68,7 +68,7 @@ por defecto y una línea de ayuda.
 | `[pre_retrieval]` | Fragmentos de las páginas, Fragmentos de los documentos | cuántos fragmentos recibe el modelo, como máximo, en el modo Recuperación previa: de 1 a 20. Más fragmentos gastan más tokens. En el modo agente, el modelo elige la cantidad |
 | `[vectors]` | Calcular los vectores | si cada operación que escribe páginas o documentos termina calculando los vectores de los fragmentos nuevos ([capítulo 7](07_mantener.md#la-búsqueda-vectorial)) |
 | `[vectors]` | Búsqueda inicial | la búsqueda con la que empieza el chat, y la que usa el servidor MCP |
-| `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones |
+| `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones. El valor por defecto, 0,5, es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones |
 | `[verify]` | Candidatos | cuántos pasajes compara el verificador con cada oración de una página |
 | `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca |
 | `[images]` | Ignorar las imágenes, Describir las imágenes, y tres límites | si la ingesta conserva las imágenes de los documentos, y cuáles describe el modelo de visión |

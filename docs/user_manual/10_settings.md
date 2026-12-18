@@ -62,7 +62,7 @@ help.
 | `[pre_retrieval]` | Fragments of the pages, Fragments of the documents | how many fragments the model receives, at most, in the Pre-retrieval mode: from 1 to 20. More fragments take more tokens. In the agent mode, the model chooses the number |
 | `[vectors]` | Compute the vectors | whether each operation that writes pages or documents ends by computing the vectors of the new fragments ([chapter 7](07_maintaining.md#the-vector-search)) |
 | `[vectors]` | Initial search | the search the chat starts with, and the one of the MCP server |
-| `[verify]` | Threshold | from 0 to 1: how sure the verifier must be that a passage supports a sentence. A higher threshold marks more sentences |
+| `[verify]` | Threshold | from 0 to 1: how sure the verifier must be that a passage supports a sentence. A higher threshold marks more sentences. The default, 0.5, is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences |
 | `[verify]` | Candidates | how many passages the verifier compares with each sentence of a page |
 | `[verify]` | Figure tolerance | from 0 to 1: how far a rounded figure of an answer may be from the figure of the data before it is marked |
 | `[images]` | Ignore the images, Describe the images, and three limits | whether the ingestion keeps the images of the documents, and which ones the vision model describes |

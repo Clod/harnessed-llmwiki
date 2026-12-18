@@ -14,6 +14,7 @@ tab step by step.
 - [Document formats](#document-formats)
 - [Limitations & non-goals](#limitations--non-goals)
 - [For developers](#for-developers)
+- [References](#references)
 
 ---
 
@@ -51,13 +52,15 @@ The streaming mode (No verification) runs no workflow: it shows the answer as th
 
 ## How it differs from classic RAG
 
-The difference is in how the knowledge base is built and maintained. Retrieval is close to classic RAG, and that closeness is what makes the project usable as a test bench.
+The difference is in how the knowledge base is built and maintained. Retrieval is close to classic RAG (retrieval-augmented generation; Lewis et al., 2020), and that closeness is what makes the project usable as a test bench.
 
-**Building the knowledge base.** A classic RAG system splits each document into chunks and indexes the chunks as they are: the chunks never change after ingestion. This project has the LLM read each document and integrate it into a persistent set of interlinked Markdown pages: summary pages, concept pages, a catalogue, an overview and a timeline. Cross-references and contradictions are written down at ingestion, before anyone asks a question. Each new document updates the existing pages, and the lint checks keep the pages consistent with one another. The raw chunks are kept as well, in a SQLite full-text index.
+**Building the knowledge base.** A classic RAG system splits each document into chunks and indexes the chunks as they are (Gao et al., 2023): the chunks never change after ingestion. This project has the LLM read each document and integrate it into a persistent set of interlinked Markdown pages: summary pages, concept pages, a catalogue, an overview and a timeline. Cross-references and contradictions are written down at ingestion, before anyone asks a question. Each new document updates the existing pages, and the lint checks keep the pages consistent with one another. The raw chunks are kept as well, in a SQLite full-text index.
 
 **Retrieval.** Retrieval works as in a RAG system: the system searches the knowledge base, passes the results to the LLM, and the LLM answers citing the pages it used. Two things differ. First, the search reads the wiki pages first and falls back to the raw chunks only when the pages are not enough. Second, the search can be run by the code or by the LLM: in Pre-retrieval mode the code runs the search before calling the LLM; in Agent with evidence check mode the LLM runs the search with tools.
 
-**The search: by keywords, by vectors, or hybrid.** The default search is full-text (SQLite FTS5). An optional vector search finds the fragments of similar meaning, also when they share no word with the question. The user chooses the search for each question, and each answer lists the fragments the model received, with the search that found each one. Lint, repair, the suggestions of a refusal and the search box of the index always search by keywords.
+**The search: by keywords, by vectors, or hybrid.** The default search is full-text (SQLite FTS5), and SQLite orders its results by BM25 (Robertson and Zaragoza, 2009). An optional vector search finds the fragments of similar meaning, also when they share no word with the question. A multilingual E5 model computes the vectors (Wang et al., 2024). The hybrid search runs the two searches and joins their two lists of fragments into one list. Reciprocal rank fusion (Cormack et al., 2009) is a method for that join. The method scores each fragment with the sum, over the two lists, of 1/(60 + its position in the list).
+
+The user chooses the search for each question, and each answer lists the fragments the model received, with the search that found each one. Lint, repair, the suggestions of a refusal and the search box of the index always search by keywords.
 
 **Limit: the vector search is pocket-size.** The embedding model is fixed (`intfloat/multilingual-e5-small`). Each question is compared with every vector of the wiki: 18 ms with 20,000 fragments and 105 ms with 100,000, measured on one Mac. No model reorders the results. SQLite runs the two searches of the hybrid mode, and the code of this project joins their lists (`alternate`, `base/domain/tools/retrieval.py`): one fragment of each in turn. Databases such as Weaviate, Qdrant or Elasticsearch join them inside the query, usually by the position of each fragment in both lists (reciprocal rank fusion). A production system at scale needs another architecture: an embedding model chosen by measuring it on its own questions, an index that does not compare every vector, and a model that reorders the results.
 
@@ -205,6 +208,8 @@ It is a trade, not an upgrade. You gain a guarantee that retrieval happened and 
 
 `[pre_retrieval] min_coverage` (default `0.2`) is a starting value, not a measured one. When Pre-retrieval answers from the original documents, the code counts the fraction of the content words of the answer that the document fragments contain. An answer below the threshold is replaced by a refusal. The sentence verifier, when installed and enabled, replaces this check. The right value depends on the documents and on the questions of each wiki: measure it on yours. A higher value refuses more answers; a lower one lets through more answers the fragments do not support.
 
+The sentence verifier (`base/domain/verify/`) uses a natural language inference model, which gives the probability that a passage entails a sentence. The model is `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), built on mDeBERTa, the multilingual model of DeBERTaV3 (He et al., 2023). For each sentence of an answer or a page, the verifier keeps the passage with the highest probability (`base/domain/verify/core.py`). The interface marks a sentence as unsupported when that probability is below `[verify] threshold` (default `0.5`). That default is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences.
+
 ### Wiki content language
 
 The language of a wiki is chosen when the wiki is created: the folder browser of the picker asks it (English or Español), and the wiki stores it in the `[wiki]` section of `wiki_config.toml`. The whole wiki — pages, structural headers and labels, and chat answers — is generated in that language, **regardless of the source documents' language**, and the model receives its instructions in that language (the files `prompts/<name>.<lang>.md`):
@@ -253,10 +258,10 @@ The list of formats is one place in the code, `base/domain/ingestion/formats.py`
 
 ## Limitations & non-goals
 
-This is a working proof of concept of the LLM-Wiki pattern, not a finished
-product. The core loop — ingest → build/maintain wiki → read → chat with
-citations → lint → repair — is fully implemented. Some ideas from the original
-concept are **deliberately deferred** for the PoC:
+This is a working proof of concept of the LLM-Wiki pattern (Karpathy, 2026),
+not a finished product. The core loop — ingest → build/maintain wiki → read →
+chat with citations → lint → repair — is fully implemented. Some ideas from
+the original concept are **deliberately deferred** for the PoC:
 
 - **No web search.** The chat agent answers only from *your* curated local
 corpus — it never reaches out to the web, and there is no automatic web→wiki
@@ -445,7 +450,7 @@ uv run pytest tests/unit tests/regression -q
 
 It asserts the structural invariants (DB integrity, FTS alignment, deletion cascade, save mechanics, lint logic, git commits) over fake-LLM unit tests plus a **frozen real-ingest "golden corpus"** — so the backbone is checked against a real ingest without re-calling the model.
 
-Suite 1 runs 94 % of the lines of `base/`: 750 of 12,523 lines are not run (measured on 2026-12-18 with `--cov=base`, without the optional sentence verifier, as in CI). The code of `web/` is tested by suite 2, which runs the server in another process. Its coverage is not measured.
+Suite 1 runs 94 % of the lines of `base/` (measured in CI on 2026-12-18). The `unit` job prints the current figure, file by file. The code of `web/` is tested by suite 2, which runs the server in another process. Its coverage is not measured.
 
 **2. Web interface** — routes, rendering, the design checks (contrast, tokens) and Playwright flows over a copy of `tests/fixtures/wikis/finanzas-argentinas`. The agents are simulated: no test calls a model, and none needs Java or LibreOffice.
 
@@ -486,3 +491,16 @@ For a personal-sized wiki (tens to low-hundreds of documents) the pipeline stays
 - **The overview synthesis is incremental.** Each ingest folds the new document into the existing overview instead of re-reading the whole corpus.
 
 The one cost that *can* grow is the **contradiction** lint check: it makes one LLM call per shared-source page pair, so a single source cited by many concept pages can make that check slow. It runs only when you start lint and repair in the **Maintain** tab. It reports progress and never blocks ingestion — everything else stays roughly linear.
+
+---
+
+## References
+
+- Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. In *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 758–759). ACM. https://doi.org/10.1145/1571941.1572114
+- Gao, Y., Xiong, Y., Gao, X., Jia, K., Pan, J., Bi, Y., Dai, Y., Sun, J., Wang, M., & Wang, H. (2023). Retrieval-augmented generation for large language models: A survey. arXiv:2312.10997. https://arxiv.org/abs/2312.10997
+- He, P., Gao, J., & Chen, W. (2023). DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing. In *The Eleventh International Conference on Learning Representations (ICLR 2023)*. https://openreview.net/forum?id=sE7-XhLxHA
+- Karpathy, A. (2026, April 2). LLM Knowledge Bases [Post on X]. https://x.com/karpathy/status/2039805659525644595
+- Laurer, M. (2022). mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 [Model card]. Hugging Face. https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
+- Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. In *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)* (pp. 9459–9474). https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html
+- Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+- Wang, L., Yang, N., Huang, X., Yang, L., Majumder, R., & Wei, F. (2024). Multilingual E5 text embeddings: A technical report. arXiv:2402.05672. https://arxiv.org/abs/2402.05672
