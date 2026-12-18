@@ -235,6 +235,7 @@ def test_without_any_vector_the_keyword_rows_stay(tmp_path):
         assert not session.failed and not session.report().no_vectors      # no fragment lacks its vector
 
 
+@needs_extension
 def test_a_scope_without_vectors_goes_on_by_keywords_and_is_reported(wiki):
     """The calculation stopped halfway: other fragments may have their vector, these do not."""
     with get_connection(wiki) as conn:
