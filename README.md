@@ -72,7 +72,7 @@ The retrieval and answering side of this project follows the RAG pattern (see [H
 | **LLM-as-judge evaluation** | One command generates an eval packet: the questions, the answers, the cited pages and a fixed 1–5 rubric. You paste it into the judge models you choose, and they score the answers. A second command, `scripts/verify_battery.py`, evaluates without a judge model. It asks a list of questions several times (three by default) and checks each answer with the same verification as the Verify the sentences box. Per question, it lists the sentences that no passage given to the LLM supports. |
 | **A test knowledge base in one step** | Ingestion turns a folder of documents into a knowledge base, without manual chunking or tagging. The `examples/` folder ships ready-made wikis. |
 
-**Built to be adapted, not used as is.** The guardrails run on a workflow engine, [pydantic-graph](https://ai.pydantic.dev/graph/). Each check is a named step of a graph, written as a Python function. The checks shipped here fit the example wikis. For your documents and your users, you rewrite a step, remove one or add your own. The rest of the workflow stays as it is.
+**A starting point, adaptable to your case.** The guardrails run on a workflow engine, [pydantic-graph](https://ai.pydantic.dev/graph/). Each check is a named step of a graph, written as a Python function. The checks shipped here fit the example wikis, and they have limits. When your requirements are stricter, you rewrite a step, remove one or add your own: see [Adding a check to a workflow](docs/adding_a_check.md).
 
 ---
 
@@ -194,6 +194,7 @@ The full list, with the reason for each cut, is in the [reference](docs/referenc
 | [Reference](docs/reference.md) | Models, settings, document formats, files on disk, tests |
 | [Search evaluation](docs/search_evaluation.md) ([Spanish](docs/evaluacion_busqueda.md)) | The reader who wants the measurement behind the keyword, vector and hybrid searches |
 | [Programmer manual](docs/manual/programmer_manual.md) | The person who changes the code |
+| [Adding a check to a workflow](docs/adding_a_check.md) | The programmer who adapts the guardrails to a case: one check added, step by step |
 | [From Idea to Product](docs/from_idea_to_product.md) | Why a generic agent pointed at a folder of notes is not enough: seventeen cases |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) | One corpus followed through its whole lifecycle, from a real run |
 

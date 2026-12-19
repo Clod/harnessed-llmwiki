@@ -74,7 +74,7 @@ El lado de recuperación y respuesta de este proyecto sigue el patrón RAG (ver 
 | **Evaluación con un LLM como juez** | Un comando genera un paquete de evaluación: las preguntas, las respuestas, las páginas citadas y una rúbrica fija de 1 a 5. Lo pegás en los modelos jueces que elijas, y ellos puntúan las respuestas. Un segundo comando, `scripts/verify_battery.py`, evalúa sin un modelo juez. Hace una lista de preguntas varias veces (tres por omisión) y comprueba cada respuesta con la misma verificación que la casilla Verificar las oraciones. Por pregunta, lista las oraciones que ningún pasaje entregado al LLM respalda. |
 | **Una base de conocimiento de prueba en un paso** | La ingesta convierte una carpeta de documentos en una base de conocimiento, sin trocear ni etiquetar a mano. La carpeta `examples/` trae wikis listas. |
 
-**Hecho para adaptarlo, no para usarlo tal cual.** Las salvaguardas corren sobre un motor de flujos de trabajo, [pydantic-graph](https://ai.pydantic.dev/graph/). Cada comprobación es un paso con nombre de un grafo, escrito como una función de Python. Las comprobaciones incluidas sirven para las wikis de ejemplo. Para tus documentos y tus usuarios, reescribís un paso, sacás uno o agregás los tuyos. El resto del flujo queda como está.
+**Un punto de partida, adaptable a tu caso.** Las salvaguardas corren sobre un motor de flujos de trabajo, [pydantic-graph](https://ai.pydantic.dev/graph/). Cada comprobación es un paso con nombre de un grafo, escrito como una función de Python. Las comprobaciones incluidas sirven para las wikis de ejemplo, y tienen limitaciones. Cuando tus requisitos son más estrictos, reescribís un paso, sacás uno o agregás los tuyos: ver [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés).
 
 
 ---
@@ -197,6 +197,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | [Referencia](docs/referencia.md) ([inglés](docs/reference.md)) | Modelos, configuración, formatos de documento, archivos en disco, tests |
 | [Evaluación de la búsqueda](docs/evaluacion_busqueda.md) ([inglés](docs/search_evaluation.md)) | El lector que busca la medición de las búsquedas por palabras, vectorial e híbrida |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |
+| [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés) | El programador que adapta las salvaguardas a un caso: una comprobación agregada, paso a paso |
 | [From Idea to Product](docs/from_idea_to_product.md) (en inglés) | Por qué un agente genérico apuntado a una carpeta de notas no alcanza: diecisiete casos |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) (en inglés) | Un corpus seguido a lo largo de todo su ciclo de vida, a partir de una ejecución real |
 
