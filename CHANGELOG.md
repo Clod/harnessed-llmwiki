@@ -13,6 +13,10 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **A technical report** (`docs/technical_report.md`, in English). It gathers in one document
+  the problem, the related work, the system, the measurement of the search, what the report does
+  not measure and the limits. Each claim names a file of the code, a published measurement or a
+  reference. The two README link it from the Documentation table.
 - **A measurement of the search** (`scripts/evaluate_search.py`,
   [`docs/search_evaluation.md`](docs/search_evaluation.md)). A reader who asked why the hybrid
   search alternates the two lists found no measurement. A comment of the code also gave the

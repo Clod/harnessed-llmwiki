@@ -198,6 +198,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | [Evaluación de la búsqueda](docs/evaluacion_busqueda.md) ([inglés](docs/search_evaluation.md)) | El lector que busca la medición de las búsquedas por palabras, vectorial e híbrida |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |
 | [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés) | El programador que adapta las salvaguardas a un caso: una comprobación agregada, paso a paso |
+| [Informe técnico](docs/technical_report.md) (en inglés) | El lector académico: el problema, los trabajos previos, el sistema, la medición de la búsqueda y los límites |
 | [From Idea to Product](docs/from_idea_to_product.md) (en inglés) | Por qué un agente genérico apuntado a una carpeta de notas no alcanza: diecisiete casos |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) (en inglés) | Un corpus seguido a lo largo de todo su ciclo de vida, a partir de una ejecución real |
 
