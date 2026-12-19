@@ -30,7 +30,9 @@ video (`TEXTS`, `CARDS`, `WIKIS`).
 `docs/assets/web_read_chat_{en,es}.png`, and the screenshot of the history after four
 real edits, `docs/assets/web_history_{en,es}.png`. Each language uses the example wiki
 in that language: `nutrition` for English, `nutricion` for Spanish. `--lang en` captures
-one language only.
+one language only. With English, `stills` also writes `docs/assets/web_social.png`, the
+image GitHub shows when someone shares the link of the repository (1280 × 640). The page
+in that image is verified, so the image shows the result of the verifier.
 
 The application runs in this process over a copy of the example wiki in `WORK`, with
 the model of `.env`: the example wiki does not change, and the answers in the videos
@@ -890,6 +892,39 @@ def capture_stills(url: str, out_dir: Path, lang: str) -> None:
         browser.close()
 
 
+SOCIAL_VIEWPORT = {"width": 1280, "height": 640}
+SOCIAL = Video("social_en", "nutrition", "en", (("", ""), ("", "")))  # its own copy of the wiki
+
+
+def capture_social(url: str, out_dir: Path) -> None:
+    """`web_social.png`, the social preview of the repository: the English reading
+    screen at 1280 × 640, with the page verified and one real answer. The verifier runs
+    on the copy of the wiki, so the example wiki does not change."""
+    stills = STILLS["en"]
+    host = url.split("//", 1)[1].split(":", 1)[0]
+    base = f"{url}/w/{stills.video.wiki}"
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        ctx = browser.new_context(viewport=SOCIAL_VIEWPORT)
+        ctx.add_cookies([{"name": i18n.COOKIE, "value": "en", "domain": host, "path": "/"}])
+        ctx.set_default_timeout(30_000)
+        page = ctx.new_page()
+        page.goto(f"{base}/pages/concepts/{stills.page}")
+        page.wait_for_load_state("networkidle")
+        with page.expect_navigation(timeout=600_000):   # the verifier runs before the reply
+            page.locator(f"form[action$='/verify/concepts/{stills.page}'] button").click(no_wait_after=True)
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("#verification-state")).to_contain_text("without support")
+        page.locator("#index-btn").click()              # wider than 1100 px the index column opens
+        Demo(page, base).ask(stills.questions[0])
+        page.mouse.move(SOCIAL_VIEWPORT["width"] // 2, SOCIAL_VIEWPORT["height"] - 20)
+        page.evaluate("window.scrollTo(0, 0); document.getElementById('messages').scrollTop = 0")
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(out_dir / "web_social.png"))
+        ctx.close()
+        browser.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("video", choices=sorted(VIDEOS) + ["stills"])
@@ -907,6 +942,11 @@ def main() -> None:
                 out_dir = WORK / video.name if args.dry_run else ASSETS
                 capture_stills(url, out_dir, lang)
             print(f"wrote web_read_chat_{lang}.png and web_history_{lang}.png in {out_dir}")
+            if lang == "en":
+                with _serve(SOCIAL, args.dry_run) as url:
+                    out_dir = WORK / SOCIAL.name if args.dry_run else ASSETS
+                    capture_social(url, out_dir)
+                print(f"wrote web_social.png in {out_dir}")
         return
     if args.source and not args.source.is_file():
         raise SystemExit(f"--source: {args.source} is not a file")
