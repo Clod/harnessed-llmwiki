@@ -24,6 +24,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The social preview shows a verified page.** The image GitHub shows when someone shares the
+  link of the repository began with «Not verified». The new image shows the calcium page of the
+  `nutrition` wiki after the verifier ran, with the sentences without support marked, and one
+  real answer. `scripts/record_demo.py stills` now writes `docs/assets/web_social.png` too, at
+  1280 × 640.
 - **The project is an installable package** (`[build-system]` in `pyproject.toml`). Every entry
   point added `base/` to `sys.path` by hand: 25 files did it, `web/app.py` among them. `uv sync`
   and the installers now install the project in editable mode, and a `.pth` file in the virtual
