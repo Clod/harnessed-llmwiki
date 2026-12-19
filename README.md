@@ -195,6 +195,7 @@ The full list, with the reason for each cut, is in the [reference](docs/referenc
 | [Search evaluation](docs/search_evaluation.md) ([Spanish](docs/evaluacion_busqueda.md)) | The reader who wants the measurement behind the keyword, vector and hybrid searches |
 | [Programmer manual](docs/manual/programmer_manual.md) | The person who changes the code |
 | [Adding a check to a workflow](docs/adding_a_check.md) | The programmer who adapts the guardrails to a case: one check added, step by step |
+| [Technical report](docs/technical_report.md) | The academic reader: the problem, related work, the system, the measurement of the search and the limits |
 | [From Idea to Product](docs/from_idea_to_product.md) | Why a generic agent pointed at a folder of notes is not enough: seventeen cases |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) | One corpus followed through its whole lifecycle, from a real run |
 
