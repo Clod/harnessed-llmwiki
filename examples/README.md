@@ -14,13 +14,40 @@ required just to browse** (chat needs an LLM; browsing the generated pages does 
 | `nutrition/` | English | Vitamins, minerals and a healthy dietary pattern: six NIH Office of Dietary Supplements fact sheets and two excerpts of the *Dietary Guidelines for Americans, 2020-2025*, **plus four data tables** (fruits, vegetables, legumes, dairy) with the nutrients per 100 g of 36 foods from USDA FoodData Central, and a fifth table of recommended daily amounts. The `nutrition` domain tools compute meal totals, food rankings, the grams of a food for a target and the share of the daily amount. Shares its documents and tables with `nutricion/`. |
 | `nutricion/` | Spanish (`es`) | The same documents and the same data tables as `nutrition/`. The tables declare an English and a Spanish name per food (`key_languages`), so this wiki answers «Aguacate» where `nutrition/` answers «Avocado». `wiki_config.toml` declares regional names as aliases (palta, frutilla, choclo, poroto, …). |
 
+## A test bench in three short stories
+
+The fairy tales look like a toy, and they show a decision that every RAG system faces before it
+is built: which search brings the text that answers. Ask «¿Cómo castigaron a la reina al final de
+Blancanieves?» in `cuentos-de-hadas/`. The fragment of `Blancanieves.pdf` that tells the
+punishment has neither «castigaron» nor «final», the words that the keyword search looks for.
+
+| Search | Position of the fragment that answers | Reaches the model, which receives 4 fragments |
+|--------|----------------------------------------|-----------------------------------------------|
+| Keywords (the default) | 9 | No |
+| Vector | 1 | Yes |
+| Hybrid | 1 | Yes |
+
+With the keyword search, the model never sees the punishment. With the vector or the hybrid
+search, the punishment is the first fragment the model reads. You see the difference in the
+interface: under each answer, «Fragments the model received» lists each fragment and the search
+that found it.
+
+To try it, open a copy of `cuentos-de-hadas/`. The example wikis ship with the vectors of their
+fragments already computed: in the **Maintain** tab, click **Install the vector search**, which
+downloads the model that computes the vector of each question
+([user manual, chapter 7](../docs/user_manual/07_maintaining.md#the-vector-search)). Then ask the
+same question with each search. Then run the same test on a sample of your own documents: in
+hours, you know which search your system needs, before you write any code for it. The
+positions of the table come from [the search evaluation](../docs/search_evaluation.md), which
+measures the three searches on 44 questions of three of these wikis.
+
 ## What's inside a demo
 
 ```
 fairy-tales/
 ├── wiki/              # generated concept/summary/overview/index pages (markdown)
 ├── sources/           # the original PDFs the wiki was built from
-├── .llmwiki/index.db  # prebuilt SQLite + FTS5 index (so search/chat work offline)
+├── .llmwiki/index.db  # prebuilt SQLite + FTS5 index and fragment vectors (so search/chat work offline)
 ├── wiki_config.toml   # per-wiki assistant config (language, system prompt, prompts)
 └── .gitignore         # a realistic per-wiki ignore (note: it ignores .llmwiki/)
 ```
