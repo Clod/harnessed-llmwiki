@@ -16,8 +16,6 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "base"))   # as tests/conftest.py does
-
 from playwright.sync_api import Page, expect, sync_playwright
 
 from services import ingest

@@ -295,10 +295,12 @@ python3 quickstart.py --demo fairy-tales --provider ollama \
 ```
 
 - **`requirements.txt`** is hash-pinned, regenerated from `uv.lock` with
-  `uv export --no-dev --group web --no-emit-project` — so the installer's plain-`pip`
-  path reproduces the exact tested versions without uv and includes the `web` group,
-  and `--no-emit-project` keeps the local package out (`web/app.py` adds `base/` to
-  `sys.path`, so nothing needs installing as a package). Regenerate it whenever
+  `uv export --no-dev --group web --group build --no-emit-project` — so the installer's
+  plain-`pip` path reproduces the exact tested versions without uv, and includes the `web`
+  group and Hatchling, the build backend. `--no-emit-project` keeps the local package out of
+  the file: after the dependencies, the installer installs the project itself with
+  `pip install --no-deps --no-build-isolation -e .`, which builds it with the Hatchling of the
+  file. Regenerate it whenever
   `uv.lock` changes. `tests/unit/test_quickstart_launch.py` checks that the web
   dependencies are in it.
 - **`examples/<name>/`** demos are auto-discovered (any subfolder with a

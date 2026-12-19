@@ -60,7 +60,6 @@ import re
 import shutil
 import socket
 import subprocess
-import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -69,7 +68,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(_PROJECT_ROOT / "base"), str(_PROJECT_ROOT)]
 
 import uvicorn  # noqa: E402
 from playwright.sync_api import Error as PlaywrightError  # noqa: E402

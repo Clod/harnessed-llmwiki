@@ -41,12 +41,7 @@ import sys
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_BASE = str(_PROJECT_ROOT / "base")
-if _BASE not in sys.path:
-    sys.path.insert(0, _BASE)
 
-# Force base/config.py to win over any other config module on the path.
-sys.modules.pop("config", None)
 
 _PDFS_DIR = _PROJECT_ROOT / "tests" / "fixtures" / "pdfs"
 _STAGING = _PROJECT_ROOT / "tests" / "fixtures" / "_golden_staging"   # gitignored

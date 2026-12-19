@@ -31,20 +31,11 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
-import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_BASE = str(_PROJECT_ROOT / "base")
-if _BASE not in sys.path:
-    sys.path.insert(0, _BASE)
-# Expose the project root too so `tests.helpers.golden` imports when run as a
-# script. Append, not insert — base/ must still win for the `config` module.
-if str(_PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(_PROJECT_ROOT))
-sys.modules.pop("config", None)  # force base/config.py to win
 
 
 def _slug(text: str) -> str:

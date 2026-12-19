@@ -26,14 +26,12 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
 
 from domain.tools import retrieval  # noqa: E402
 from domain.tools.search import any_word_query, search_chunks  # noqa: E402

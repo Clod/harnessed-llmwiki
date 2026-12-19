@@ -25,13 +25,11 @@ import asyncio
 import datetime as dt
 import shutil
 import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
 
 OUT = _PROJECT_ROOT / "docs" / "query_walkthrough_appendix.md"
 

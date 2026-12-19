@@ -12,15 +12,9 @@ from __future__ import annotations
 
 import argparse
 import socket
-import sys
 import threading
 import time
 import webbrowser
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 DEFAULT_PORT = 8765
 

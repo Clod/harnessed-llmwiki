@@ -37,19 +37,12 @@ runs, so a doubtful result is worth a second run.
 from __future__ import annotations
 
 import argparse
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from config import Settings
     from domain.modeltest import Check, Report
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_BASE = str(_PROJECT_ROOT / "base")
-if _BASE not in sys.path:
-    sys.path.insert(0, _BASE)
-sys.modules.pop("config", None)  # force base/config.py to win
 
 # The name of each check of `domain.modeltest`. The Settings screen shows the same names
 # (`web/routes/settings.py`, `CHECK_NAMES`).

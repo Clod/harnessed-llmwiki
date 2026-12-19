@@ -39,20 +39,15 @@ are stable; the behavioral ones can vary with a weak model — re-run if borderl
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_BASE = str(_PROJECT_ROOT / "base")
-if _BASE not in sys.path:
-    sys.path.insert(0, _BASE)
-sys.modules.pop("config", None)  # force base/config.py to win
-
 # Shared pure graders (also used by the eval packet builder).
-from domain.eval.graders import (  # noqa: E402 -- after the sys.path bootstrap above
+from domain.eval.graders import (
     answered_off_corpus,
     has_citation,
 )
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 _DEFAULT_WORKSPACE = _PROJECT_ROOT / "examples" / "finanzas-argentinas"
 

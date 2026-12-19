@@ -39,15 +39,12 @@ import os
 import sys
 from pathlib import Path
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
-
-from domain.vectors import install as vectors_install  # noqa: E402
-from domain.vectors.embedder import LocalEmbedder  # noqa: E402
-from domain.verify import nli  # noqa: E402
-from domain.wiki_settings import LEXICAL, load_vectors_config  # noqa: E402
-from services.mcp_server import TOKEN_VARIABLE, check_http, serve_http, serve_stdio  # noqa: E402
-from services.wiki import open_wiki  # noqa: E402
+from domain.vectors import install as vectors_install
+from domain.vectors.embedder import LocalEmbedder
+from domain.verify import nli
+from domain.wiki_settings import LEXICAL, load_vectors_config
+from services.mcp_server import TOKEN_VARIABLE, check_http, serve_http, serve_stdio
+from services.wiki import open_wiki
 
 
 def configure_logging(level: str) -> None:

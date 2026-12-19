@@ -413,6 +413,13 @@ def install_deps(venv_dir: Path) -> None:
         [py, "-m", "pip", "install", "-r", str(REPO_ROOT / "requirements.txt")],
         "install dependencies (this can take a minute)",
     )
+    # The project itself, in editable mode: a .pth file puts base/ and the project root on the
+    # import path. `--no-build-isolation` builds it with the Hatchling that requirements.txt
+    # installed, checked against its hash, instead of downloading another copy.
+    _run(
+        [py, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "-e", str(REPO_ROOT)],
+        "install LLM Wiki",
+    )
 
 
 # ── Optional local sentence verifier ──────────────────────────────────────────
@@ -470,7 +477,7 @@ def install_verifier(venv_dir: Path) -> None:
     for command in verifier_install_commands(py, REPO_ROOT / "requirements-verify.txt"):
         _run(command, "install the verifier packages (this can take several minutes)")
     _run(
-        [py, "-c", "import sys; sys.path.insert(0, 'base'); "
+        [py, "-c", ""
                    "from domain.verify.nli import download_model; print(download_model())"],
         "download the NLI model into the Hugging Face cache",
     )
@@ -517,7 +524,7 @@ def install_vectors(venv_dir: Path) -> None:
     for command in verifier_install_commands(py, REPO_ROOT / "requirements-vector.txt"):
         _run(command, "install the packages of the vector search (this can take several minutes)")
     _run(
-        [py, "-c", "import sys; sys.path.insert(0, 'base'); "
+        [py, "-c", ""
                    "from domain.vectors.embedder import download_model; print(download_model())"],
         "download the embedding model into the Hugging Face cache",
     )

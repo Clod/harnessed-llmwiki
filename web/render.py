@@ -1,7 +1,7 @@
 """Markdown rendering with every internal reference rewritten to application URLs.
 
 The HTML is sanitized with an allow-list (`sanitize_html`). No FastAPI import: the module is tested alone (`tests/web/test_render.py`).
-It needs `base/` on `sys.path`, as every module that imports `domain`.
+It imports `domain`, which the editable install of the project puts on the import path.
 """
 
 from __future__ import annotations

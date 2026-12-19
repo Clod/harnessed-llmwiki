@@ -376,7 +376,7 @@ llmwiki/
 │   ├── capture_user_manual.py          # the screenshots of the user manual, in English or Spanish (--lang)
 │   └── record_demo.py                  # the two README demo videos and the README screenshots (web)
 ├── tests/
-│   ├── conftest.py                     # sys.path + fixture registration
+│   ├── conftest.py                     # fixture registration
 │   ├── helpers/{fake_llm.py,workspace.py,golden.py}
 │   ├── unit/                           # 2189 unit tests (no LLM, no network; counted 2026-12-04)
 │   ├── regression/                     # golden-corpus + eval-reader invariants (16 tests)
