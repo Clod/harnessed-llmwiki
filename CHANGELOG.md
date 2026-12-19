@@ -24,6 +24,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The example wikis ship the vectors of their fragments.** A user who installed the vector
+  search still had to click **Compute the vectors** before the vector or hybrid search found
+  anything in an example wiki. The five `index.db` files of `examples/` now carry the vectors of
+  their 318 fragments, and `examples/README.md` shows the three searches on a fairy-tale
+  question.
 - **The CI checks the type annotations** (`[tool.pyright]` in `pyproject.toml`). The code had
   type annotations that no tool checked: pyright found 124 errors in `base/` and `web/`. The
   job of the engine tests now runs pyright in `basic` mode, and one error fails the job. Most
