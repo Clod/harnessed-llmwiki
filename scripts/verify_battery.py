@@ -36,12 +36,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
-
-from domain.verify import FakeVerifier, verify_answer  # noqa: E402
-from domain.verify.core import DEFAULT_THRESHOLD  # noqa: E402
-from services import chat  # noqa: E402
+from domain.verify import FakeVerifier, verify_answer
+from domain.verify.core import DEFAULT_THRESHOLD
+from services import chat
 
 MODES = (chat.PRE_RETRIEVAL, chat.AGENT, chat.STREAMING)
 

@@ -24,6 +24,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The project is an installable package** (`[build-system]` in `pyproject.toml`). Every entry
+  point added `base/` to `sys.path` by hand: 25 files did it, `web/app.py` among them. `uv sync`
+  and the installers now install the project in editable mode, and a `.pth` file in the virtual
+  environment puts `base/` and the project root on the import path. No file edits `sys.path`.
+  `quickstart.py` installs the project after the dependencies, with Hatchling, the build backend,
+  pinned by hash in `requirements.txt`. If you installed with `quickstart.py`, run it again after
+  updating; `install.sh` and `install.ps1` need nothing, because `uv run` syncs the environment.
 - **The example wikis ship the vectors of their fragments.** A user who installed the vector
   search still had to click **Compute the vectors** before the vector or hybrid search found
   anything in an example wiki. The five `index.db` files of `examples/` now carry the vectors of

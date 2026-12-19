@@ -15,11 +15,8 @@ import argparse
 import sys
 from pathlib import Path
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
-
-from domain.lint.structure import check_structure  # noqa: E402
-from domain.wiki_settings import load_wiki_language  # noqa: E402
+from domain.lint.structure import check_structure
+from domain.wiki_settings import load_wiki_language
 
 
 def main(argv: list[str] | None = None) -> int:

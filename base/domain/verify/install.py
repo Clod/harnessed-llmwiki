@@ -58,7 +58,7 @@ def install_commands(python: str, requirements: Path, *, uv: str | None = None,
 def model_command(python: str, base_dir: Path, module: str = "domain.verify.nli") -> list[str]:
     """The command that downloads the model of `module`, the NLI model by default. It runs in a process of its own: the
     server imports `huggingface_hub` only after the packages are installed."""
-    code = (f"import sys; sys.path.insert(0, {str(base_dir)!r}); "
+    code = (f""
             f"from {module} import download_model; print(download_model())")
     return [python, "-c", code]
 

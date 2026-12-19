@@ -31,7 +31,24 @@ Homepage = "https://github.com/Clod/harnessed-llmwiki"
 Repository = "https://github.com/Clod/harnessed-llmwiki"
 Issues = "https://github.com/Clod/harnessed-llmwiki/issues"
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The code lives in base/ (the packages `domain` and `services`, and the module `config`) and in
+# web/ (the package `web`). `uv sync` and the installers install the project in editable mode: a
+# `.pth` file in the virtual environment adds base/ and the project root to the import path, so no
+# file adds them by hand.
+[tool.hatch.build.targets.wheel]
+only-include = ["base/domain", "base/services", "base/config.py", "web"]
+sources = ["base"]
+# The editable install writes a plain `.pth` file with these two folders, so it needs no extra package.
+dev-mode-dirs = [".", "base"]
+
 [dependency-groups]
+# The build backend, exported into requirements.txt with its hash: quickstart.py installs the
+# project with `pip install --no-build-isolation`, so pip builds it with this verified copy.
+build = ["hatchling>=1.27"]
 dev = [
     "playwright>=1.40.0",
     "pytest>=9.0.0",
@@ -80,7 +97,7 @@ vector = [
 exclude = [".trellis", ".venv", ".claude", ".agent"]
 line-length = 120
 # The packages `domain` and `services` live in `base/`: with `base` in `src`, the import
-# sorter (I001) groups them with the first-party packages, as `extraPaths` does for pyright.
+# sorter (I001) groups them with the first-party packages.
 src = [".", "base"]
 
 [tool.ruff.lint]
@@ -88,10 +105,9 @@ select = ["E", "F", "W", "I", "B", "UP", "BLE", "RUF100"]
 # B008: FastAPI declares `Depends` and `Form` as default values of the route parameters.
 ignore = ["E501", "B008"]
 
-# The packages `domain` and `services` live in `base/`; the entry points add `base/` to
-# `sys.path` at run time, and `extraPaths` resolves them for the type checker.
+# The packages `domain` and `services` live in `base/`. The editable install of the project puts
+# `base/` on the import path, and pyright resolves them from the virtual environment.
 [tool.pyright]
 include = ["base", "web"]
-extraPaths = ["base"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"

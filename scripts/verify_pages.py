@@ -22,13 +22,10 @@ import sys
 import time
 from pathlib import Path
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
-
-from domain.verify import FakeVerifier, nli  # noqa: E402
-from domain.verify.page import PageOutcome  # noqa: E402
-from services import verification  # noqa: E402
-from services.wiki import open_wiki  # noqa: E402
+from domain.verify import FakeVerifier, nli
+from domain.verify.page import PageOutcome
+from services import verification
+from services.wiki import open_wiki
 
 
 def table(outcomes: list[PageOutcome], wiki_pages: int, seconds: float, verifier: str) -> str:

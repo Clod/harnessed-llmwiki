@@ -97,7 +97,6 @@ def test_a_print_does_not_reach_the_channel_of_the_protocol(copy_of):
     """A library that prints during a call must not write a line the client cannot read."""
     code = (
         "import asyncio, sys\n"
-        f"sys.path.insert(0, {str(ROOT / 'base')!r})\n"
         "import services.mcp_server as m\n"
         "from services.wiki import open_wiki\n"
         "listed = m.list_pages\n"

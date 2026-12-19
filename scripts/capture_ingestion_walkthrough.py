@@ -25,13 +25,11 @@ import argparse
 import shutil
 import sqlite3
 import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT / "base"))
 
 FIXTURES = _PROJECT_ROOT / "tests" / "fixtures" / "pdfs"
 DOC_A = "Cinderella.pdf"

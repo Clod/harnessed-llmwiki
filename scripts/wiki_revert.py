@@ -21,8 +21,6 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "base"))
-
 from domain.rollback.revert import DirtyWiki, IndexUnavailable, RevertError
 from services import wiki as wiki_service
 

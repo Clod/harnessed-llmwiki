@@ -1,12 +1,6 @@
-import os
-import sys
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "base"))
+import pytest
 
 pytest_plugins = ["tests.helpers.workspace"]
-
-
-import pytest  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

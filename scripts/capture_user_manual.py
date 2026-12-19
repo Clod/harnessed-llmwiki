@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import shutil
 import socket
-import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -31,7 +30,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(_PROJECT_ROOT / "base"), str(_PROJECT_ROOT)]
 
 import uvicorn  # noqa: E402
 from playwright.sync_api import Page, expect, sync_playwright  # noqa: E402

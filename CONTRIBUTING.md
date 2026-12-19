@@ -25,7 +25,7 @@ and a multilingual NLI model in the Hugging Face cache:
 
 ```bash
 uv sync --group web --group verify    # on Linux this pulls the CUDA build of torch (about 2 GB)
-uv run python -c "import sys; sys.path.insert(0, 'base'); from domain.verify.nli import download_model; download_model()"
+uv run python -c "from domain.verify.nli import download_model; download_model()"
 ```
 
 Name every group you use: `uv sync` removes the packages of the groups it is not given,
@@ -48,7 +48,7 @@ uv lock
 uv export --only-group verify --no-emit-project \
   $(uv export --only-group verify --no-emit-project --no-header | grep -E '^(cuda-|nvidia-|triton)' | cut -d= -f1 | sed 's/^/--no-emit-package /') \
   -o requirements-verify.txt
-uv export --no-dev --group web --no-emit-project -o requirements.txt
+uv export --no-dev --group web --group build --no-emit-project -o requirements.txt
 ```
 
 ### The vector search (optional)
@@ -58,7 +58,7 @@ The chat can search by meaning with `sqlite-vec` and a local embedding model. It
 
 ```bash
 uv sync --group web --group vector
-uv run python -c "import sys; sys.path.insert(0, 'base'); from domain.vectors.embedder import download_model; download_model()"
+uv run python -c "from domain.vectors.embedder import download_model; download_model()"
 ```
 
 The Maintain screen and `python3 quickstart.py --with-vectors` do the same. The `dev` group has

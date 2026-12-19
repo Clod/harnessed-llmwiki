@@ -166,8 +166,6 @@ def test_the_breadcrumb_example_is_what_the_chunker_produces(doc):
     if not page.exists():
         pytest.skip("fairy-tale demo page not present")
 
-    import sys
-    sys.path.insert(0, str(REPO / "base"))
     from domain.ingestion.chunker import chunk_pages
 
     produced = {c.header_breadcrumb
