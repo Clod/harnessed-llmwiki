@@ -18,7 +18,9 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   follow a guide that touched 12 files. The skill `add-preretrieval-filter` guides a coding
   agent through the same steps, in the input workflow of the Pre-retrieval mode, until the
   tests pass. It ends with a report of the changes in `docs/workflow_changes/`. The two README
-  link it at the top.
+  link it at the top. A new session with no context ran the skill on the request «Refuse every
+  question that carries a credit card number»: the change is on the branch
+  `example/credit-card-filter`, never merged, and its report is in `skills/`.
 - **A technical report** (`docs/technical_report.md`, in English). It gathers in one document
   the problem, the related work, the system, the measurement of the search, what the report does
   not measure and the limits. Each claim names a file of the code, a published measurement or a

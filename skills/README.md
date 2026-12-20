@@ -58,6 +58,38 @@ The workflows of the chat are described in [Workflow diagrams](../docs/workflow_
   the question before and after the change, the new nodes, each file touched, and the output of
   the tests. It also says what the filter does not cover.
 
+## An example run
+
+A new Claude Code session ran the skill on a clone of this repository, with no context other than
+the skill. It received one request:
+
+```text
+Refuse every question that carries a credit card number.
+```
+
+The session added the check `Q_HAS_CARD_NUMBER` and the refusal `R_CARD_NUMBER` after
+`Q_NORMALIZE`. The check validates the number with the Luhn check digit, so a question with an
+amount, such as «¿Cuánto rinden $ 1.234.567 a 30 días?», goes on to the next node. The session
+took 61 turns and 22 minutes, and cost USD 1.69 on Claude Opus 5.5.
+
+- **The change:** 12 files, 138 lines added and 15 removed, on the branch
+  [`example/credit-card-filter`](https://github.com/Clod/harnessed-llmwiki/compare/master...example/credit-card-filter).
+  The branch is an example and is never merged.
+- **The report:** [`example_report.md`](add-preretrieval-filter/example_report.md), a copy of
+  the report that the session wrote.
+- **The CI run,** started by hand on the branch:
+  [run 50643377443](https://github.com/Clod/harnessed-llmwiki/actions/runs/50643377443). It
+  passed the unit tests on Python 3.12 and 3.13, and the web interface tests.
+
+The output of the four commands, run again on the result of the session:
+
+```text
+uv run pytest tests/unit tests/regression -q    2337 passed, 1 skipped
+uv run --group web pytest tests/web -q           752 passed, 1 skipped
+uv run --group web pyright                       0 errors
+uv run ruff check .                              All checks passed!
+```
+
 ## Limits
 
 - **One kind of change.** The skill adds a filter that refuses a question. It does not remove a
