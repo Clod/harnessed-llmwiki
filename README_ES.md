@@ -17,6 +17,8 @@
 
 ▶ **[Demo de 1 minuto](https://youtu.be/le-x7HH6g2U)** (0:56) · ▶ **[Recorrido completo](https://youtu.be/GYhXunPcuuY)** (3:36)
 
+🧩 **[Agregá tu propia salvaguarda con un pedido](skills/README.md)** (en inglés): describís la regla en lenguaje natural, y un agente la agrega al flujo de trabajo siguiendo una skill, hasta que pasan los tests. Ejemplo: rechazar toda pregunta que lleve un número de tarjeta de crédito.
+
 ![La pantalla de lectura de la interfaz web sobre la wiki de ejemplo de nutrición: el índice de páginas a la izquierda, la página "Calcio" en el centro con una cita después de cada oración y, a la derecha, una conversación que pregunta para qué sirve el calcio y qué alimentos lo aportan, respondida con citas y una tabla de lácteos](docs/assets/web_read_chat_es.png)
 
 [Qué es](#qué-es) · [Dos maneras de usarla](#dos-maneras-de-usarla) · [Inicio rápido](#inicio-rápido) · [Uso](#uso-básico) · [Cómo funciona](#cómo-funciona) · [Limitaciones](#limitaciones-y-objetivos-excluidos) · [Documentación](#documentación) · [Contribuir](#contribuir) · [Autor](#autor)
@@ -74,7 +76,7 @@ El lado de recuperación y respuesta de este proyecto sigue el patrón RAG (ver 
 | **Evaluación con un LLM como juez** | Un comando genera un paquete de evaluación: las preguntas, las respuestas, las páginas citadas y una rúbrica fija de 1 a 5. Lo pegás en los modelos jueces que elijas, y ellos puntúan las respuestas. Un segundo comando, `scripts/verify_battery.py`, evalúa sin un modelo juez. Hace una lista de preguntas varias veces (tres por omisión) y comprueba cada respuesta con la misma verificación que la casilla Verificar las oraciones. Por pregunta, lista las oraciones que ningún pasaje entregado al LLM respalda. |
 | **Una base de conocimiento de prueba en un paso** | La ingesta convierte una carpeta de documentos en una base de conocimiento, sin trocear ni etiquetar a mano. La carpeta `examples/` trae wikis listas. |
 
-**Un punto de partida, adaptable a tu caso.** Las salvaguardas corren sobre un motor de flujos de trabajo, [pydantic-graph](https://ai.pydantic.dev/graph/). Cada comprobación es un paso con nombre de un grafo, escrito como una función de Python. Las comprobaciones incluidas sirven para las wikis de ejemplo, y tienen limitaciones. Cuando tus requisitos son más estrictos, reescribís un paso, sacás uno o agregás los tuyos: ver [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés).
+**Un punto de partida, adaptable a tu caso.** Las salvaguardas corren sobre un motor de flujos de trabajo, [pydantic-graph](https://ai.pydantic.dev/graph/). Cada comprobación es un paso con nombre de un grafo, escrito como una función de Python. Las comprobaciones incluidas sirven para las wikis de ejemplo, y tienen limitaciones. Cuando tus requisitos son más estrictos, reescribís un paso, sacás uno o agregás los tuyos. Un filtro, una comprobación que rechaza una pregunta, se puede pedir en lenguaje natural: la [skill `add-preretrieval-filter`](skills/README.md) (en inglés) guía a un agente de programación en el cambio. Los pasos a mano están en [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés).
 
 
 ---
@@ -198,6 +200,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | [Evaluación de la búsqueda](docs/evaluacion_busqueda.md) ([inglés](docs/search_evaluation.md)) | El lector que busca la medición de las búsquedas por palabras, vectorial e híbrida |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |
 | [Agregar una comprobación a un flujo](docs/adding_a_check.md) (en inglés) | El programador que adapta las salvaguardas a un caso: una comprobación agregada, paso a paso |
+| [Skills](skills/README.md) (en inglés) | El programador que agrega un filtro con un pedido en lenguaje natural, por medio de un agente de programación |
 | [Informe técnico](docs/technical_report.md) (en inglés) | El lector académico: el problema, los trabajos previos, el sistema, la medición de la búsqueda y los límites |
 | [From Idea to Product](docs/from_idea_to_product.md) (en inglés) | Por qué un agente genérico apuntado a una carpeta de notas no alcanza: diecisiete casos |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) (en inglés) | Un corpus seguido a lo largo de todo su ciclo de vida, a partir de una ejecución real |
