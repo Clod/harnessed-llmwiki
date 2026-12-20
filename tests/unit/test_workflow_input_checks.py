@@ -77,7 +77,20 @@ def test_blacklist_ends_after_q3(patched):
     out, path = _run(_turn("¿qué son los cedears?"))
     assert isinstance(out, Refused)
     assert out.text.startswith("No puedo responder esta pregunta: menciona «cedears»")
-    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "R_BLACKLIST"]
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "R_BLACKLIST"]
+
+
+def test_card_number_ends_in_card_number_refusal(patched):
+    out, path = _run(_turn("Pagué con la tarjeta 4111 1111 1111 1111, ¿me cobran interés?"))
+    assert isinstance(out, Refused)
+    assert out.text.startswith("No puedo responder esta pregunta: contiene un número de tarjeta de crédito")
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "R_CARD_NUMBER"]
+
+
+def test_amount_does_not_end_in_card_number_refusal(patched):
+    out, path = _run(_turn("¿Cuánto rinden $ 1.234.567 a 30 días?"))
+    assert "R_CARD_NUMBER" not in path
+    assert path[len(HISTORY):len(HISTORY) + 4] == ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST"]
 
 
 def test_each_decision_records_the_branch_it_chose(patched):
@@ -106,21 +119,21 @@ def test_blacklisted_rewrite_ends_in_r1(patched):
         "No puedo responder esta pregunta: menciona «cedears», que está en la lista de temas"
         " sobre los que esta wiki no tiene permitido responder."
     )
-    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_REWRITE", "Q_RW_ACCEPTED", "Q_RW_IN_BLACKLIST", "R_BLACKLIST"]
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_REWRITE", "Q_RW_ACCEPTED", "Q_RW_IN_BLACKLIST", "R_BLACKLIST"]
 
 
 def test_not_in_roster_ends_in_r2a(patched):
     out, path = _run(_turn("¿va a llover mañana en Rosario?"))
     assert isinstance(out, Refused)
     assert out.text.startswith("No recibí de la wiki información relacionada")
-    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "R_NOT_IN_ROSTER"]
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "R_NOT_IN_ROSTER"]
 
 
 def test_in_roster_nothing_found_ends_in_r2b(patched):
     patched["concepts"] = ["caución bursátil"]
     out, path = _run(_turn("¿qué es una caución bursátil?"))
     assert isinstance(out, Refused)
-    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_SEARCH_WIKI", "Q_SEARCH_SOURCES", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "R_NOTHING_FOUND"]
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_SEARCH_WIKI", "Q_SEARCH_SOURCES", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "R_NOTHING_FOUND"]
 
 
 def test_wiki_pages_go_to_q13(patched):
@@ -129,7 +142,7 @@ def test_wiki_pages_go_to_q13(patched):
     turn = _turn("¿qué es una caución bursátil?")
     out, path = _run(turn)
     assert out == AgentCall("Q_AGENT_PAGES")
-    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_SEARCH_WIKI", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_NAMES_CATEGORY"] + PROMPT
+    assert path == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_SEARCH_WIKI", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_NAMES_CATEGORY"] + PROMPT
     assert turn.plan.tier == "curado"
 
 
@@ -315,7 +328,7 @@ def test_workshop_patch_of_collection_intent_changes_the_path(patched):
     with mock.patch.object(preretrieval, "collection_intent", lambda q, cues, language: True):
         out, after = answer()
     assert len(calls) == 1
-    assert after == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION"] + PROMPT + ["Q_AGENT_COLLECTION", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert after == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION"] + PROMPT + ["Q_AGENT_COLLECTION", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
     assert out.startswith("Esta wiki trata de finanzas.")
 
 

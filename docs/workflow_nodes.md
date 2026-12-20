@@ -31,6 +31,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `C_OPEN_PAGE_NOTE` | yes | no | no | yes | no |
 | `Q_QUESTION` | yes | no | no | no | no |
 | `Q_NORMALIZE` | yes | no | no | no | no |
+| `Q_HAS_CARD_NUMBER` | yes | no | no | no | no |
 | `Q_IN_BLACKLIST` | yes | no | no | yes | no |
 | `Q_STEM` | yes | no | no | no | no |
 | `Q_NAMES_DATA` | yes | no | no | no | no |
@@ -71,6 +72,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `Q_EVIDENCE_QUOTE` | no | yes | no | no | no |
 | `Q_JUDGE_PAGES` | no | yes | no | no | no |
 | `R_BLACKLIST` | yes | no | no | yes | no |
+| `R_CARD_NUMBER` | yes | no | no | no | no |
 | `R_NOT_IN_ROSTER` | yes | no | no | no | no |
 | `R_NOTHING_FOUND` | yes | no | no | no | no |
 | `R_UNSUPPORTED` | no | no | yes | no | no |

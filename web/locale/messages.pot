@@ -3629,6 +3629,18 @@ msgid "What text was injected into the prompt?"
 msgstr ""
 
 #: base/domain/chat/workflow/input_checks.py base/domain/chat/workflow/node_texts.py
+msgid "Does the question carry a credit card number?"
+msgstr ""
+
+#: base/domain/chat/workflow/input_checks.py
+msgid "carries a credit card number"
+msgstr ""
+
+#: base/domain/chat/workflow/input_checks.py
+msgid "carries no credit card number"
+msgstr ""
+
+#: base/domain/chat/workflow/input_checks.py base/domain/chat/workflow/node_texts.py
 msgid "Does the question name a blacklisted term?"
 msgstr ""
 
@@ -4050,6 +4062,10 @@ msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Refusal: blacklisted term"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Refusal: credit card number in the question"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py

@@ -38,7 +38,7 @@ from domain.chat.preretrieval import PreRetrievalTurn
 
 # `Refused` and `AgentCall` are the outputs of the graph; `_pre_retrieval_turn`
 # and the tests import them from this module.
-from domain.chat.workflow.catalog import N_, AgentCall, Refused, register, trace_decisions
+from domain.chat.workflow.catalog import N_, AgentCall, Refused, has_card_number, register, trace_decisions
 from domain.tools import retrieval
 
 Ctx = StepContext[PreRetrievalTurn, None, PreRetrievalTurn]
@@ -91,6 +91,10 @@ g = GraphBuilder(
 
 
 # ── The conditions of the decisions ───────────────────────────────────────────
+
+def _has_card_number(turn: PreRetrievalTurn) -> bool:
+    return has_card_number(turn.question)
+
 
 def _blacklisted(turn: PreRetrievalTurn) -> bool:
     return turn.blacklisted
@@ -167,9 +171,9 @@ def _calls(node: str):
 # `docs/workflow_nodes.md` is generated from the lists (`table.py`).
 HISTORY_NODES = ("C_COUNT_HISTORY", "C_WHICH_MODE", "C_MARK_REFUSED", "C_DROP_TABLES", "C_TRIM_TURNS", "C_ORIGIN_LINES")
 PRE_RETRIEVAL_NODES = (
-    *HISTORY_NODES, "Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_REWRITE", "Q_RW_ACCEPTED", "Q_RW_IN_BLACKLIST", "Q_RW_NAMES_DATA", "Q_RW_IN_ROSTER", "Q_CONDENSED",
+    *HISTORY_NODES, "Q_QUESTION", "Q_NORMALIZE", "Q_HAS_CARD_NUMBER", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_REWRITE", "Q_RW_ACCEPTED", "Q_RW_IN_BLACKLIST", "Q_RW_NAMES_DATA", "Q_RW_IN_ROSTER", "Q_CONDENSED",
     "Q_SEARCH_WIKI", "Q_SEARCH_SOURCES", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_PAGE_FOUND", "Q_NAMES_CATEGORY", "Q_NAMES_KEY", "Q_KEY_ROWS", "Q_KEY_NAMES", "Q_IS_COLLECTION", "Q_IS_DATA", "Q_BEYOND_ROSTER", "Q_FRAGMENT_FOUND", "Q_ROSTER_REFUSAL", "C_OPEN_PAGE_NOTE", "Q_SYNONYMS",
-    "Q_PROMPT", "R_BLACKLIST", "R_NOT_IN_ROSTER", "R_NOTHING_FOUND",
+    "Q_PROMPT", "R_BLACKLIST", "R_CARD_NUMBER", "R_NOT_IN_ROSTER", "R_NOTHING_FOUND",
 )
 AGENT_NODES = (*HISTORY_NODES, "Q_IN_BLACKLIST", "C_OPEN_PAGE_NOTE", "R_BLACKLIST")
 AGENT_CALL_NODES = ("Q_AGENT_PAGES", "Q_AGENT_COLLECTION", "Q_AGENT_TOOLS", "Q_AGENT_FRAGMENTS")
@@ -178,6 +182,7 @@ OWN_STEPS = AGENT_CALL_NODES
 history_steps = [register(g, code) for code in HISTORY_NODES]
 question = register(g, "Q_QUESTION")
 normalize = register(g, "Q_NORMALIZE")
+card_number = register(g, "Q_HAS_CARD_NUMBER")
 blacklist = register(g, "Q_IN_BLACKLIST")
 stem = register(g, "Q_STEM")
 data_detection = register(g, "Q_NAMES_DATA")
@@ -207,6 +212,7 @@ open_page_note = register(g, "C_OPEN_PAGE_NOTE")
 synonyms = register(g, "Q_SYNONYMS")
 prompt = register(g, "Q_PROMPT")
 refuse_blacklist = register(g, "R_BLACKLIST")
+refuse_card_number = register(g, "R_CARD_NUMBER")
 refuse_not_in_roster = register(g, "R_NOT_IN_ROSTER")
 refuse_nothing_found = register(g, "R_NOTHING_FOUND")
 
@@ -249,7 +255,13 @@ g.add(
     *(g.edge_from(a).to(b) for a, b in zip(history_steps, history_steps[1:], strict=False)),
     g.edge_from(history_steps[-1]).to(question),
     g.edge_from(question).to(normalize),
-    g.edge_from(normalize).to(blacklist),
+    g.edge_from(normalize).to(card_number),
+    g.edge_from(card_number).to(
+        g.decision(node_id="after_Q_HAS_CARD_NUMBER", note=N_("Does the question carry a credit card number?"))
+        .branch(g.match(PreRetrievalTurn, matches=_has_card_number)
+                .label(N_("carries a credit card number")).to(refuse_card_number))
+        .branch(g.match(PreRetrievalTurn).label(N_("carries no credit card number")).to(blacklist))
+    ),
     g.edge_from(blacklist).to(
         g.decision(node_id="after_Q_IN_BLACKLIST", note=N_("Does the question name a blacklisted term?"))
         .branch(g.match(PreRetrievalTurn, matches=_blacklisted).label(N_("names a blacklisted term")).to(refuse_blacklist))
@@ -355,7 +367,7 @@ g.add(
     g.edge_from(open_page_note).to(synonyms),
     g.edge_from(synonyms).to(prompt),
     g.edge_from(prompt).to(agent),
-    g.edge_from(*agent_calls.values(), refuse_blacklist, refuse_not_in_roster, refuse_nothing_found)
+    g.edge_from(*agent_calls.values(), refuse_blacklist, refuse_card_number, refuse_not_in_roster, refuse_nothing_found)
     .to(g.end_node),
 )
 

@@ -23,6 +23,7 @@ reaches the step. `stem_text` and `blacklist_term` come from their own modules.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
@@ -233,6 +234,34 @@ async def question(ctx: InCtx) -> PreRetrievalTurn:
 async def normalize(ctx: InCtx) -> PreRetrievalTurn:
     tracing.mark("Q_NORMALIZE", R, normalized=preretrieval._normalize(ctx.state.question))
     return ctx.state
+
+
+# 13 to 19 digits, with single spaces or hyphens between groups: the printed forms of a card number.
+# A digit, or a decimal mark joined to a digit, on either side makes it part of a longer number.
+_CARD_CANDIDATE = re.compile(r"(?<!\d)(?<!\d[.,])\d(?:[ -]?\d){12,18}(?!\d)(?![.,]\d)")
+
+
+def _luhn(digits: str) -> bool:
+    """The check digit of a card number (ISO/IEC 7812) is correct."""
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+def has_card_number(text: str) -> bool:
+    """The text carries a credit card number: 13 to 19 digits with a correct check digit."""
+    return any(_luhn(re.sub(r"[ -]", "", m.group())) for m in _CARD_CANDIDATE.finditer(text))
+
+
+async def card_number_check(ctx: InCtx) -> PreRetrievalTurn:
+    """A question with a credit card number is refused before the model sees it."""
+    turn = ctx.state
+    tracing.mark("Q_HAS_CARD_NUMBER", R, answer=has_card_number(turn.question))
+    return turn
 
 
 async def blacklist(ctx: InCtx) -> PreRetrievalTurn:
@@ -563,6 +592,10 @@ async def refuse_blacklist(ctx: InCtx) -> Refused:
     )))
 
 
+async def refuse_card_number(ctx: InCtx) -> Refused:
+    return Refused(preretrieval.refuse("R_CARD_NUMBER", ctx.state, Refusal(RefusalCause.CARD_NUMBER)))
+
+
 async def refuse_not_in_roster(ctx: InCtx) -> Refused:
     turn = ctx.state
     return Refused(preretrieval.refuse("R_NOT_IN_ROSTER", turn, Refusal(
@@ -817,6 +850,7 @@ CATALOG = {
     "C_OPEN_PAGE_NOTE": open_page_note,
     "Q_QUESTION": question,
     "Q_NORMALIZE": normalize,
+    "Q_HAS_CARD_NUMBER": card_number_check,
     "Q_IN_BLACKLIST": blacklist,
     "Q_STEM": stem,
     "Q_NAMES_DATA": data_detection,
@@ -857,6 +891,7 @@ CATALOG = {
     "Q_EVIDENCE_QUOTE": evidence_check,
     "Q_JUDGE_PAGES": judge_check,
     "R_BLACKLIST": refuse_blacklist,
+    "R_CARD_NUMBER": refuse_card_number,
     "R_NOT_IN_ROSTER": refuse_not_in_roster,
     "R_NOTHING_FOUND": refuse_nothing_found,
     "R_UNSUPPORTED": refuse_unsupported,

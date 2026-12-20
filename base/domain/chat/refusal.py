@@ -54,6 +54,7 @@ class RefusalCause(enum.Enum):
     UNSUPPORTED = "unsupported"        # cause 3: Tier-2 answer not grounded in its document
     UNGROUNDED = "ungrounded"          # cause 4: no evidence behind the answer
     MODEL = "model"                    # cause 5: the model refused, with the fixed sentence
+    CARD_NUMBER = "card_number"        # the question carries a credit card number
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,10 @@ _OPENING = {
         RefusalCause.MODEL: (
             "El modelo no encontró la respuesta en el texto que recibió de la wiki."
         ),
+        RefusalCause.CARD_NUMBER: (
+            "No puedo responder esta pregunta: contiene un número de tarjeta de crédito. "
+            "Escribí la pregunta sin el número de tarjeta."
+        ),
     },
     "en": {
         RefusalCause.BLACKLIST: (
@@ -124,6 +129,10 @@ _OPENING = {
         ),
         RefusalCause.MODEL: (
             "The model did not find the answer in the text it received from the wiki."
+        ),
+        RefusalCause.CARD_NUMBER: (
+            "I cannot answer this question: it contains a credit card number. "
+            "Ask the question without the card number."
         ),
     },
 }
@@ -158,7 +167,7 @@ def render(refusal: Refusal, language: str | None) -> str:
     # the cause: the opening of the code would repeat it in other words.
     model_text = refusal.model_text.rstrip() if refusal.cause is RefusalCause.MODEL and refusal.model_text else ""
     blocks = [model_text or opening]
-    if refusal.cause is not RefusalCause.BLACKLIST:
+    if refusal.cause not in (RefusalCause.BLACKLIST, RefusalCause.CARD_NUMBER):
         if refusal.suggestions:
             header = (_SUGGEST_REWORD if refusal.cause is RefusalCause.NOT_IN_ROSTER
                       else _SUGGEST)[lang]

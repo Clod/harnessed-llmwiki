@@ -445,7 +445,7 @@ def test_every_branch_of_every_decision_has_a_label():
             by_decision.setdefault(a, []).append(label)
         repeated = {a: labels for a, labels in by_decision.items() if len(labels) != len(set(labels))}
         assert repeated == {}, f"{mode}, {('input', 'output')[side]}: repeated labels"
-    assert counted == 57        # 38 and 2 branches in the input graphs, 14 and 3 in the output graphs
+    assert counted == 59        # 40 and 2 branches in the input graphs, 14 and 3 in the output graphs
 
 
 def test_every_branch_of_the_model_workflow_has_a_label():

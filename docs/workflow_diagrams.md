@@ -36,7 +36,10 @@ flowchart TD
   C_ORIGIN_LINES["C_ORIGIN_LINES · Origin line added to the answers of the history that read data, pages or documents"]
   Q_QUESTION["Q_QUESTION · The question enters pre-retrieval"]
   Q_NORMALIZE["Q_NORMALIZE · The question normalised (lowercase, no accents)"]
+  Q_HAS_CARD_NUMBER["Q_HAS_CARD_NUMBER · Does the question carry a credit card number?"]
+  after_Q_HAS_CARD_NUMBER{"Does the question carry a credit card number?"}
   Q_IN_BLACKLIST["Q_IN_BLACKLIST · Does the question name a blacklisted term?"]
+  R_CARD_NUMBER["R_CARD_NUMBER · Refusal: credit card number in the question"]
   after_Q_IN_BLACKLIST{"Does the question name a blacklisted term?"}
   Q_STEM["Q_STEM · The question reduced to stems"]
   R_BLACKLIST["R_BLACKLIST · Refusal: blacklisted term"]
@@ -96,12 +99,16 @@ flowchart TD
   C_TRIM_TURNS --> C_ORIGIN_LINES
   C_ORIGIN_LINES --> Q_QUESTION
   Q_QUESTION --> Q_NORMALIZE
-  Q_NORMALIZE --> Q_IN_BLACKLIST
+  Q_NORMALIZE --> Q_HAS_CARD_NUMBER
+  Q_HAS_CARD_NUMBER --> after_Q_HAS_CARD_NUMBER
+  after_Q_HAS_CARD_NUMBER -->|"carries no credit card number"| Q_IN_BLACKLIST
+  after_Q_HAS_CARD_NUMBER -->|"carries a credit card number"| R_CARD_NUMBER
   Q_IN_BLACKLIST --> after_Q_IN_BLACKLIST
+  R_CARD_NUMBER --> wf_end
   after_Q_IN_BLACKLIST -->|"names no blacklisted term"| Q_STEM
   after_Q_IN_BLACKLIST -->|"names a blacklisted term"| R_BLACKLIST
-  Q_STEM --> Q_NAMES_DATA
   R_BLACKLIST --> wf_end
+  Q_STEM --> Q_NAMES_DATA
   Q_NAMES_DATA --> Q_IN_ROSTER
   Q_IN_ROSTER --> Q_PAGE_OPEN
   Q_PAGE_OPEN --> after_Q_PAGE_OPEN
