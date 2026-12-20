@@ -59,6 +59,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   whether its sequences must have the same length. A test of `get_connection` caught its own
   `AssertionError` and could not fail: it now uses `pytest.raises`.
 
+### Fixed
+
+- **A vocabulary term or a suggested prompt with both quote marks.** Saving the text `it's "x"`
+  as the first entry of a list, or as a suggested prompt, failed with `UnexpectedCharError`. A
+  text with a backslash, `a\b`, was read back as `a\\b`. The code built each new list from the
+  Python text of the list. It now passes the list itself to tomlkit (`config_writer.py`,
+  `settings_writer.py`). The new lists are written with double quotes, as the terms added to an
+  existing list already were.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

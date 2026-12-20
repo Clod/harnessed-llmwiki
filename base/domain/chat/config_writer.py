@@ -100,7 +100,7 @@ def _new_key(table: Table, key: str, value) -> None:
 def _add_to_list(table: Table, key: str, term: str) -> None:
     array = table.get(key)
     if array is None:
-        _new_key(table, key, tomlkit.array([term]))  # pyright: ignore[reportArgumentType]  # array() parses str(list): single-quoted strings; a text with both ' and " raises
+        _new_key(table, key, tomlkit.item([term]))
         return
     if _index_of(array, term) is not None:
         raise VocabularyEditError("duplicate", term)
@@ -181,7 +181,7 @@ def unreject_alias(wiki_path: Path, canonical: str, alias: str) -> None:
 def _intent_list(table: Table, key: str, base: tuple[str, ...]) -> None:
     """Write `base` as the list of `key` when the section does not have the key."""
     if key not in table:
-        _new_key(table, key, tomlkit.array(list(base)))  # pyright: ignore[reportArgumentType]  # array() parses str(list): single-quoted strings; a text with both ' and " raises
+        _new_key(table, key, tomlkit.item(list(base)))
 
 
 def add_intent_cue(wiki_path: Path, key: str, cue: str, base: tuple[str, ...]) -> str:

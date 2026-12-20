@@ -72,6 +72,12 @@ def test_a_hand_written_alias_joins_the_existing_canonical_in_its_own_spelling(w
         cw.add_alias(wiki, "dolar", "Divisa")
 
 
+@pytest.mark.parametrize("alias", ["it's \"x\"", "a\\b"])
+def test_a_new_canonical_keeps_an_alias_with_both_quotes_or_a_backslash(wiki, alias):
+    cw.add_alias(wiki, "Tasa nominal", alias)
+    assert data(wiki)["alias_datos"]["Tasa nominal"] == [alias]
+
+
 def test_removing_the_last_alias_of_a_canonical_removes_the_canonical(wiki):
     cw.remove_alias(wiki, "dolar", "divisa")
     cw.remove_alias(wiki, "DOLAR", "billete verde")
