@@ -15,6 +15,8 @@
 
 ▶ **[1-minute demo](https://youtu.be/8OdnzZdUU-U)** (0:57) · ▶ **[Full tour](https://youtu.be/S2Uvw5mbvxg)** (3:40)
 
+🧩 **[Add your own guardrail with one request](skills/README.md)**: you describe the rule in plain language, and an agent adds it to the workflow by following a skill, until the tests pass. Example: refuse every question that carries a credit card number.
+
 ![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with a citation after each sentence, and on the right a conversation that asks what calcium is for and which foods provide it, answered with citations to the wiki pages and to a data table of dairy foods](docs/assets/web_read_chat_en.png)
 
 [What it is](#what-it-is) · [Two ways to use it](#two-ways-to-use-it) · [Quick start](#quick-start) · [Usage](#basic-usage) · [How it works](#how-it-works) · [Limitations](#limitations--non-goals) · [Docs](#documentation) · [Contributing](#contributing) · [Author](#author)
@@ -72,7 +74,7 @@ The retrieval and answering side of this project follows the RAG pattern (see [H
 | **LLM-as-judge evaluation** | One command generates an eval packet: the questions, the answers, the cited pages and a fixed 1–5 rubric. You paste it into the judge models you choose, and they score the answers. A second command, `scripts/verify_battery.py`, evaluates without a judge model. It asks a list of questions several times (three by default) and checks each answer with the same verification as the Verify the sentences box. Per question, it lists the sentences that no passage given to the LLM supports. |
 | **A test knowledge base in one step** | Ingestion turns a folder of documents into a knowledge base, without manual chunking or tagging. The `examples/` folder ships ready-made wikis. |
 
-**A starting point, adaptable to your case.** The guardrails run on a workflow engine, [pydantic-graph](https://ai.pydantic.dev/graph/). Each check is a named step of a graph, written as a Python function. The checks shipped here fit the example wikis, and they have limits. When your requirements are stricter, you rewrite a step, remove one or add your own: see [Adding a check to a workflow](docs/adding_a_check.md).
+**A starting point, adaptable to your case.** The guardrails run on a workflow engine, [pydantic-graph](https://ai.pydantic.dev/graph/). Each check is a named step of a graph, written as a Python function. The checks shipped here fit the example wikis, and they have limits. When your requirements are stricter, you rewrite a step, remove one or add your own. To add a filter, a check that refuses a question, you can ask for it in plain language: the [skill `add-preretrieval-filter`](skills/README.md) guides a coding agent through the change. The steps by hand are in [Adding a check to a workflow](docs/adding_a_check.md).
 
 ---
 
@@ -195,6 +197,7 @@ The full list, with the reason for each cut, is in the [reference](docs/referenc
 | [Search evaluation](docs/search_evaluation.md) ([Spanish](docs/evaluacion_busqueda.md)) | The reader who wants the measurement behind the keyword, vector and hybrid searches |
 | [Programmer manual](docs/manual/programmer_manual.md) | The person who changes the code |
 | [Adding a check to a workflow](docs/adding_a_check.md) | The programmer who adapts the guardrails to a case: one check added, step by step |
+| [Skills](skills/README.md) | The programmer who adds a filter with a request in plain language, through a coding agent |
 | [Technical report](docs/technical_report.md) | The academic reader: the problem, related work, the system, the measurement of the search and the limits |
 | [From Idea to Product](docs/from_idea_to_product.md) | Why a generic agent pointed at a folder of notes is not enough: seventeen cases |
 | [Ingestion walkthrough](docs/ingestion_walkthrough.md) | One corpus followed through its whole lifecycle, from a real run |

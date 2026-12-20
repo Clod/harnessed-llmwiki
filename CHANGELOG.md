@@ -13,6 +13,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **A skill that adds a filter from a request in plain language** (`skills/`). An organization
+  with a rule of its own, such as «a credit card number never reaches a hosted model», had to
+  follow a guide that touched 12 files. The skill `add-preretrieval-filter` guides a coding
+  agent through the same steps, in the input workflow of the Pre-retrieval mode, until the
+  tests pass. It ends with a report of the changes in `docs/workflow_changes/`. The two README
+  link it at the top.
 - **A technical report** (`docs/technical_report.md`, in English). It gathers in one document
   the problem, the related work, the system, the measurement of the search, what the report does
   not measure and the limits. Each claim names a file of the code, a published measurement or a
