@@ -72,6 +72,12 @@ def test_the_system_prompt_and_the_prompts_are_replaced_and_the_inline_comment_s
     assert load_config(wiki).system_prompt == 'New line 1.\nNew "line" 2 \\ end.'
 
 
+@pytest.mark.parametrize("prompt", ["it's \"x\"", "a\\b"])
+def test_a_prompt_with_both_quotes_or_a_backslash_is_saved_as_written(wiki, prompt):
+    sw.write_settings(wiki, {"assistant.suggested_prompts": [prompt]})
+    assert data(wiki)["assistant"]["suggested_prompts"] == [prompt]
+
+
 def test_the_other_sections_and_the_language_are_not_touched(wiki):
     sw.write_settings(wiki, {"verify.threshold": 0.8, "pre_retrieval.condense_question": False})
     parsed = data(wiki)
