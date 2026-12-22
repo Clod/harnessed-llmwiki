@@ -49,7 +49,7 @@ def test_the_shipped_question_file_has_about_ten_questions(battery):
 
 @pytest.mark.parametrize("mode", [chat.PRE_RETRIEVAL, chat.AGENT, chat.STREAMING])
 async def test_every_mode_is_asked_runs_times_and_verified(battery, wiki, mode):
-    agents = make_agents(ANSWER, tool_messages())
+    agents = make_agents(ANSWER, tool_messages(), usage=(900, 40))
     results = await battery.run_battery(
         wiki, agents, FakeVerifier(), ["Who is Cinderella?"], mode=mode, runs=2, model="sim")
     assert [r["run"] for r in results] == [1, 2]
@@ -59,6 +59,7 @@ async def test_every_mode_is_asked_runs_times_and_verified(battery, wiki, mode):
     bad = [s for s in first["sentences"] if not s["supported"]]
     assert [s["text"] for s in bad] == ["The prince married a mermaid in Atlantis."]
     assert "/wiki/concepts/cinderella.md" in first["context_pages"] or mode != chat.PRE_RETRIEVAL
+    assert [(r["input_tokens"], r["output_tokens"]) for r in results] == [(900, 40)] * 2
 
 
 async def test_a_failing_question_is_recorded_and_the_battery_goes_on(battery, wiki):
@@ -66,9 +67,44 @@ async def test_a_failing_question_is_recorded_and_the_battery_goes_on(battery, w
         def entailment(self, pairs):
             raise RuntimeError("boom")
 
-    results = await battery.run_battery(wiki, make_agents(ANSWER, tool_messages()), Broken(),
+    results = await battery.run_battery(wiki, make_agents(ANSWER, tool_messages(), usage=(900, 40)), Broken(),
                                         ["Who is Cinderella?", "Who is the prince?"], mode=chat.AGENT, runs=1)
     assert [r["error"] for r in results] == ["RuntimeError: boom"] * 2
+    # The model answered before the verification failed: its tokens were spent.
+    assert [(r["input_tokens"], r["output_tokens"]) for r in results] == [(900, 40)] * 2
+    summary = battery.render_summary(results)
+    assert "all runs failed" in summary and "- Error: RuntimeError: boom" in summary
+    assert summary.count("Mean tokens per run: 900.0 input, 40.0 output (runs counted: 1).") == 2
+    assert "Tokens: 1,800 input, 80 output (runs counted: 2)." in summary
+
+
+@pytest.mark.parametrize("mode", [chat.PRE_RETRIEVAL, chat.AGENT, chat.STREAMING])
+async def test_a_failing_chat_call_has_no_tokens(battery, wiki, monkeypatch, mode):
+    agents = make_agents(ANSWER, tool_messages(), usage=(900, 40))
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("no connection")
+
+    for agent in (agents.agent, agents.agent_pre_retrieval):
+        monkeypatch.setattr(agent, "run", fail)
+        monkeypatch.setattr(agent, "run_stream_events", fail)
+    results = await battery.run_battery(wiki, agents, FakeVerifier(), ["Who is Cinderella?"], mode=mode, runs=1)
+    assert results[0]["error"] == "RuntimeError: no connection"
+    assert "input_tokens" not in results[0] and "output_tokens" not in results[0]
+    summary = battery.render_summary(results)
+    assert "tokens" not in summary.lower() and "## Total" not in summary
+
+
+async def test_a_battery_of_refusals_reports_its_tokens(battery, wiki):
+    """The code refuses before it calls the model: 0 tokens, shown and counted."""
+    results = await battery.run_battery(
+        wiki, make_agents("should not run", usage=(7, 7)), FakeVerifier(),
+        ["Will it rain tomorrow in Rosario?"], mode=chat.PRE_RETRIEVAL, runs=2)
+    assert [(r["input_tokens"], r["output_tokens"]) for r in results] == [(0, 0)] * 2
+    summary = battery.render_summary(results)
+    assert "no sentence to verify" in summary
+    assert "Mean tokens per run: 0.0 input, 0.0 output (runs counted: 2)." in summary
+    assert "## Total" in summary and "Mean supported share" not in summary
 
 
 async def test_the_files_hold_one_line_per_run_and_a_summary_per_question(battery, wiki, tmp_path):
@@ -89,3 +125,42 @@ async def test_the_files_hold_one_line_per_run_and_a_summary_per_question(batter
 
 def test_an_empty_result_list_has_a_summary(battery):
     assert "No results." in battery.render_summary([])
+
+
+def result(question, tokens=None, *, checked=0, error=None):
+    """One result as `run_battery` writes it; without `tokens`, as it was before the battery had them."""
+    record = {"question": question, "mode": chat.AGENT, "run": 1, "model": "sim", "verifier": "fake", "threshold": 0.5}
+    if tokens:
+        record |= {"input_tokens": tokens[0], "output_tokens": tokens[1]}
+    if error:
+        return {**record, "error": error}
+    sentences = [{"text": f"Sentence {i}.", "supported": True} for i in range(checked)]
+    return {**record, "checked": checked, "supported": checked, "sentences": sentences}
+
+
+def test_the_means_and_the_totals_count_every_run_with_tokens(battery):
+    summary = battery.render_summary([
+        result("Answered?", (1000, 50), checked=2),
+        result("Answered?", (2001, 101), checked=2),
+        result("Answered?", error="RuntimeError: no connection"),   # the chat failed: not counted
+        result("Refused by the model?", (300, 10)),
+        result("Not verified?", (500, 30), error="RuntimeError: boom"),
+    ])
+    answered, refused, not_verified = summary.split("\n## ")[1:4]
+    assert "Mean tokens per run: 1,500.5 input, 75.5 output (runs counted: 2)." in answered
+    assert "no sentence to verify" in refused
+    assert "Mean tokens per run: 300.0 input, 10.0 output (runs counted: 1)." in refused
+    assert "Mean tokens per run: 500.0 input, 30.0 output (runs counted: 1)." in not_verified
+    total = summary.split("## Total")[1]
+    assert "Mean supported share over 1 questions: 100%." in total
+    assert ("Tokens: 3,801 input, 191 output (runs counted: 4). "
+            "Mean per run: 950.2 input, 47.8 output.") in total
+
+
+def test_results_without_the_token_fields_still_have_a_summary(battery):
+    old = [result("Answered?", checked=2), result("Refused?")]
+    summary = battery.render_summary(old)
+    assert "Mean supported share over 1 questions: 100%." in summary and "tokens" not in summary.lower()
+
+    mixed = battery.render_summary([*old, result("Answered?", (1000, 50), checked=2)])
+    assert "Tokens: 1,000 input, 50 output (runs counted: 1)." in mixed

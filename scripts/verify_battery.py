@@ -7,8 +7,17 @@ N times. It verifies each answer against the passages the model read
 (`domain.verify`) and writes two files in `--out-dir`:
 
   * `battery_<time>.jsonl`: one JSON object per question and run;
-  * `battery_<time>.md`: per question, the share of sentences supported and the
-    sentences no passage supported.
+  * `battery_<time>.md`: per question, the share of sentences supported, the
+    sentences no passage supported and the mean tokens per run; at the end, the
+    tokens of the whole battery.
+
+The tokens are the ones of the chat service, `input_tokens` and `output_tokens`:
+the sum over every model call of the turn. Input and output are never added
+together, because they have different prices. A 0 has two possible causes: the code
+refused the question before it called the model, or the provider did not report the
+usage. A run whose verification failed keeps its tokens. A run whose chat call
+failed has no token fields, and the means and the totals leave it out, although the
+provider may have charged for it.
 
 The script calls the chat model, so it needs the `LLM_*` settings of `.env` and a
 local NLI model (`uv sync --group verify`). It makes real calls and costs what
@@ -76,6 +85,8 @@ async def run_battery(
             started = time.monotonic()
             try:
                 result = await ask(wiki, agents, question, mode)
+                # Kept in `record`, so a failure of the verification keeps them too.
+                record |= {"input_tokens": result.input_tokens, "output_tokens": result.output_tokens}
                 report = await asyncio.to_thread(
                     verify_answer, result.answer, list(result.context), verifier,
                     threshold=threshold, generated=result.generated)
@@ -102,9 +113,25 @@ def write_jsonl(results: Sequence[dict], path: Path) -> None:
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
 
 
+def _token_runs(results: Sequence[dict]) -> list[dict]:
+    """The results that have the tokens: not a failed chat call, nor a result written
+    before the battery recorded them."""
+    return [r for r in results if "input_tokens" in r and "output_tokens" in r]
+
+
+def _token_sums(runs: Sequence[dict]) -> tuple[int, int]:
+    return sum(r["input_tokens"] for r in runs), sum(r["output_tokens"] for r in runs)
+
+
+def _mean_tokens(runs: Sequence[dict]) -> str:
+    """The mean tokens per run, input and output apart; `runs` is not empty."""
+    tokens_in, tokens_out = _token_sums(runs)
+    return f"{tokens_in / len(runs):,.1f} input, {tokens_out / len(runs):,.1f} output"
+
+
 def render_summary(results: Sequence[dict], *, title: str = "Sentence verification battery") -> str:
-    """The markdown summary: per question, the supported share and the
-    unsupported sentences with the number of runs that produced each."""
+    """The markdown summary: per question, the supported share, the mean tokens per
+    run and the unsupported sentences with the number of runs that produced each."""
     if not results:
         return f"# {title}\n\nNo results.\n"
     first = results[0]
@@ -118,16 +145,18 @@ def render_summary(results: Sequence[dict], *, title: str = "Sentence verificati
         done = [r for r in runs if "error" not in r]
         with_sentences = [r for r in done if r["checked"]]
         lines += [f"## {question}", ""]
+        counted = _token_runs(runs)
+        tokens = [f"Mean tokens per run: {_mean_tokens(counted)} (runs counted: {len(counted)}).", ""] if counted else []
         if not with_sentences:
             reason = "all runs failed" if not done else "no sentence to verify (a refusal or an empty answer)"
-            lines += [f"Runs: {len(runs)}. {reason}.", ""]
+            lines += [f"Runs: {len(runs)}. {reason}.", "", *tokens]
             lines += [f"- Error: {r['error']}" for r in runs if "error" in r]
             lines += [""] if any("error" in r for r in runs) else []
             continue
         share = sum(r["supported"] for r in with_sentences) / sum(r["checked"] for r in with_sentences)
         shares.append(share)
         lines += [f"Runs: {len(runs)} ({len(done)} verified). Supported: {share:.0%} of "
-                  f"{sum(r['checked'] for r in with_sentences)} sentences.", ""]
+                  f"{sum(r['checked'] for r in with_sentences)} sentences.", "", *tokens]
         unsupported = Counter(s["text"] for r in with_sentences for s in r["sentences"] if not s["supported"])
         if unsupported:
             lines.append("Unsupported sentences (runs that produced each):")
@@ -135,8 +164,15 @@ def render_summary(results: Sequence[dict], *, title: str = "Sentence verificati
         else:
             lines.append("Every checked sentence is supported.")
         lines += [""]
+    counted = _token_runs(results)
+    if shares or counted:
+        lines += ["## Total", ""]
     if shares:
-        lines += ["## Total", "", f"Mean supported share over {len(shares)} questions: {sum(shares) / len(shares):.0%}.", ""]
+        lines += [f"Mean supported share over {len(shares)} questions: {sum(shares) / len(shares):.0%}.", ""]
+    if counted:
+        tokens_in, tokens_out = _token_sums(counted)
+        lines += [f"Tokens: {tokens_in:,} input, {tokens_out:,} output (runs counted: {len(counted)}). "
+                  f"Mean per run: {_mean_tokens(counted)}.", ""]
     return "\n".join(lines)
 
 
