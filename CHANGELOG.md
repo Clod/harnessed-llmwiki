@@ -33,6 +33,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   compares the alternation with reciprocal rank fusion. The model receives 4 fragments of the
   source documents: one answers in 19 of 22 questions with the alternation, and in 17 with the
   fusion. The script asks no chat model and never writes `examples/`.
+- **The tokens of each answer in the verification battery** (`scripts/verify_battery.py`). The
+  battery compares models, but its report did not say how many tokens each one spent. A model
+  with a low price per token can cost more if it writes longer answers. Each result now has
+  `input_tokens` and `output_tokens`. The summary gives the mean per run of each question, and
+  the total and the mean per run of the whole battery, with input and output apart. Refusals
+  count. A run whose chat call failed has no tokens to count.
 
 ### Changed
 
