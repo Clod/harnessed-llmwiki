@@ -54,6 +54,9 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   `quickstart.py` installs the project after the dependencies, with Hatchling, the build backend,
   pinned by hash in `requirements.txt`. If you installed with `quickstart.py`, run it again after
   updating; `install.sh` and `install.ps1` need nothing, because `uv run` syncs the environment.
+  An MCP client does not use `uv run`: after updating, the MCP server stops with
+  `No module named 'domain'` until you run `uv run --group web python --version` once
+  ([`docs/mcp_server.md`](docs/mcp_server.md#troubleshooting)).
 - **The example wikis ship the vectors of their fragments.** A user who installed the vector
   search still had to click **Compute the vectors** before the vector or hybrid search found
   anything in an example wiki. The five `index.db` files of `examples/` now carry the vectors of

@@ -140,6 +140,18 @@ after the path of the wiki. `--log-level WARNING` leaves only the errors.
 
 ## Troubleshooting
 
+`ModuleNotFoundError: No module named 'domain'`: the code was updated, for example with
+`git pull`, and the virtual environment `.venv` was not. The client runs the Python of `.venv`
+directly, and that does not update it. In the folder of LLM Wiki, run this command once, and
+then restart the client:
+
+```bash
+uv run --group web python --version
+```
+
+If you installed with `quickstart.py`, run `quickstart.py` again instead. Do not use `uv sync`
+for this: it removes the optional packages, such as the ones of the verifier.
+
 `✗ … is not a wiki: it needs the folder wiki/ and the index .llmwiki/index.db`: the path of
 `--wiki` is wrong, or the wiki was never opened. Open the wiki once in the web interface.
 

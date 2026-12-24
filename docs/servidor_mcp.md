@@ -140,6 +140,18 @@ Para ver también los argumentos y los primeros 300 caracteres de cada resultado
 
 ## Solución de problemas
 
+`ModuleNotFoundError: No module named 'domain'`: el código se actualizó, por ejemplo con
+`git pull`, y el entorno virtual `.venv` no. El cliente ejecuta directamente el Python de
+`.venv`, y eso no actualiza el entorno. En la carpeta de LLM Wiki, ejecutá este comando una vez,
+y después reiniciá el cliente:
+
+```bash
+uv run --group web python --version
+```
+
+Si instalaste con `quickstart.py`, volvé a ejecutar `quickstart.py` en lugar de ese comando. No
+uses `uv sync` para esto: quita los paquetes opcionales, como los del verificador.
+
 `✗ … is not a wiki: it needs the folder wiki/ and the index .llmwiki/index.db`: la ruta de
 `--wiki` es incorrecta, o la wiki nunca se abrió. Abrí la wiki una vez en la interfaz web.
 
