@@ -30,7 +30,11 @@ wikis, y el bloque los guarda en `.env`.
 Cada modelo tiene tres campos:
 
 - **URL del servicio**: la dirección de un servicio compatible con OpenAI.
-- **Clave de la API**: la clave de ese servicio.
+- **Clave de la API**: la clave de ese servicio. Un modelo que corre en esta
+  computadora, como los de Ollama o LM Studio, no la necesita: el campo queda
+  vacío. La aplicación lo reconoce por la dirección, `localhost` o `127.0.0.1`.
+  Un modelo en otra computadora de la red necesita algún texto en el campo,
+  aunque su servidor ignore la clave.
 - **Modelo**: el nombre del modelo en ese servicio.
 
 ## Fijar un modelo

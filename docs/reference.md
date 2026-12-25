@@ -127,8 +127,8 @@ The stack uses the OpenAI-compatible API everywhere. Switch providers in the blo
 
 | Provider | `LLM_BASE_URL` | `LLM_API_KEY` | `LLM_MODEL` |
 | --- | --- | --- | --- |
-| **Ollama** (local, free) | `http://localhost:11434/v1` | `ollama` | `llama3.2` |
-| **LM Studio** (local, free) | `http://localhost:1234/v1` | `lm-studio` | `local-model-name` |
+| **Ollama** (local, free) | `http://localhost:11434/v1` | empty | `llama3.2` |
+| **LM Studio** (local, free) | `http://localhost:1234/v1` | empty | `local-model-name` |
 | **OpenRouter** (cloud, hosted models) | `https://openrouter.ai/api/v1` | `sk-or-...` | `anthropic/claude-haiku-5.5` |
 
 **Split config** — use a cheap/local model for chat but a stronger model for wiki generation:

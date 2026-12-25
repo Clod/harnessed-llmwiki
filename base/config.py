@@ -11,13 +11,43 @@ environment (see `.env.example`). Blanks are left blank on purpose; the caller
 that builds an LLM client decides what to require.
 """
 
+import ipaddress
 from pathlib import Path
+from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Project root = parent of base/. The web Settings screen writes the models to this file.
 ENV_FILE = Path(__file__).parent.parent / ".env"
 _ENV_FILE = str(ENV_FILE)
+
+# The key sent to a model server of this computer when the user gave none. Ollama and
+# LM Studio ignore it, and the OpenAI client refuses to start with an empty key.
+LOCAL_KEY = "local"
+
+
+def is_local_url(base_url: str) -> bool:
+    """Whether `base_url` points to this computer: `localhost` or a loopback address."""
+    try:
+        host = (urlparse((base_url or "").strip()).hostname or "").lower()
+    except ValueError:
+        return False
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def key_for(base_url: str, api_key: str) -> str:
+    """The key to call `base_url` with: `api_key`, or `LOCAL_KEY` when it is blank and the
+    model server runs on this computer. A blank key of another service stays blank, so the
+    caller reports it. Apply it after the fallbacks between groups: the filled value must
+    not reach a group that calls another service."""
+    if (api_key or "").strip() or not is_local_url(base_url):
+        return api_key
+    return LOCAL_KEY
 
 
 class Settings(BaseSettings):
@@ -50,9 +80,10 @@ class Settings(BaseSettings):
 
     def vision(self) -> tuple[str, str, str]:
         """(base URL, API key, model) of the vision model, with the fallbacks applied."""
+        base_url = self.VISION_BASE_URL or self.WIKI_LLM_BASE_URL or self.LLM_BASE_URL
         return (
-            self.VISION_BASE_URL or self.WIKI_LLM_BASE_URL or self.LLM_BASE_URL,
-            self.VISION_API_KEY or self.WIKI_LLM_API_KEY or self.LLM_API_KEY,
+            base_url,
+            key_for(base_url, self.VISION_API_KEY or self.WIKI_LLM_API_KEY or self.LLM_API_KEY),
             self.VISION_MODEL or self.WIKI_LLM_MODEL or self.LLM_MODEL,
         )
     # OCR for PDFs with no text layer: "none" (default), "tesseract" or "vision".

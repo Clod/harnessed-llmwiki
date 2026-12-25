@@ -177,13 +177,14 @@ def render_summary(results: Sequence[dict], *, title: str = "Sentence verificati
 
 
 def _build_agents(wiki_path: Path):
-    from config import require_llm_config, settings
+    from config import key_for, require_llm_config, settings
     from services.wiki import open_wiki
 
-    require_llm_config(settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL,
+    api_key = key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY)
+    require_llm_config(settings.LLM_BASE_URL, api_key, settings.LLM_MODEL,
                        purpose="the verification battery")
     wiki = open_wiki(wiki_path)
-    agents = chat.build_agents(wiki, settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL)
+    agents = chat.build_agents(wiki, settings.LLM_BASE_URL, api_key, settings.LLM_MODEL)
     return wiki, agents, settings.LLM_MODEL
 
 

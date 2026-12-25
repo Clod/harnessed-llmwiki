@@ -3471,7 +3471,7 @@ msgid "A key is saved, and the page does not show it. Leave the field empty to k
 msgstr ""
 
 #: web/templates/settings.html
-msgid "No key is saved."
+msgid "No key is saved. A model that runs on this computer does not need one."
 msgstr ""
 
 #: web/templates/settings.html

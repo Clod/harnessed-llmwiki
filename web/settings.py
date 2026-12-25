@@ -49,30 +49,35 @@ class WebSettings:
         """These settings with the models of `values` (the `MODEL_KEYS` of `.env`), as in
         `from_env`: the blank ingestion values fall back to the reading ones, and the blank
         vision values to the ingestion ones."""
+        from config import key_for
+
         read = {k: values.get(f"LLM_{k}", "") for k in ("BASE_URL", "API_KEY", "MODEL")}
         ingest = {k: values.get(f"WIKI_LLM_{k}", "") or read[k] for k in read}
         vision = {k: values.get(f"VISION_{k}", "") or ingest[k] for k in read}
-        return replace(self, llm_base_url=read["BASE_URL"], llm_api_key=read["API_KEY"],
+        return replace(self, llm_base_url=read["BASE_URL"],
+                       llm_api_key=key_for(read["BASE_URL"], read["API_KEY"]),
                        llm_model=read["MODEL"], ingest_base_url=ingest["BASE_URL"],
-                       ingest_api_key=ingest["API_KEY"], ingest_model=ingest["MODEL"],
-                       vision_base_url=vision["BASE_URL"], vision_api_key=vision["API_KEY"],
+                       ingest_api_key=key_for(ingest["BASE_URL"], ingest["API_KEY"]), ingest_model=ingest["MODEL"],
+                       vision_base_url=vision["BASE_URL"],
+                       vision_api_key=key_for(vision["BASE_URL"], vision["API_KEY"]),
                        vision_model=vision["MODEL"])
 
     @classmethod
     def from_env(cls) -> WebSettings:
-        from config import ENV_FILE, settings
+        from config import ENV_FILE, key_for, settings
         from domain.wiki_registry import RECENT_FILE, resolve_wiki_home
 
         wiki_path, wiki_home = wiki_locations(os.environ, read_env(Path(ENV_FILE)))
+        ingest_base_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
         return cls(
             wiki_path=wiki_path,
             wiki_home=resolve_wiki_home(wiki_path, wiki_home),
             recent_file=RECENT_FILE,
             llm_base_url=settings.LLM_BASE_URL,
-            llm_api_key=settings.LLM_API_KEY,
+            llm_api_key=key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY),
             llm_model=settings.LLM_MODEL,
-            ingest_base_url=settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL,
-            ingest_api_key=settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY,
+            ingest_base_url=ingest_base_url,
+            ingest_api_key=key_for(ingest_base_url, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY),
             ingest_model=settings.WIKI_LLM_MODEL or settings.LLM_MODEL,
             vision_base_url=settings.vision()[0],
             vision_api_key=settings.vision()[1],

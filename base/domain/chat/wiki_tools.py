@@ -284,9 +284,9 @@ def _model_client(client, model):
     if client is None or model is None:
         from openai import OpenAI
 
-        from config import settings
+        from config import key_for, settings
         base_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
-        api_key = settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY
+        api_key = key_for(base_url, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY)
         client = client or OpenAI(base_url=base_url, api_key=api_key)
         model = model or settings.WIKI_LLM_MODEL or settings.LLM_MODEL
     return client, model

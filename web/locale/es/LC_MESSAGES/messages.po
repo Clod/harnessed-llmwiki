@@ -3610,8 +3610,8 @@ msgid "A key is saved, and the page does not show it. Leave the field empty to k
 msgstr "Hay una clave guardada, y la página no la muestra. Dejá el campo vacío para conservarla."
 
 #: web/templates/settings.html
-msgid "No key is saved."
-msgstr "No hay ninguna clave guardada."
+msgid "No key is saved. A model that runs on this computer does not need one."
+msgstr "No hay ninguna clave guardada. Un modelo que corre en esta computadora no la necesita."
 
 #: web/templates/settings.html
 msgid "OCR engine"

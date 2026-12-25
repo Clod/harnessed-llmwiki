@@ -67,14 +67,18 @@ def _resolve_targets(settings: Settings, explicit_models: list[str]) -> list[Tar
     blank value taken from LLM_*) and, when VISION_MODEL is set or OCR_ENGINE is
     "vision", the vision test (`settings.vision()`).
     """
+    from config import key_for
+
+    chat_key = key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY)
+    ingest_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
     if explicit_models:
-        return [("reading", "reading", settings.LLM_BASE_URL, settings.LLM_API_KEY, m)
+        return [("reading", "reading", settings.LLM_BASE_URL, chat_key, m)
                 for m in explicit_models]
     targets: list[Target] = [
-        ("reading (LLM_*)", "reading", settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL),
+        ("reading (LLM_*)", "reading", settings.LLM_BASE_URL, chat_key, settings.LLM_MODEL),
         ("ingestion (WIKI_LLM_*)", "ingestion",
-         settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL,
-         settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY,
+         ingest_url,
+         key_for(ingest_url, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY),
          settings.WIKI_LLM_MODEL or settings.LLM_MODEL),
     ]
     if settings.VISION_MODEL.strip() or settings.OCR_ENGINE.strip() == "vision":

@@ -173,12 +173,12 @@ def _ingest_like_the_app(fp: Path, workspace: Path, db_path: str, client, model,
 def run_story(workspace: Path) -> list[Snapshot]:
     from openai import OpenAI
 
-    from config import require_llm_config, settings
+    from config import key_for, require_llm_config, settings
     from domain.tools.db import open_db, seed_workspace_row
     from domain.tools.deletion import delete_source
 
     base_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
-    api_key = settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY
+    api_key = key_for(base_url, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY)
     model = settings.WIKI_LLM_MODEL or settings.LLM_MODEL
     require_llm_config(base_url, api_key, model, purpose="the ingestion walkthrough")
     client = OpenAI(base_url=base_url, api_key=api_key)

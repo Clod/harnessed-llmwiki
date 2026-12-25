@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from config import key_for
 from domain.chat.config import MAX_FRAGMENTS
 from domain.ingestion.ocr import ENGINE_NAMES, ENGINE_NONE
 from domain.modeltest import Check, Report
@@ -183,7 +184,14 @@ def _check_group(group: str) -> None:
 
 
 def effective(state: AppState, group: str, submitted: dict[str, str]) -> tuple[str, str, str]:
-    """The URL, the key and the model a group uses with the values of the form.
+    """The URL, the key and the model a group uses with the values of the form (`_resolved`).
+    A blank key of a model of this computer is filled in (`config.key_for`)."""
+    url, key, model = _resolved(state, group, submitted)
+    return url, key_for(url, key), model
+
+
+def _resolved(state: AppState, group: str, submitted: dict[str, str]) -> tuple[str, str, str]:
+    """The URL, the key and the model of a group, after the fallbacks.
 
     An empty field takes the value of the group it depends on: `wiki_llm` takes it from
     `llm`, and `vision` from `wiki_llm` already resolved. An empty key first takes the
@@ -191,7 +199,7 @@ def effective(state: AppState, group: str, submitted: dict[str, str]) -> tuple[s
     """
     env_file = state.settings.env_file
     saved = read_models(env_file) if env_file is not None else {}
-    previous = effective(state, _PREVIOUS[group], submitted) if group in _PREVIOUS else ("", "", "")
+    previous = _resolved(state, _PREVIOUS[group], submitted) if group in _PREVIOUS else ("", "", "")
     url = submitted[f"{group}_base_url"] or previous[0]
     key = submitted[f"{group}_api_key"] or saved.get(MODEL_FIELDS[f"{group}_api_key"], "") or previous[1]
     model = submitted[f"{group}_model"] or previous[2]

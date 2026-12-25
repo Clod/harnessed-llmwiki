@@ -128,8 +128,8 @@ Todo el sistema usa la API compatible con OpenAI. Cambiá de proveedor en el blo
 
 | Proveedor | `LLM_BASE_URL` | `LLM_API_KEY` | `LLM_MODEL` |
 | --- | --- | --- | --- |
-| **Ollama** (local, gratis) | `http://localhost:11434/v1` | `ollama` | `llama3.2` |
-| **LM Studio** (local, gratis) | `http://localhost:1234/v1` | `lm-studio` | `local-model-name` |
+| **Ollama** (local, gratis) | `http://localhost:11434/v1` | vacía | `llama3.2` |
+| **LM Studio** (local, gratis) | `http://localhost:1234/v1` | vacía | `local-model-name` |
 | **OpenRouter** (nube, modelos alojados) | `https://openrouter.ai/api/v1` | `sk-or-...` | `anthropic/claude-haiku-5.5` |
 
 **Configuración dividida** — un modelo barato o local para el chat y uno más fuerte para generar la wiki:

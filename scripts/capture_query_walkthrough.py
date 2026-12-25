@@ -134,13 +134,14 @@ def _short(value) -> str:
 
 
 async def run_case(case: Case, workdir: Path, settings) -> list[Turn]:
+    from config import key_for
     from services.chat import build_agents
     from services.wiki import open_wiki
 
     copy = workdir / case.id
     shutil.copytree(_PROJECT_ROOT / "examples" / case.wiki, copy, ignore=shutil.ignore_patterns(".git"))
     wiki = open_wiki(copy)
-    agents = build_agents(wiki, settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL)
+    agents = build_agents(wiki, settings.LLM_BASE_URL, key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY), settings.LLM_MODEL)
     history: list[Message] = []
     turns: list[Turn] = []
     for question in case.questions:
@@ -205,9 +206,10 @@ async def main_async(out: Path, only: set[str]) -> None:
     from dotenv import load_dotenv
 
     load_dotenv(_PROJECT_ROOT / ".env")
-    from config import require_llm_config, settings
+    from config import key_for, require_llm_config, settings
 
-    require_llm_config(settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL, purpose="chat")
+    require_llm_config(settings.LLM_BASE_URL, key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY),
+                       settings.LLM_MODEL, purpose="chat")
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         for case in CASES:

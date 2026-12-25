@@ -146,16 +146,16 @@ def main() -> int:
 
     load_dotenv()
 
-    from config import require_llm_config, settings
+    from config import key_for, require_llm_config, settings
     from domain.eval.packet import PacketMeta, corpus_hash, render_packet
     from domain.eval.reader import ingestion_items
     from domain.eval.rubric import JUDGE_INSTRUCTIONS, RUBRIC_MD, RUBRIC_VERSION
 
     chat_base = settings.LLM_BASE_URL
-    chat_key = settings.LLM_API_KEY
+    chat_key = key_for(chat_base, settings.LLM_API_KEY)
     chat_model = settings.LLM_MODEL
     wiki_base = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
-    wiki_key = settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY
+    wiki_key = key_for(wiki_base, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY)
     wiki_model = settings.WIKI_LLM_MODEL or settings.LLM_MODEL
 
     try:
