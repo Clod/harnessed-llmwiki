@@ -9,10 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from config import LOCAL_KEY
 from domain.modeltest import Check, Report
 from services import model_test
 from tests.web.conftest import WIKI_ID
 from tests.web.test_ingest import lines_of
+from web.state import LLMNotConfigured
 
 URL = f"/w/{WIKI_ID}/settings"
 ENV = ("OTHER=1\nLLM_BASE_URL=http://saved.invalid/v1\nLLM_API_KEY=saved-key\nLLM_MODEL=saved-model\n"
@@ -135,6 +137,31 @@ def test_without_url_key_or_model_the_test_does_not_run(client, env_file, runs):
     html = client.post(run_url("llm"), data=FORM).text
     assert "Escribí la URL, la clave y el modelo antes de probar." in html
     assert runs.calls == []
+
+
+def test_a_local_model_is_tested_and_saved_without_a_key(client, app, env_file, runs):
+    env_file.write_text("OTHER=1\n", encoding="utf-8")
+    form = {**FORM, "llm_base_url": "http://localhost:11434/v1"}
+    run_test(client, "llm", form)
+    assert runs.calls[-1]["api_key"] == LOCAL_KEY
+    assert "Guardado en .env" in client.post(save_url("llm"), data=form).text
+    assert "LLM_API_KEY=\n" in env_file.read_text(encoding="utf-8")   # the filled key is not written
+    s = app.state.web.settings
+    assert s.llm_api_key == s.ingest_api_key == s.vision_api_key == LOCAL_KEY
+    client_, model, _url = app.state.web.ingest_llm()                 # it raised LLMNotConfigured
+    assert (client_.api_key, model) == (LOCAL_KEY, "read-model")
+
+
+def test_a_hosted_model_does_not_take_the_filled_key_of_a_local_one(client, app, env_file, runs):
+    env_file.write_text("OTHER=1\n", encoding="utf-8")
+    form = {**FORM, "llm_base_url": "http://localhost:11434/v1", "wiki_llm_base_url": "https://big.invalid/v1"}
+    html = client.post(run_url("wiki_llm"), data=form).text
+    assert "Escribí la URL, la clave y el modelo antes de probar." in html
+    assert runs.calls == []
+    client.post(save_url("llm"), data={**form, "confirm": "1"})
+    client.post(save_url("wiki_llm"), data={**form, "confirm": "1"})
+    with pytest.raises(LLMNotConfigured, match="LLM_API_KEY"):
+        app.state.web.ingest_llm()
 
 
 def test_a_second_test_waits_for_the_first(client, app, env_file, runs):

@@ -106,6 +106,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **A model on this computer needs no API key.** Ollama and LM Studio ignore the key, but with an
+  empty key the Settings tab did not test the model, and the chat and the ingestion said that the
+  model was not configured. When the address is `localhost` or a loopback address, the
+  application now fills in the key (`key_for`, `base/config.py`). An empty key of any other service is
+  still reported, also when that service takes its key from a group that runs on this computer.
 - **A script inside a Markdown source ran in the browser.** A user who added a `.md` file with
   a `<script>` and opened it from the Sources table ran that script in the page of the wiki.
   The view of a source now removes scripts, event handlers and `javascript:` links, as the

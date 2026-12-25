@@ -29,6 +29,11 @@ Each model has three fields: **Endpoint URL**, the address of an
 OpenAI-compatible service; **API key**; and **Model**, the name of the model at
 that service.
 
+A model that runs on this computer, such as the ones of Ollama or LM Studio, does
+not need an API key: leave the field empty. The application knows it by the
+address, `localhost` or `127.0.0.1`. A model on another computer of the network
+needs some text in the field, even when its server ignores the key.
+
 ## Set a model
 
 1. Open the tab **Settings**.

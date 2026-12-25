@@ -200,12 +200,13 @@ def _build_agent(workspace: Path):
     """
     from domain.finance_argentina.agent_tool import activate as activate_finance
 
-    from config import require_llm_config, settings
+    from config import key_for, require_llm_config, settings
     from domain.chat.agent import create_agent
     from domain.chat.config import load_config
 
+    api_key = key_for(settings.LLM_BASE_URL, settings.LLM_API_KEY)
     require_llm_config(
-        settings.LLM_BASE_URL, settings.LLM_API_KEY, settings.LLM_MODEL, purpose="chat"
+        settings.LLM_BASE_URL, api_key, settings.LLM_MODEL, purpose="chat"
     )
 
     db_path = workspace / ".llmwiki" / "index.db"
@@ -225,7 +226,7 @@ def _build_agent(workspace: Path):
 
     agent = create_agent(
         settings.LLM_BASE_URL,
-        settings.LLM_API_KEY,
+        api_key,
         settings.LLM_MODEL,
         system_prompt=cfg.system_prompt,
         language=cfg.language,

@@ -259,7 +259,9 @@ _VISION_FALLBACK = ("OCR", "VISION", "WIKI_LLM", "LLM")
 def vision_config(settings=None) -> tuple[str, str, str]:
     """(base_url, api_key, model) of the vision engine. Each value is the first one that
     is not blank among OCR_*, VISION_*, WIKI_LLM_* and LLM_*. A group missing from
-    `settings` counts as blank."""
+    `settings` counts as blank. A blank key of a model of this computer is filled in."""
+    from config import key_for
+
     if settings is None:
         from config import settings as default_settings
 
@@ -272,7 +274,8 @@ def vision_config(settings=None) -> tuple[str, str, str]:
                 return value
         return ""
 
-    return first("BASE_URL"), first("API_KEY"), first("MODEL")
+    base_url = first("BASE_URL")
+    return base_url, key_for(base_url, first("API_KEY")), first("MODEL")
 
 
 def engine_name(settings=None) -> str:

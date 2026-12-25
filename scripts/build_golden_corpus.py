@@ -73,10 +73,10 @@ def _llm():
     from openai import OpenAI
 
     load_dotenv()
-    from config import settings
+    from config import key_for, settings
 
     base_url = settings.WIKI_LLM_BASE_URL or settings.LLM_BASE_URL
-    api_key = settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY
+    api_key = key_for(base_url, settings.WIKI_LLM_API_KEY or settings.LLM_API_KEY)
     model = settings.WIKI_LLM_MODEL or settings.LLM_MODEL
     if not api_key:
         sys.exit("No LLM API key configured. Set WIKI_LLM_API_KEY or LLM_API_KEY in .env.")
