@@ -1,6 +1,6 @@
-# LLM Wiki
+# Harnessed LLM Wiki
 
-**Karpathy's LLM Wiki as a local application, and a test bench for RAG systems with guardrails and verification.**
+**Karpathy's LLM Wiki as a local application, and a workbench for RAG systems with guardrails and verification.**
 
 [![CI](https://github.com/Clod/harnessed-llmwiki/actions/workflows/test.yml/badge.svg)](https://github.com/Clod/harnessed-llmwiki/actions/workflows/test.yml)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)
@@ -10,6 +10,8 @@
 [![Changelog](https://img.shields.io/badge/changelog-md-orange)](CHANGELOG.md)
 
 **English** · [Español](README_ES.md)
+
+🌐 **[Visual presentation](https://clod.github.io/harnessed-llmwiki/)**: what the project does and how it checks each answer. Also [in Spanish](https://clod.github.io/harnessed-llmwiki/es/).
 
 📖 **[User manual](docs/user_manual/README.md)**: what to do on each tab of the interface, step by step, with screenshots. Also [in Spanish](docs/manual_usuario/README.md).
 
@@ -27,10 +29,17 @@
 
 In retrieval-augmented generation (RAG), a large language model (LLM) answers from passages retrieved from a knowledge base. A guardrail is a check, written in code, that runs before or after the LLM.
 
+Harnessed LLM Wiki, called LLM Wiki in the rest of this page, is a wiki written by an LLM that runs inside a harness. The harness is code that filters the texts the LLM receives, and checks each answer before you read it. The guardrails are the checks of the harness.
+
+The system works in two separate phases:
+
+- **Ingestion** writes linked wiki pages for a person to read, and fills a database with text fragments of the pages and of the source documents.
+- **Query** searches that database by keywords, by vectors or with both searches (hybrid), and the LLM answers from the fragments found.
+
 LLM Wiki serves two purposes, and each purpose has its own reader:
 
 - **An implementation of Karpathy's LLM Wiki.** An LLM turns your documents into a wiki of interlinked Markdown pages. You read the wiki and ask it questions, on your own machine. The application has its own agent and needs no external one. MCP (Model Context Protocol) is the protocol through which an assistant such as Claude Desktop calls the tools of another application. If you already use Claude Desktop, Claude Code or another MCP client, an optional [MCP server](docs/mcp_server.md) lets that client query the wiki.
-- **A test bench for RAG systems.** Before you build one, try models, guardrails, verification and token costs on a sample of your own documents.
+- **A workbench for RAG systems.** Before you build one, try models, guardrails, verification and token costs on a sample of your own documents.
 
 The project implements [Karpathy's LLM Wiki idea](https://x.com/karpathy/status/2039805659525644595). The PDF extraction and a few low-level ingestion pieces are adapted from [Lucas Astorian's LLM Wiki](https://github.com/lucasastorian/llmwiki) (Apache-2.0). See [`NOTICE`](NOTICE).
 
@@ -46,6 +55,7 @@ You give the application your documents. The LLM reads each document and writes 
 | --- | --- |
 | **A fully local option** | The application, the documents and the wiki stay on your machine. With a local model server (Ollama or LM Studio), the model calls stay there too. |
 | **An embedded agent** | Ingestion, retrieval, maintenance and the web interface are one application. It needs no external agent. |
+| **Web pages as a source** | You give the address of a public web page in the Ingest tab. The application extracts its text, you review and edit the text, and only then is it ingested like any other document. |
 | **Figures as well as prose** | A wiki can hold dated datasets (rates, prices, statistics). The chat agent queries them with tools, and Python code, not the LLM, computes over the figures. |
 | **An automatic history, with the index** | Karpathy's idea already keeps the wiki in git. Here every operation that changes the wiki is a commit. The History tab returns the pages and the search index together to an earlier point, without calling the LLM. |
 | **A graph of the wiki** | The Relations tab draws the pages and the sources with the links and citations between them. A search field finds a page, and the local graph of a page shows its neighbours. |
@@ -55,9 +65,11 @@ The limitations of this implementation are in [Limitations & non-goals](#limitat
 
 **The wiki writes in its own language.** A Spanish wiki that ingests an English PDF writes Spanish pages. You choose the language when you create the wiki, in the folder browser of the start page. The wiki stores the language as `language` in the `[wiki]` section of `wiki_config.toml`. More in [Wiki content language](docs/reference.md#wiki-content-language).
 
-### 2. A test bench for RAG systems
+### 2. A workbench for RAG systems
 
 **Prototype a RAG system before you build it.** Ingest a sample of your documents, choose a model and ask the questions your users would ask. In hours, not weeks, you see which model is good enough and which questions the guardrails refuse. You also see where the answers lose their citations and what a conversation costs in tokens. The guardrails are declared as workflows: each check of the prototype is a named function you can carry into the final product. The generated diagrams document the flow you are porting. More about the workflows in [How it works](#how-it-works), below.
+
+**You can replace the ingestion and keep the query.** Query does not depend on the process that filled the database. That process can be the ingestion of this project or another one, with or without an LLM: a database export, a document management system or manual curation. The guardrails and the measurements stay the same. The database must include pages with a title (see [Limitations](#limitations--non-goals)). This use was tested with the keyword search, not with the vector or the hybrid search.
 
 You also compare three searches on your own documents: by keywords, by vectors, and hybrid. A vector is a list of numbers that a model computes from a text, so that texts with similar meanings get similar vectors. Each answer shows the fragments the model received and the search that found each one. The vector search is optional and off by default. It is made for a wiki on one computer, not for production scale: see [chapter 7](docs/user_manual/07_maintaining.md#the-vector-search) of the manual.
 
@@ -167,7 +179,13 @@ flowchart LR
 - **The diagram is the code.** The audit page draws each turn on the diagram generated from the same graphs.
 - **Each node is an OpenTelemetry span.** Start the server with the environment variable `WIKI_TRACE=1`: `WIKI_TRACE=1 uv run --group web uvicorn web.app:app --port 8765`. Each chat turn and each ingestion then appends one span per node to `.llmwiki/traces/spans.jsonl`, inside the wiki folder. A trace therefore records the path of the turn, node by node, and `scripts/render_trace.py` renders it.
 
-**Difference from classic RAG.** A classic RAG system indexes the raw chunks of each document. LLM Wiki has the LLM write the documents into curated pages first, and searches those pages before the raw chunks. The search is full-text (SQLite FTS5) by default. An optional vector search (the SQLite extension `sqlite-vec` and a local embedding model) replaces it or alternates with it, per question.
+**Difference from classic RAG.** A classic RAG system indexes the raw chunks of each document. The two systems differ in three points:
+
+- **What ingestion prepares.** The LLM of LLM Wiki first writes pages from the documents. The database (`.llmwiki/index.db`) stores the chunks of those pages and the raw chunks of the documents. The search takes the chunks of the pages first.
+- **When information from several documents is combined.** A classic RAG system combines it on every question. LLM Wiki combines it during ingestion, in one page per concept, and later questions use that work.
+- **What the code checks.** A classic RAG system checks nothing unless you add the checks. In LLM Wiki the code checks the question, the chunks the LLM receives and the answer the LLM writes.
+
+The search is full-text (SQLite FTS5) by default. An optional vector search (the SQLite extension `sqlite-vec` and a local embedding model) replaces it or alternates with it, per question.
 
 **Stack.** Python 3.12, FastAPI, Jinja2 and HTMX for a server-rendered interface with no JavaScript build step, Server-Sent Events for streaming, Pydantic AI and pydantic-graph for the agent and the workflows, SQLite FTS5 for search, with `sqlite-vec` for the optional vector search, opendataloader-pdf and LibreOffice for extraction, `uv` for dependencies, and Playwright for the interface tests.
 
@@ -179,6 +197,7 @@ The [reference](docs/reference.md) covers the architecture and the engineering p
 
 - **No web search.** The chat answers only from the documents you ingest. You can ingest a web page by its address, after you review its text: a web page is untrusted text.
 - **Ingestion runs in one pass.** The LLM does not discuss a source with you before it writes the pages. You steer the wiki afterwards, by chat, edits and saved conversations.
+- **Your own ingestion needs titles.** In Pre-retrieval mode with the keyword search, a database filled by another process must include pages with a title. The code uses the titles to decide which questions the database covers.
 - **The vector search is pocket-size.** The embedding model is fixed, every question is compared with every vector, and no model reorders the results. The code of this project, not the database, joins the two lists of the hybrid search. Its findings about search quality orient a decision. They do not replace a measurement on the architecture of the final system.
 - **Deleting a source can leave its text** in pages that also cite other sources.
 - **Images and OCR are off by default.** A scanned PDF needs an OCR engine set in **Settings**.

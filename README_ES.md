@@ -1,4 +1,4 @@
-# LLM Wiki
+# Harnessed LLM Wiki
 
 **La LLM Wiki de Karpathy como aplicación local, y un banco de pruebas para sistemas RAG con salvaguardas y verificación.**
 
@@ -12,6 +12,8 @@
 [English](README.md) · **Español**
 
 > Traducción de [`README.md`](README.md), que es la versión canónica. Ante cualquier discrepancia, prevalece el inglés.
+
+🌐 **[Presentación visual](https://clod.github.io/harnessed-llmwiki/es/)**: qué hace el proyecto y cómo comprueba cada respuesta. También [en inglés](https://clod.github.io/harnessed-llmwiki/).
 
 📖 **[Manual del usuario](docs/manual_usuario/README.md)**: qué hacer en cada pestaña de la interfaz, paso a paso, con capturas. También [en inglés](docs/user_manual/README.md).
 
@@ -28,6 +30,13 @@
 ## Qué es
 
 En la generación aumentada por recuperación (RAG), un modelo de lenguaje grande (LLM) responde a partir de pasajes recuperados de una base de conocimiento. Una salvaguarda (*guardrail*) es una comprobación, escrita en código, que corre antes o después del LLM.
+
+Harnessed LLM Wiki, que en el resto de esta página se llama LLM Wiki, es una wiki escrita por un LLM que funciona dentro de un *harness*. El harness es código que filtra los textos que recibe el LLM y comprueba cada respuesta antes de que la leas. Las salvaguardas son las comprobaciones del harness.
+
+El sistema trabaja en dos fases separadas:
+
+- **La ingesta** escribe páginas wiki enlazadas para que las lea una persona, y llena una base de datos con fragmentos de texto de las páginas y de los documentos fuente.
+- **La consulta** busca en esa base de datos por palabras, por vectores o con las dos búsquedas (híbrida), y el LLM responde a partir de los fragmentos encontrados.
 
 LLM Wiki tiene dos propósitos, y cada propósito tiene su propio lector:
 
@@ -48,6 +57,7 @@ Le das tus documentos a la aplicación. El LLM lee cada documento y escribe una 
 | --- | --- |
 | **Una opción completamente local** | La aplicación, los documentos y la wiki quedan en tu máquina. Con un servidor de modelos local (Ollama o LM Studio), las llamadas al modelo también quedan ahí. |
 | **Un agente integrado** | La ingesta, la recuperación, el mantenimiento y la interfaz web son una sola aplicación. No necesita un agente externo. |
+| **Páginas web como fuente** | Das la dirección de una página web pública en la pestaña Ingestar. La aplicación extrae el texto, vos lo revisás y lo editás, y recién entonces se ingiere como cualquier otro documento. |
 | **Cifras además de prosa** | Una wiki puede tener conjuntos de datos fechados (tasas, precios, estadísticas). El agente del chat los consulta con herramientas, y el que calcula sobre las cifras es código Python, no el LLM. |
 | **Un historial automático, con el índice** | La idea de Karpathy ya guarda la wiki en git. Acá cada operación que cambia la wiki es un commit. La pestaña Historial devuelve las páginas y el índice de búsqueda juntos a un punto anterior, sin llamar al LLM. |
 | **Un grafo de la wiki** | La pestaña Ver relaciones dibuja las páginas y las fuentes con los enlaces y las citas entre ellas. Un campo de búsqueda encuentra una página, y el grafo local de una página muestra sus vecinas. |
@@ -60,6 +70,8 @@ Las limitaciones de esta implementación están en [Limitaciones y objetivos exc
 ### 2. Un banco de pruebas para sistemas RAG
 
 **Prototipá un sistema RAG antes de construirlo.** Ingerí una muestra de tus documentos, elegí un modelo y hacé las preguntas que harían tus usuarios. En horas, no en semanas, ves qué modelo alcanza y qué preguntas rechazan las salvaguardas. También ves dónde las respuestas pierden sus citas y cuánto cuesta una conversación en tokens. Las salvaguardas están declaradas como flujos de trabajo: cada comprobación del prototipo es una función con nombre que podés llevar al producto final. Los diagramas generados documentan el flujo que estás portando. Más sobre los flujos en [Cómo funciona](#cómo-funciona), más abajo.
+
+**Podés reemplazar la ingesta y conservar la consulta.** La consulta no depende del proceso que llenó la base de datos. Ese proceso puede ser la ingesta de este proyecto u otro, con un LLM o sin él: la exportación de una base de datos, un sistema de gestión documental o una selección manual. Las salvaguardas y las mediciones no cambian. La base de datos debe incluir páginas con título (ver [Limitaciones](#limitaciones-y-objetivos-excluidos)). Este uso se probó con la búsqueda por palabras, no con la vectorial ni con la híbrida.
 
 También comparás tres búsquedas sobre tus propios documentos: por palabras, vectorial e híbrida. Un vector es una lista de números que un modelo calcula a partir de un texto. Los textos de significado parecido tienen vectores parecidos. Cada respuesta muestra los fragmentos que recibió el modelo y la búsqueda que encontró cada uno. La búsqueda vectorial es opcional y viene apagada. Está hecha para una wiki en una computadora, no para la escala de producción: ver el [capítulo 7](docs/manual_usuario/07_mantener.md#la-búsqueda-vectorial) del manual.
 
@@ -170,7 +182,13 @@ flowchart LR
 - **El diagrama es el código.** La página de auditoría dibuja cada turno sobre el diagrama generado a partir de los mismos grafos.
 - **Cada nodo es un span de OpenTelemetry.** Se arranca el servidor con la variable de entorno `WIKI_TRACE=1`: `WIKI_TRACE=1 uv run --group web uvicorn web.app:app --port 8765`. Cada turno del chat y cada ingesta agregan entonces un span por nodo a `.llmwiki/traces/spans.jsonl`, dentro de la carpeta de la wiki. Una traza registra así el camino del turno, nodo por nodo, y `scripts/render_trace.py` la muestra.
 
-**Diferencia con el RAG clásico.** Un sistema RAG clásico indexa los fragmentos crudos de cada documento. LLM Wiki hace que el LLM escriba primero los documentos en páginas curadas, y busca en esas páginas antes que en los fragmentos crudos. La búsqueda es de texto completo (SQLite FTS5) por defecto. Una búsqueda vectorial opcional (la extensión de SQLite `sqlite-vec` y un modelo de embeddings local) la reemplaza o se alterna con ella, en cada pregunta.
+**Diferencia con el RAG clásico.** Un sistema RAG clásico indexa los fragmentos crudos de cada documento. Los dos sistemas se diferencian en tres puntos:
+
+- **Qué prepara la ingesta.** El LLM de LLM Wiki escribe primero páginas a partir de los documentos. La base de datos (`.llmwiki/index.db`) guarda los fragmentos de esas páginas y los fragmentos crudos de los documentos. La búsqueda toma primero los fragmentos de las páginas.
+- **Cuándo se reúne la información de varios documentos.** Un sistema RAG clásico la reúne en cada pregunta. LLM Wiki la reúne durante la ingesta, en una página por concepto, y las preguntas posteriores aprovechan ese trabajo.
+- **Qué comprueba el código.** Un sistema RAG clásico no comprueba nada, salvo que agregues las comprobaciones. En LLM Wiki el código comprueba la pregunta, los fragmentos que recibe el LLM y la respuesta que el LLM escribe.
+
+La búsqueda es de texto completo (SQLite FTS5) por defecto. Una búsqueda vectorial opcional (la extensión de SQLite `sqlite-vec` y un modelo de embeddings local) la reemplaza o se alterna con ella, en cada pregunta.
 
 **Tecnologías.** Python 3.12, FastAPI, Jinja2 y HTMX para una interfaz generada en el servidor sin paso de compilación de JavaScript, Server-Sent Events para el streaming, Pydantic AI y pydantic-graph para el agente y los flujos de trabajo, SQLite FTS5 para la búsqueda, con `sqlite-vec` para la búsqueda vectorial opcional, opendataloader-pdf y LibreOffice para la extracción, `uv` para las dependencias, y Playwright para los tests de la interfaz.
 
@@ -182,6 +200,7 @@ La [referencia](docs/referencia.md) cubre la arquitectura y las prácticas de in
 
 - **Sin búsqueda web.** El chat responde solo a partir de los documentos que ingerís. Podés ingerir una página web por su dirección, después de revisar su texto: una página web es texto no confiable.
 - **La ingesta se hace en una pasada.** El LLM no discute una fuente con vos antes de escribir las páginas. La wiki se orienta después, con el chat, las ediciones y las conversaciones guardadas.
+- **Tu propia ingesta necesita títulos.** En el modo Recuperación previa con la búsqueda por palabras, una base de datos que llenó otro proceso debe incluir páginas con título. El código usa los títulos para decidir qué preguntas cubre la base de datos.
 - **La búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo, y cada pregunta se compara con todos los vectores. Ningún modelo reordena los resultados. El código de este proyecto, y no la base de datos, une las dos listas de la búsqueda híbrida. Sus resultados sobre la calidad de la búsqueda orientan una decisión. No reemplazan una medición sobre la arquitectura del sistema final.
 - **Borrar una fuente puede dejar su texto** en las páginas que también citan otras fuentes.
 - **Las imágenes y el OCR están apagados por defecto.** Un PDF escaneado necesita un motor de OCR fijado en **Configuración**.
