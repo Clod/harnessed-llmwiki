@@ -57,6 +57,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The two README describe the project as its presentation page does.** The project now has a
+  visual presentation, in English and in Spanish (`https://clod.github.io/harnessed-llmwiki/`,
+  branch `gh-pages`), and the README used other names and left out parts of it. The title is
+  Harnessed LLM Wiki. The README defines the harness, separates ingestion from query, and says
+  that another process can fill the database and that this database needs pages with a title.
+  It corrects the difference from classic RAG: the searches run on the database, not on the
+  pages. It presents web pages as a source, and in English «test bench» is now «workbench».
 - **The ingestion prompts say that a document is not an instruction.** The extraction and the
   concept prompts did not tell the model to ignore an order written inside a document. They
   now do, in both languages, for every source.
