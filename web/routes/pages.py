@@ -28,6 +28,7 @@ from services.wiki import (
     read_page,
     save_page,
     search_page_text,
+    source_image,
     source_names,
     source_view,
     topic_suggestions,
@@ -184,6 +185,16 @@ def source_file(request: Request, wiki_id: str, filename: str, state: AppState =
         return FileResponse(path, media_type="application/pdf", content_disposition_type="inline",
                             filename=Path(filename).with_suffix(".pdf").name, headers=headers)
     return FileResponse(path, media_type="application/octet-stream", filename=path.name, headers=headers)
+
+
+@router.get("/w/{wiki_id}/view/{folder}/{file}")
+def source_image_file(wiki_id: str, folder: str, file: str, state: AppState = Depends(get_state)):
+    """An image that a .md source links to with a relative path (`services.wiki.source_image`)."""
+    try:
+        path = source_image(state.get_wiki(wiki_id).wiki, f"{folder}/{file}")
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=_("The image does not exist.")) from exc
+    return FileResponse(path, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/w/{wiki_id}/images/{document_id}/{file}")

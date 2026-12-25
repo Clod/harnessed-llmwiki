@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextvars
 import queue
+import tempfile
 import threading
 import uuid
 from collections.abc import Callable
@@ -163,9 +164,19 @@ class AppState:
         # those values passed. The results are lost on restart.
         self.model_test_lock = threading.Lock()
         self.model_tests: dict[str, tuple[str, bool]] = {}
+        self._web_images_lock = threading.Lock()
+        self._web_images: tempfile.TemporaryDirectory | None = None
         # Runs one installation command, sending each output line to `progress`; returns
         # the exit code. A test replaces it.
         self.run_command: Callable[[list[str], Callable[[str], None]], int] = verifier_install.run_command
+
+    def web_images_dir(self) -> Path:
+        """The folder of the images of the web pages being edited (`services.web_page`).
+        It is deleted when the server stops."""
+        with self._web_images_lock:
+            if self._web_images is None:
+                self._web_images = tempfile.TemporaryDirectory(prefix="llmwiki-web-", ignore_cleanup_errors=True)
+            return Path(self._web_images.name)
 
     # ── Wikis ────────────────────────────────────────────────────────────────
 

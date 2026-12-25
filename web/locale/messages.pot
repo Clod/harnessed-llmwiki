@@ -695,6 +695,10 @@ msgstr ""
 msgid "The document is empty."
 msgstr ""
 
+#: web/routes/pages.py web/routes/web_page.py
+msgid "The image does not exist."
+msgstr ""
+
 #: web/routes/pages.py
 #, python-format
 msgid "The page “%(page)s” is fixed and cannot be deleted."
@@ -942,6 +946,10 @@ msgstr ""
 
 #: web/routes/web_page.py
 msgid "Enter the address of a web page."
+msgstr ""
+
+#: web/routes/web_page.py
+msgid "This wiki does not keep images."
 msgstr ""
 
 #: base/services/web_page.py web/routes/web_page.py
@@ -1886,6 +1894,24 @@ msgid_plural "%(n)s passages that the page hid from its visitors were removed"
 msgstr[0] ""
 msgstr[1] ""
 
+#: web/templates/_web_page_dialog.html
+msgid "Download the images of the page to choose the ones the wiki keeps"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Show the images of the page"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Downloading the images…"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid ""
+"This wiki does not keep the images of the page. To choose them, turn on “Describe the images” and turn off “Ignore "
+"the images” in Settings, and read the page again."
+msgstr ""
+
 #: web/templates/_web_page_dialog.html web/templates/edit.html
 msgid "Markdown text"
 msgstr ""
@@ -1925,6 +1951,74 @@ msgstr ""
 #: web/templates/_web_page_dialog.html
 msgid "Ingest the page"
 msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Images of the page"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+#, python-brace-format
+msgid "{n} of {total} selected"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Tick every image"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Select all"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Untick every image"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Deselect all"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid ""
+"The selected images are saved with the text, and each one takes the place of its line. The vision model describes "
+"them, with up to one call for each image."
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "(no text)"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Open the image at its full size in a new tab"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "The page has no image to choose."
+msgstr ""
+
+#: web/templates/_web_page_images.html
+msgid "Left out:"
+msgstr ""
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image smaller than 100 pixels."
+msgid_plural "%(n)s images smaller than 100 pixels."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image that could not be downloaded or has another format."
+msgid_plural "%(n)s images that could not be downloaded or have another format."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image over the maximum of 30."
+msgid_plural "%(n)s images over the maximum of 30."
+msgstr[0] ""
+msgstr[1] ""
 
 #: web/templates/audit.html
 msgid "Sections of this page"
@@ -4490,6 +4584,15 @@ msgid "The page took more than %(n)s seconds."
 msgstr ""
 
 #: base/domain/ingestion/web_fetch.py
+msgid "The address is a PDF. Download it and add it as a file."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The address is not a web page (%(kind)s)."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
 #, python-format
 msgid "The site answered %(status)s. The page may need a login, or the site may refuse automatic requests."
 msgstr ""
@@ -4497,15 +4600,6 @@ msgstr ""
 #: base/domain/ingestion/web_fetch.py
 #, python-format
 msgid "The site answered with the error %(status)s."
-msgstr ""
-
-#: base/domain/ingestion/web_fetch.py
-msgid "The address is a PDF. Download it and add it as a file."
-msgstr ""
-
-#: base/domain/ingestion/web_fetch.py
-#, python-format
-msgid "The address is not a web page (%(kind)s)."
 msgstr ""
 
 #: base/domain/ingestion/web_fetch.py
@@ -4714,6 +4808,10 @@ msgstr ""
 #: base/services/verification.py
 #, python-format
 msgid "🔎 Verifying %(n)s pages…"
+msgstr ""
+
+#: base/services/web_page.py
+msgid "The images of the page are no longer available. Read the page again to choose them."
 msgstr ""
 
 #: base/services/wiki.py

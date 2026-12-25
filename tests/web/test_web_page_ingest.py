@@ -5,10 +5,13 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from html import unescape
 
 import pytest
 
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
+from domain.ingestion import web_images
+from domain.ingestion.pipeline import scan_candidates
 from domain.ingestion.text_extract import extract_text_file
 from domain.ingestion.web_fetch import Download, WebPageError
 from domain.ingestion.web_page import MAX_TEXT
@@ -17,6 +20,7 @@ from domain.tools.deletion import delete_source
 from services import ingest, web_page
 from tests.web.conftest import WIKI_ID
 from tests.web.test_ingest import BUSY, add_source, lines_of, result
+from tests.web.test_web_images import picture
 from tests.web.test_web_page import page
 
 URL = "https://ejemplo.org/calcio"
@@ -225,3 +229,121 @@ def test_deleting_the_source_with_its_file_deletes_the_extracted_text(client, wi
     assert kept.is_file()
     assert delete_source(wiki.db_path, wiki.path, "w1", also_delete_file=True).success
     assert not kept.exists() and not (wiki.sources_dir / "calcio.md").exists()
+
+
+# ── Images ───────────────────────────────────────────────────────────────────
+
+FIGURES = "".join(f'<figure><img src="/{n}.png"><figcaption>Gráfico {n}</figcaption></figure>' for n in (1, 2, 3))
+
+
+@pytest.fixture
+def with_images(wiki, site, monkeypatch):
+    """A wiki that describes its images, and a page with three of them; the third one fails."""
+    (wiki.path / "wiki_config.toml").write_text(
+        'language = "es"\n[images]\nignore = false\ndescribe = true\n', encoding="utf-8")
+    site[URL] = page(FIGURES)
+    colors = {"https://ejemplo.org/1.png": "red", "https://ejemplo.org/2.png": "blue"}
+
+    def fetch(address, **limits):
+        if address not in colors:
+            raise WebPageError("404")
+        return picture(color=colors[address])
+
+    monkeypatch.setattr(web_images.download_images, "__kwdefaults__", {"fetch": fetch})
+    return colors
+
+
+def field(html, name):
+    return unescape(re.search(rf'name="{name}" value="([^"]*)"', html).group(1))
+
+
+def grid(client):
+    """The page read, its text and the grid of its images."""
+    html = read(client)
+    response = client.post(f"{BASE}/images", headers=HTMX, data={n: field(html, n) for n in ("listing", "small", "more")})
+    assert response.status_code == 200
+    text = unescape(re.search(r'name="original" hidden>\n(.*?)</textarea>', html, re.DOTALL).group(1))
+    return response.text, field(response.text, "images_token"), text
+
+
+def ingest_images(client, *numbers):
+    _html, token, text = grid(client)
+    return lines_of(client, client.post(f"{BASE}/ingest", headers=HTMX, data={
+        "url": URL, "title": "Calcio", "text": text, "original": text, "images_token": token, "chosen": list(numbers)}))
+
+
+def test_a_wiki_that_ignores_the_images_says_how_to_keep_them(client, site):
+    site[URL] = page(FIGURES)
+    html = read(client)
+    assert "Esta wiki no guarda las imágenes" in html and "web-page/images" not in html
+    refused = client.post(f"{BASE}/images", headers=HTMX, data={"listing": "[]"})
+    assert "Esta wiki no guarda imágenes" in refused.text
+    site[URL] = page()
+    assert "no guarda las imágenes" not in read(client), "a page without images"
+
+
+def test_the_grid_shows_the_images_and_none_is_chosen(client, app, wiki, with_images):
+    before = files(wiki)
+    html, token, _text = grid(client)
+    assert html.count('type="checkbox"') == 2 and "checked" not in html
+    assert "Gráfico 1" in html and "300 × 200" in html and "0 de 2 seleccionadas" in html
+    assert "1 imagen que no se pudo descargar" in html
+    for query, kind in (("", "image/png"), ("?thumbnail=true", "image/webp")):
+        shown = client.get(f"{BASE}/images/{token}/1{query}")
+        assert shown.status_code == 200 and shown.headers["content-type"] == kind
+    assert client.get(f"{BASE}/images/{token}/3").status_code == 404
+    assert client.get(f"{BASE}/images/..%2f..%2fetc/1").status_code == 404
+    assert files(wiki) == before
+    # Closing the dialog deletes them.
+    assert client.post(f"{BASE}/images/discard", data={"token": token}).status_code == 403
+    assert client.post(f"{BASE}/images/discard", headers=HTMX, data={"token": token}).status_code == 204
+    assert list(app.state.web.web_images_dir().iterdir()) == []
+
+
+def test_the_chosen_images_are_saved_and_linked(client, app, wiki, with_images, ingested):
+    assert ingest_images(client, 2)[-1].startswith("🏁")
+    (saved,) = (wiki.sources_dir / "calcio-images").iterdir()
+    front, body = fields(wiki, "calcio.md")
+    assert f"![Gráfico 2](calcio-images/{saved.name})" in body and "[Image not included: Gráfico 1]" in body
+    assert front["edited"] is False, "choosing an image does not change the text"
+    assert list(app.state.web.web_images_dir().iterdir()) == [], "the temporary folder is deleted"
+    # The ingestion keeps the image, the scan does not take it as a source, and the view shows it.
+    pages, _ = extract_text_file(wiki.sources_dir / "calcio.md", wiki.path / ".llmwiki/cache/local/d1")
+    assert "(.llmwiki/cache/local/d1/images/" in "".join(text for _n, text in pages)
+    assert saved not in scan_candidates(wiki.path) and wiki.sources_dir / "calcio.md" in scan_candidates(wiki.path)
+    view = client.get(f"/w/{WIKI_ID}/view/calcio.md").text
+    assert f'src="calcio-images/{saved.name}"' in view
+    assert client.get(f"/w/{WIKI_ID}/view/calcio-images/{saved.name}").headers["content-type"] == "image/png"
+    assert client.get(f"/w/{WIKI_ID}/view/..%2f/wiki_config.toml").status_code == 404
+
+
+def test_reading_the_page_again_changes_its_images(client, wiki, with_images, ingested):
+    folder = wiki.sources_dir / "calcio-images"
+    ingest_images(client, 1, 2)
+    old = {p.name for p in folder.iterdir()}
+    assert len(old) == 2
+    (folder / "mia.png").write_bytes(b"x")
+    with_images["https://ejemplo.org/1.png"] = "green"
+    ingest_images(client, 1)
+    new = {p.name for p in folder.iterdir()} - {"mia.png"}
+    assert len(new) == 1 and not new & old, "another image has another name, so the ingestion sees the change"
+    (folder / "mia.png").unlink()
+    ingest_images(client)
+    assert not folder.exists() and "calcio-images" not in fields(wiki, "calcio.md")[1]
+    assert [u.name for u, _ in ingested] == ["calcio.md"] * 3
+
+
+def test_images_that_are_gone_keep_the_dialog(client, wiki, with_images, ingested):
+    before = files(wiki)
+    response = send(client, images_token="x" * 32, chosen="1")
+    assert "ya no están disponibles" in response.text and response.headers["HX-Retarget"] == "#web-page-message"
+    assert files(wiki) == before and ingested == []
+
+
+def test_deleting_the_source_deletes_its_images_and_no_other_file(client, wiki, with_images, ingested):
+    ingest_images(client, 1, 2)
+    add_source(wiki, "w1", "calcio.md")
+    folder = wiki.sources_dir / "calcio-images"
+    (folder / "mia.png").write_bytes(b"x")
+    assert delete_source(wiki.db_path, wiki.path, "w1", also_delete_file=True).success
+    assert [p.name for p in folder.iterdir()] == ["mia.png"]

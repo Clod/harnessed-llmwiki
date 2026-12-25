@@ -17,7 +17,8 @@ misses the others.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from urllib.parse import urljoin, urlsplit
 
 import trafilatura
 from lxml import etree  # pyright: ignore[reportAttributeAccessIssue]  # a compiled module without stubs
@@ -37,6 +38,10 @@ MAX_TEXT = 900_000
 # What the editor shows of the removed passages.
 MAX_HIDDEN_SHOWN = 50
 MAX_PASSAGE = 500
+# The images of a page that the user can choose from, and the side in pixels under which an
+# image is an icon or a mark that counts visits.
+MAX_IMAGES = 30
+MIN_SIDE = 100
 
 
 @dataclass(frozen=True)
@@ -48,16 +53,37 @@ class SuspiciousLine:
 
 
 @dataclass(frozen=True)
+class PageImage:
+    """An image of the main text. `text` joins its alternative text and its caption, or is
+    empty. `line` is the line that stands in its place, or empty when it has no text, and
+    `line_n` says which one of the equal lines it is (from 0). `after` and `after_n` name in
+    the same way the line of the text before it: the place of an image without a line, or
+    whose line the user changed."""
+
+    address: str
+    text: str
+    line: str
+    line_n: int
+    after: str
+    after_n: int
+
+
+@dataclass(frozen=True)
 class PageText:
     """The main text of a web page. `hidden` holds the passages that the page hid from its
     visitors and that were removed; with `mostly_hidden`, the page hides most of its text
-    and nothing was removed. `invisible` counts the invisible characters that were removed."""
+    and nothing was removed. `invisible` counts the invisible characters that were removed.
+    `images` holds at most `MAX_IMAGES`; `small_images` counts the ones that the page declares
+    smaller than `MIN_SIDE`, and `more_images` the ones over the maximum."""
 
     title: str
     markdown: str
     hidden: tuple[str, ...] = ()
     mostly_hidden: bool = False
     invisible: int = 0
+    images: tuple[PageImage, ...] = ()
+    small_images: int = 0
+    more_images: int = 0
 
 
 # ── Decoding ─────────────────────────────────────────────────────────────────
@@ -155,16 +181,68 @@ def _image_text(alt: str, caption: str) -> str:
     return f"{alt.rstrip('.')}. {caption}" if alt and caption else alt or caption
 
 
-def _mark_images(tree) -> list[str]:
-    """Replace each image with a mark that the extraction does not alter, and return the
-    text of each mark. trafilatura drops the captions and escapes the brackets, so the line
-    of the image is written after the extraction. An image with neither alternative text nor
-    caption leaves no mark."""
-    texts: list[str] = []
+# `address 2x` or `address 640w`; an address can hold commas.
+_SRCSET = re.compile(r"([^\s,]\S*)\s+([\d.]+)[wx]\s*(?:,|$)")
+_MAX_SRCSET = 2000
 
-    def mark(text: str) -> str:
-        texts.append(text)
-        return _mark(len(texts) - 1)
+
+def _address(image, base: str) -> str:
+    """The address of an `<img>`, or an empty string. A page that loads its images on scroll
+    puts a placeholder in `src` and the address in another attribute. Of the sizes of a
+    `srcset`, the largest one up to `_MAX_SRCSET` pixels."""
+    candidates: list[str] = []
+    for name in ("data-srcset", "srcset"):
+        sizes = [(float(size), address) for address, size in _SRCSET.findall(image.get(name) or "")
+                 if size.count(".") < 2 and size != "."]
+        sizes = [s for s in sizes if s[0] <= _MAX_SRCSET] or sizes[:1]
+        if sizes:
+            candidates.append(max(sizes)[1])
+    candidates += [image.get(name) or "" for name in ("data-src", "data-original", "data-lazy-src", "src")]
+    for candidate in candidates:
+        try:
+            address = urljoin(base, candidate.strip()) if candidate.strip() else ""
+            if urlsplit(address).scheme in ("http", "https"):
+                return address
+        except ValueError:
+            continue
+    return ""
+
+
+def _is_small(image) -> bool:
+    """Whether the page declares a side of the image under `MIN_SIDE` pixels."""
+    sides = (re.fullmatch(r"\s*(\d+)(?:px)?\s*", image.get(name) or "") for name in ("width", "height"))
+    return any(m and int(m.group(1)) < MIN_SIDE for m in sides)
+
+
+@dataclass
+class _Marked:
+    """What a mark stands for: its text, the addresses of its images and how many are small."""
+
+    text: str
+    addresses: list[str] = field(default_factory=list)
+    small: int = 0
+
+
+def _mark_images(tree, url: str) -> list[_Marked]:
+    """Replace each image with a mark that the extraction does not alter, and return what
+    each mark stands for. trafilatura drops the captions and escapes the brackets, so the
+    line of the image is written after the extraction. The marks that the extraction leaves
+    out are of images outside the main text."""
+    declared = tree.find(".//base[@href]")
+    base = urljoin(url, declared.get("href")) if declared is not None else url
+    marked: list[_Marked] = []
+
+    def mark(text: str, images: list) -> str:
+        found = _Marked(text)
+        for image in images:
+            if _is_small(image):
+                found.small += 1
+            elif address := _address(image, base):
+                found.addresses.append(address)
+        if not text and not found.addresses:
+            return ""       # an icon without text: nothing to say, and nothing to choose
+        marked.append(found)
+        return _mark(len(marked) - 1)
 
     for figure in list(tree.iter("figure")):
         images = list(figure.iter("img"))
@@ -175,12 +253,73 @@ def _mark_images(tree) -> list[str]:
                            caption.text_content() if caption is not None else "")
         for child in list(figure):
             figure.remove(child)
-        figure.tag, figure.text = "p", mark(text) if text else None
+        figure.tag, figure.text = "p", mark(text, images) or None
     for image in list(tree.iter("img")):
         text = _image_text(image.get("alt") or "", "")
-        image.tail = (f" {mark(text)} " if text else "") + (image.tail or "")
+        marker = mark(text, [image])
+        if marker and not _is_small(image) and (alone := _alone_in_block(image)) is not None:
+            paragraph = etree.Element("p")
+            paragraph.text, paragraph.tail = marker, alone.tail
+            alone.getparent().replace(alone, paragraph)
+            continue
+        image.tail = (f" {marker} " if marker else "") + (image.tail or "")
         image.drop_tag()
-    return texts
+    return marked
+
+
+def _alone_in_block(image):
+    """The image, or the link or `<picture>` that only holds it, when it stands alone in a
+    `<div>` or another block without text of its own; else None. The extraction loses the
+    text of such a block, and keeps the text of a paragraph."""
+    top, parent = image, image.getparent()
+    # The parser puts the `<img>` of a `<picture>` inside its `<source>`.
+    while (parent is not None and parent.tag in ("a", "picture", "source", "span") and not _squeeze(parent.text_content())
+           and sum(1 for _ in parent.iter("img")) == 1):
+        top, parent = parent, parent.getparent()
+    if parent is None or parent.tag not in ("div", "section", "article", "main", "center", "body"):
+        return None
+    own = (parent.text or "") + "".join(child.tail or "" for child in parent)
+    return None if _squeeze(own) else top
+
+
+# What is left of a line when its only content was an image without text.
+_EMPTY_LINE = re.compile(r"[\s>#*_+-]*$")
+
+
+def _place_lines(markdown: str, marked: list[_Marked], label: str) -> tuple[str, list[PageImage], int]:
+    """`markdown` with the line of each image in the place of its mark, the images that can
+    be chosen, each address once, and how many are small."""
+    lines: list[str] = []
+    images: dict[str, PageImage] = {}
+    seen: dict[str, int] = {}       # how many times each line of an image was written
+    small = 0
+    after, after_n = "", 0
+    counts: dict[str, int] = {}     # how many times each line of the text was written
+    for raw in markdown.split("\n"):
+        numbers = [int(n) for n in _MARK.findall(raw)]
+        for n in numbers:
+            found = marked[n]
+            line = label.format(text=found.text) if found.text else ""
+            small += found.small
+            for address in found.addresses:
+                images.setdefault(address, PageImage(address, found.text, line, seen.get(line, 0), after, after_n))
+            if line:
+                seen[line] = seen.get(line, 0) + 1
+        text = raw
+        for n in numbers:
+            if marked[n].text:
+                text = text.replace(_mark(n), label.format(text=marked[n].text))
+            else:
+                text = re.sub(rf"(?:\*\*|\*)?\s*{_mark(n)}\s*(?:\*\*|\*)?", " ", text)
+        if numbers and _EMPTY_LINE.match(text):
+            text = ""
+        elif numbers:
+            text = text.strip() if not raw[:1].isspace() else text.rstrip()
+        lines.append(text)
+        if text.strip() and not (numbers and _EMPTY_LINE.match(_MARK.sub("", raw))):
+            after, after_n = text, counts.get(text, 0)
+            counts[text] = after_n + 1
+    return "\n".join(lines), list(images.values()), small
 
 
 # ── What is not text of the article ──────────────────────────────────────────
@@ -219,22 +358,22 @@ def extract_page(page: Download, language: str) -> PageText:
     metadata = trafilatura.extract_metadata(source, default_url=page.url)
     _drop_furniture(tree)
     hidden, mostly_hidden = _drop_hidden(tree)
-    images = _mark_images(tree)
+    marked = _mark_images(tree, page.url)
     markdown = trafilatura.extract(
         lxml_html.tostring(tree, encoding="unicode"), url=page.url, output_format="markdown",
         include_comments=False, include_tables=True, include_formatting=True) or ""
     if len(_MARK.sub("", markdown).strip()) < MIN_TEXT:
         raise _no_text()
     markdown = _BLANK.sub("", _DISGUISE.sub("", markdown))
-    label = get_locale(language).image_not_included
-    markdown = _MARK.sub(lambda m: label.format(text=images[int(m.group(1))]), markdown)
+    markdown, images, small = _place_lines(markdown, marked, get_locale(language).image_not_included)
     markdown = re.sub(r"\n{3,}", "\n\n", markdown).strip()
     title = _squeeze((metadata.title if metadata else None) or "")
     if title and not markdown.startswith("# "):
         markdown = f"# {title}\n\n{markdown}"
     if len(markdown.encode()) > MAX_TEXT:
         raise WebPageError(M_("The text of the page is larger than %(n)s KB.", n=MAX_TEXT // 1000))
-    return PageText(title, markdown, hidden, mostly_hidden, invisible)
+    return PageText(title, markdown, hidden, mostly_hidden, invisible, tuple(images[:MAX_IMAGES]), small,
+                    max(0, len(images) - MAX_IMAGES))
 
 
 def _no_text() -> WebPageError:
