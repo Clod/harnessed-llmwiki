@@ -126,6 +126,7 @@ def create_app(settings: WebSettings | None = None, *, agents_factory: AgentsFac
     for module in (picker, pages, chat, audit, ingest, history, relations, wiki_settings, vocabulary, datasets, tools, lang,
                    web_page):
         app.include_router(module.router)
+    app.include_router(web_page.images_router)
 
     app.add_middleware(InterfaceLanguage)
 

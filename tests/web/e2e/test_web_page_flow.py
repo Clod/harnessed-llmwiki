@@ -3,6 +3,7 @@ ingestion are replaced (no network, no model)."""
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -10,9 +11,11 @@ import pytest
 pytest.importorskip("playwright.sync_api")
 from playwright.sync_api import expect
 
+from domain.ingestion import web_images
 from domain.ingestion.web_fetch import Download
 from services import ingest, web_page
 from tests.web.e2e.server import WIKI_ID
+from tests.web.test_web_images import picture
 from tests.web.test_web_page import P
 
 URL = "https://ejemplo.org/calcio"
@@ -103,5 +106,70 @@ def test_a_busy_wiki_keeps_the_edited_text(page, live, texts):
 def test_the_dialog_fits_the_window(page, live, texts, width):
     page.set_viewport_size({"width": width, "height": 900})
     dialog = open_page(page, live)
+    expect(dialog.get_by_role("button", name="Ingerir la página")).to_be_in_viewport()
+    assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
+
+
+@pytest.fixture
+def with_images(live, monkeypatch):
+    """A wiki that describes its images, and a page with four of them."""
+    config = live.wiki().path / "wiki_config.toml"
+    text = config.read_text(encoding="utf-8")
+    text = re.sub(r"(?ms)^\[images\].*?(?=^\[|\Z)", "", text)
+    config.write_text(f"{text}\n[images]\nignore = false\ndescribe = true\n", encoding="utf-8")
+    figures = "".join(f'<figure><img src="https://otro.example/{n}.png"><figcaption>Gráfico {n}</figcaption></figure>'
+                      for n in range(1, 5))
+    monkeypatch.setattr(web_page, "fetch", lambda address: Download(address, PAGE.replace("<figure>", figures + "<figure>", 1).encode(), "utf-8"))
+    colors = ("red", "blue", "green", "orange", "gray")
+    monkeypatch.setattr(web_images.download_images, "__kwdefaults__", {
+        "fetch": lambda address, **limits: picture(900, 600, color=colors[len(address) % 5 if "g.png" in address else int(address[-5])])})
+
+
+def test_the_user_chooses_the_images(page, live, texts, with_images):
+    outside = []
+    page.on("request", lambda r: outside.append(r.url) if "otro.example" in r.url else None)
+    dialog = open_page(page, live)
+    dialog.get_by_role("button", name="Mostrar las imágenes de la página (5)").click()
+    boxes, count = dialog.locator("[name=chosen]"), dialog.locator("[data-count]")
+    expect(boxes).to_have_count(5)
+    expect(count).to_have_text("0 de 5 seleccionadas")
+    dialog.get_by_role("button", name="Seleccionar todas", exact=True).click()
+    expect(count).to_have_text("5 de 5 seleccionadas")
+    dialog.get_by_role("button", name="Deseleccionar todas").click()
+    expect(count).to_have_text("0 de 5 seleccionadas")
+    dialog.get_by_label("Gráfico 2").check()
+    expect(count).to_have_text("1 de 5 seleccionadas")
+    # Every thumbnail is shown, and the full size opens in another tab.
+    page.wait_for_function("[...document.querySelectorAll('.web-page-thumbs img')].every(i => i.naturalWidth === 320)")
+    with page.context.expect_page() as opened:
+        dialog.get_by_role("link", name="Gráfico 2").click()
+    assert opened.value.locator("img").evaluate("i => i.naturalWidth") == 900
+    opened.value.close()
+    assert outside == [], "the application downloads the images, not the browser"
+
+    dialog.get_by_role("button", name="Ingerir la página").click()
+    expect(page.locator("#progress .log")).to_contain_text("🏁")
+    (text,) = texts
+    assert text.count("](calcio-images/grafico-2-") == 1 and "Gráfico 1]" in text and "![Gráfico 1]" not in text
+    assert len(list((live.wiki().sources_dir / "calcio-images").iterdir())) == 1
+    assert list(live.app.state.web.web_images_dir().iterdir()) == []
+
+
+def test_cancelling_deletes_the_downloaded_images(page, live, texts, with_images):
+    dialog = open_page(page, live)
+    dialog.get_by_role("button", name="Mostrar las imágenes").click()
+    expect(dialog.locator("[name=chosen]")).to_have_count(5)
+    with page.expect_response(lambda r: r.url.endswith("/images/discard")) as answer:
+        dialog.get_by_role("button", name="Cancelar").click()
+    assert answer.value.status == 204
+    assert list(live.app.state.web.web_images_dir().iterdir()) == [] and texts == []
+
+
+@pytest.mark.parametrize("width", [1440, 700])
+def test_the_grid_fits_the_window(page, live, texts, with_images, width):
+    page.set_viewport_size({"width": width, "height": 900})
+    dialog = open_page(page, live)
+    dialog.get_by_role("button", name="Mostrar las imágenes").click()
+    expect(dialog.locator("[name=chosen]")).to_have_count(5)
     expect(dialog.get_by_role("button", name="Ingerir la página")).to_be_in_viewport()
     assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")

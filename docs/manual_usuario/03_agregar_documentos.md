@@ -81,9 +81,27 @@ instrucción. Al pulsar el número de una línea, el editor la selecciona. Los
 avisos no encuentran todos los casos. La protección es leer el texto antes de
 ingerirlo.
 
-**Imágenes.** Las imágenes no se guardan. Una línea como `[Imagen no incluida:
-Consumo por edad]` ocupa el lugar de cada imagen que tiene una descripción. El
-usuario puede escribir ahí el dato que muestra un gráfico, o borrar la línea.
+**Imágenes.** Una línea como `[Imagen no incluida: Consumo por edad]` ocupa el
+lugar de cada imagen que tiene una descripción. El usuario puede escribir ahí el
+dato que muestra un gráfico, o borrar la línea.
+
+Una wiki que describe sus imágenes también puede guardar las que el usuario
+elige. En la pestaña **Configuración**, **Ignorar las imágenes** tiene que estar
+desactivado y **Describir las imágenes**, activado.
+
+1. En el editor, pulsar **Mostrar las imágenes de la página**. La aplicación
+   descarga las imágenes y las muestra en una grilla. Ninguna está seleccionada.
+2. Marcar las imágenes que se quieren guardar. **Seleccionar todas** y
+   **Deseleccionar todas** cambian todas las imágenes a la vez. Al pulsar una
+   miniatura se abre la imagen en su tamaño completo: una imagen también puede
+   traer escrita una instrucción para el modelo.
+3. Pulsar **Ingerir la página**. Las imágenes seleccionadas se guardan junto a la
+   fuente, y cada una ocupa el lugar de su línea.
+
+La grilla muestra hasta 30 imágenes. Deja afuera las de menos de 100 píxeles y
+los formatos distintos de PNG, JPG, WEBP y GIF, e informa cuántas quedaron
+afuera. Una imagen sin descripción va después del párrafo que la precede en la
+página.
 
 **La misma página otra vez.** Leer una dirección que ya es una fuente reemplaza
 su texto, y el editor lo avisa. Los cambios anteriores no se combinan.

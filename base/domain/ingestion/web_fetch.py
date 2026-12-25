@@ -1,4 +1,4 @@
-"""Download of one web page whose address the user typed.
+"""Download of one web page whose address the user typed, and of its images.
 
 The address could name a service of the user's own machine or network, so the
 download has limits: only `http` and `https`, only public IP addresses, and a cap on
@@ -16,7 +16,7 @@ import ipaddress
 import re
 import socket
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
@@ -33,9 +33,11 @@ READ_TIMEOUT = 5.0
 HTML_TYPES = {"text/html", "application/xhtml+xml"}
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; llmwiki)",
-    "Accept": "text/html,application/xhtml+xml",
     "Accept-Language": "*",
 }
+_ACCEPT_PAGE = "text/html,application/xhtml+xml"
+# The formats that `web_images` keeps. A site that chooses the format by this header sends no other.
+_ACCEPT_IMAGE = "image/png,image/jpeg,image/webp,image/gif"
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
@@ -163,10 +165,22 @@ def fetch(address: str, *, allowed: Iterable[tuple[str, int]] = (), max_bytes: i
     """Download the page at `address`. Raises `WebPageError` with the reason for the user.
 
     `allowed` lets the tests reach their local server; the application never passes it."""
+    return _get(address, _ACCEPT_PAGE, _page_kind, allowed, max_bytes, max_seconds)
+
+
+def fetch_image(address: str, *, allowed: Iterable[tuple[str, int]] = (), max_bytes: int,
+                max_seconds: float = MAX_SECONDS) -> bytes:
+    """The bytes at `address`, an image of a page, with the limits of `fetch`. What the site
+    says about their type is not checked: `web_images` opens them. Raises `WebPageError`."""
+    return _get(address, _ACCEPT_IMAGE, lambda kind: None, allowed, max_bytes, max_seconds).body
+
+
+def _get(address: str, accept: str, check_kind: Callable[[str], None], allowed: Iterable[tuple[str, int]],
+         max_bytes: int, max_seconds: float) -> Download:
     url = clean_address(address)
     deadline = time.monotonic() + max_seconds
     try:
-        with httpx.Client(transport=_Transport(_PublicOnly(allowed)), headers=_HEADERS, trust_env=False,
+        with httpx.Client(transport=_Transport(_PublicOnly(allowed)), headers={**_HEADERS, "Accept": accept}, trust_env=False,
                           timeout=min(READ_TIMEOUT, max_seconds)) as client:
             for _hop in range(MAX_REDIRECTS + 1):
                 client.cookies.clear()
@@ -176,7 +190,7 @@ def fetch(address: str, *, allowed: Iterable[tuple[str, int]] = (), max_bytes: i
                         if time.monotonic() > deadline:
                             raise _too_slow(max_seconds)
                         continue
-                    return _read(response, max_bytes, max_seconds, deadline)
+                    return _read(response, check_kind, max_bytes, max_seconds, deadline)
             raise WebPageError(M_("The page redirects more than %(n)s times.", n=MAX_REDIRECTS))
     except httpx.TimeoutException as exc:
         raise _too_slow(max_seconds) from exc
@@ -188,17 +202,21 @@ def _too_slow(seconds: float) -> WebPageError:
     return WebPageError(M_("The page took more than %(n)s seconds.", n=round(seconds)))
 
 
-def _read(response: httpx.Response, max_bytes: int, max_seconds: float, deadline: float) -> Download:
+def _page_kind(kind: str) -> None:
+    if kind == "application/pdf":
+        raise WebPageError(M_("The address is a PDF. Download it and add it as a file."))
+    if kind not in HTML_TYPES:
+        raise WebPageError(M_("The address is not a web page (%(kind)s).", kind=kind or "?"))
+
+
+def _read(response: httpx.Response, check_kind: Callable[[str], None], max_bytes: int, max_seconds: float,
+          deadline: float) -> Download:
     if response.status_code in (401, 403):
         raise WebPageError(M_("The site answered %(status)s. The page may need a login, or the site may refuse "
                               "automatic requests.", status=response.status_code))
     if not response.is_success:
         raise WebPageError(M_("The site answered with the error %(status)s.", status=response.status_code))
-    kind = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if kind == "application/pdf":
-        raise WebPageError(M_("The address is a PDF. Download it and add it as a file."))
-    if kind not in HTML_TYPES:
-        raise WebPageError(M_("The address is not a web page (%(kind)s).", kind=kind or "?"))
+    check_kind(response.headers.get("content-type", "").split(";", 1)[0].strip().lower())
     body = bytearray()
     for chunk in response.iter_bytes():
         body += chunk

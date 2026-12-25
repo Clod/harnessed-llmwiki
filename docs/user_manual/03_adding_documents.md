@@ -75,9 +75,26 @@ when it removed hidden text, and lists the lines that read like an instruction.
 Clicking the number of a line selects it in the editor. The warnings do not find
 every case. The protection is the reading of the text before ingesting it.
 
-**Images.** The images are not saved. A line such as `[Image not included: Intake
-by age]` takes the place of each image that has a description. The user can write
-there the figure that a chart shows, or delete the line.
+**Images.** A line such as `[Image not included: Intake by age]` takes the place
+of each image that has a description. The user can write there the figure that a
+chart shows, or delete the line.
+
+A wiki that describes its images can also keep the ones the user chooses. In the
+tab **Settings**, **Ignore the images** must be off and **Describe the images**
+on.
+
+1. In the editor, click **Show the images of the page**. The application
+   downloads the images and shows them in a grid. None is selected.
+2. Tick the images to keep. **Select all** and **Deselect all** change every
+   image at once. Clicking a thumbnail opens the image at its full size: an image
+   can also carry a written instruction for the model.
+3. Click **Ingest the page**. The selected images are saved next to the source,
+   and each one takes the place of its line.
+
+The grid shows at most 30 images. It leaves out the ones smaller than 100 pixels
+and the formats other than PNG, JPG, WEBP and GIF, and says how many were left
+out. An image without a description goes after the paragraph that precedes it in
+the page.
 
 **The same page again.** Reading an address that is already a source replaces its
 text, and the editor says so. The previous edits are not merged.

@@ -47,7 +47,10 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
   addresses, checked when the connection opens and at each redirect, so an address cannot
   reach a service of your machine or network; the routes refuse a request that does not
   come from the application. The page is **parsed and never executed**: only its text is
-  kept, and the preview loads no image. You **review and edit the text** before it is
+  kept, and the preview loads no image. In a wiki that describes its images, you can keep
+  images of the page: the application downloads them with the same limits, accepts only
+  PNG, JPG, WEBP and GIF, and saves only the ones you choose. Look at each one at its full
+  size: the text inside an image reaches the model (next point). You **review and edit the text** before it is
   ingested, and nothing is written until you accept it. The editor also reports the hidden
   text it removed and marks the lines that read like an instruction for a model. Those two
   aids miss cases: a class hidden in an external style sheet, text of the color of its

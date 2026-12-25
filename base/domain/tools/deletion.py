@@ -125,6 +125,7 @@ def delete_source(
 
     Returns a `SourceDeletion` (a `RepairResult`) describing the outcome and its steps.
     """
+    from domain.ingestion.text_extract import referenced_images
     from domain.tools.db import get_connection
     from domain.tools.git_ops import auto_commit
     from domain.tools.references import update_references
@@ -245,12 +246,21 @@ def delete_source(
         file_removed = False
         if also_delete_file:
             physical = workspace / relative_path
+            original = workspace / ".llmwiki" / "web" / filename
+            # The images chosen from the web page of the source (`services/web_page.py`).
+            images_dir = physical.parent / f"{physical.stem}-images"
+            images = referenced_images([physical]) if original.exists() and images_dir.is_dir() else set()
             if physical.exists():
                 physical.unlink()
                 file_removed = True
                 logger.info("Deleted physical file: %s", physical)
-            # The text extracted from the web page of the source (`services/web_page.py`).
-            (workspace / ".llmwiki" / "web" / filename).unlink(missing_ok=True)
+            for image in images:
+                if image.parent == images_dir.resolve():
+                    image.unlink(missing_ok=True)
+            if images:
+                with contextlib.suppress(OSError):      # it holds a file of the user
+                    images_dir.rmdir()
+            original.unlink(missing_ok=True)            # the text extracted from the page
 
         mentions = _config_mentions(workspace, [pages[i] for i in delete_ids])
 

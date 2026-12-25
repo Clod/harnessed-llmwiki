@@ -28,6 +28,15 @@
         <ul class="web-page-lines">{% for passage in page.hidden %}<li>{{ passage }}</li>{% endfor %}</ul>
       </details>
       {% endif %}
+      {% if page.images and keeps_images %}
+      <div id="web-page-images" class="web-page-images">
+        <button class="btn" type="button" hx-post="/w/{{ wiki_id }}/web-page/images" hx-params="listing,small,more" hx-target="#web-page-images" hx-swap="innerHTML" hx-disabled-elt="this"
+                title="{{ _('Download the images of the page to choose the ones the wiki keeps') }}"><span class="idle">{{ _("Show the images of the page") }} ({{ page.images|length }})</span><span class="busy">{{ _("Downloading the images…") }}</span></button>
+        <input type="hidden" name="listing" value="{{ image_listing }}"><input type="hidden" name="small" value="{{ page.small_images }}"><input type="hidden" name="more" value="{{ page.more_images }}">
+      </div>
+      {% elif page.images %}
+      <p class="muted web-page-note">{{ _("This wiki does not keep the images of the page. To choose them, turn on “Describe the images” and turn off “Ignore the images” in Settings, and read the page again.") }}</p>
+      {% endif %}
       <div class="editor-panes">
         <section class="panel editor-pane" aria-label="{{ _('Markdown text') }}">
           <div class="pane-head muted">{{ _("Markdown") }}</div>

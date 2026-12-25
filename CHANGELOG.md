@@ -19,9 +19,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   and accepts it, and only then it is saved as a source and ingested. The editor reports the
   text that the page hid from its visitors and marks the lines that read like an instruction
   for a model. The source records the address, the date and whether the text was edited.
-  The download refuses addresses that are not public. The images are not saved: a line with
-  their description takes their place. New packages of the web group: `trafilatura` and its
+  The download refuses addresses that are not public. A line with its
+  description takes the place of each image. New packages of the web group: `trafilatura` and its
   dependencies.
+- **Choosing the images of a web page.** A user who ingested an article lost its charts: only
+  a line with their description stayed. In a wiki that describes its images, the editor now
+  shows the images of the page in a grid of thumbnails. The user ticks the ones to keep, one
+  by one or all at once, and only those are saved with the source, in the place they had in
+  the text. The view of a Markdown source also shows the images that the file links to with a
+  relative path, which it left broken.
 - **A skill that adds a filter from a request in plain language** (`skills/`). An organization
   with a rule of its own, such as «a credit card number never reaches a hosted model», had to
   follow a guide that touched 12 files. The skill `add-preretrieval-filter` guides a coding

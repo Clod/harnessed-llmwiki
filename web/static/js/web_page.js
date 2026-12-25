@@ -17,15 +17,36 @@
       // A textarea does not scroll to its selection: the height of the text before it does.
       editor.scrollTop = heightOf(editor, editor.value.slice(0, start)) - editor.clientHeight / 3;
     }));
-    dialog.addEventListener("close", () => dialog.remove());
+    // The grid of images arrives later, inside the dialog.
+    dialog.addEventListener("click", e => {
+      const select = e.target.closest("[data-select]")?.dataset.select;
+      if (!select) return;
+      dialog.querySelectorAll("[name=chosen]").forEach(box => { box.checked = select === "all"; });
+      count(dialog);
+    });
+    dialog.addEventListener("change", e => { if (e.target.name === "chosen") count(dialog); });
+    dialog.addEventListener("close", () => {
+      const token = dialog.querySelector("[name=images_token]")?.value;
+      // The ingestion deletes the images itself, when it has copied them.
+      if (token && !dialog.dataset.started) {
+        const url = dialog.querySelector("form").getAttribute("hx-post").replace(/ingest$/, "images/discard");
+        fetch(url, { method: "POST", headers: { "HX-Request": "true" }, body: new URLSearchParams({ token }), keepalive: true });
+      }
+      dialog.remove();
+    });
     dialog.showModal();
     editor.setSelectionRange(0, 0);
   });
   // The ingestion started: the dialog closes and the console shows the progress.
   document.body.addEventListener("web-page-started", () => {
-    place.querySelector("dialog")?.close();
+    const dialog = place.querySelector("dialog");
+    if (dialog) { dialog.dataset.started = "true"; dialog.close(); }
     document.getElementById("web-page-address").value = "";
   });
+  function count(dialog) {
+    const label = dialog.querySelector("[data-count]"), boxes = [...dialog.querySelectorAll("[name=chosen]")];
+    label.textContent = label.dataset.text.replace("{n}", boxes.filter(b => b.checked).length).replace("{total}", boxes.length);
+  }
   function heightOf(editor, text) {
     const copy = editor.cloneNode();
     copy.removeAttribute("name");

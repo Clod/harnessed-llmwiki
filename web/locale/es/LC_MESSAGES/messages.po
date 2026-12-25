@@ -718,6 +718,10 @@ msgstr "Documento fuente"
 msgid "The document is empty."
 msgstr "El documento está vacío."
 
+#: web/routes/pages.py web/routes/web_page.py
+msgid "The image does not exist."
+msgstr "La imagen no existe."
+
 #: web/routes/pages.py
 #, python-format
 msgid "The page “%(page)s” is fixed and cannot be deleted."
@@ -966,6 +970,10 @@ msgstr "Este pedido tiene que venir de la aplicación."
 #: web/routes/web_page.py
 msgid "Enter the address of a web page."
 msgstr "Escribí la dirección de una página web."
+
+#: web/routes/web_page.py
+msgid "This wiki does not keep images."
+msgstr "Esta wiki no guarda imágenes."
 
 #: base/services/web_page.py web/routes/web_page.py
 msgid "The text is empty."
@@ -1946,6 +1954,26 @@ msgid_plural "%(n)s passages that the page hid from its visitors were removed"
 msgstr[0] "Se quitó %(n)s pasaje que la página ocultaba a sus visitantes"
 msgstr[1] "Se quitaron %(n)s pasajes que la página ocultaba a sus visitantes"
 
+#: web/templates/_web_page_dialog.html
+msgid "Download the images of the page to choose the ones the wiki keeps"
+msgstr "Descargar las imágenes de la página para elegir las que guarda la wiki"
+
+#: web/templates/_web_page_dialog.html
+msgid "Show the images of the page"
+msgstr "Mostrar las imágenes de la página"
+
+#: web/templates/_web_page_dialog.html
+msgid "Downloading the images…"
+msgstr "Descargando las imágenes…"
+
+#: web/templates/_web_page_dialog.html
+msgid ""
+"This wiki does not keep the images of the page. To choose them, turn on “Describe the images” and turn off “Ignore "
+"the images” in Settings, and read the page again."
+msgstr ""
+"Esta wiki no guarda las imágenes de la página. Para elegirlas, activá «Describir las imágenes» y desactivá «Ignorar "
+"las imágenes» en Configuración, y volvé a leer la página."
+
 #: web/templates/_web_page_dialog.html web/templates/edit.html
 msgid "Markdown text"
 msgstr "Texto en Markdown"
@@ -1989,6 +2017,76 @@ msgstr "Guardar el texto como fuente e ingerirlo"
 #: web/templates/_web_page_dialog.html
 msgid "Ingest the page"
 msgstr "Ingerir la página"
+
+#: web/templates/_web_page_images.html
+msgid "Images of the page"
+msgstr "Imágenes de la página"
+
+#: web/templates/_web_page_images.html
+#, python-brace-format
+msgid "{n} of {total} selected"
+msgstr "{n} de {total} seleccionadas"
+
+#: web/templates/_web_page_images.html
+msgid "Tick every image"
+msgstr "Marcar todas las imágenes"
+
+#: web/templates/_web_page_images.html
+msgid "Select all"
+msgstr "Seleccionar todas"
+
+#: web/templates/_web_page_images.html
+msgid "Untick every image"
+msgstr "Desmarcar todas las imágenes"
+
+#: web/templates/_web_page_images.html
+msgid "Deselect all"
+msgstr "Deseleccionar todas"
+
+#: web/templates/_web_page_images.html
+msgid ""
+"The selected images are saved with the text, and each one takes the place of its line. The vision model describes "
+"them, with up to one call for each image."
+msgstr ""
+"Las imágenes seleccionadas se guardan con el texto, y cada una ocupa el lugar de su línea. El modelo de visión las "
+"describe, con hasta una llamada por imagen."
+
+#: web/templates/_web_page_images.html
+msgid "(no text)"
+msgstr "(sin texto)"
+
+#: web/templates/_web_page_images.html
+msgid "Open the image at its full size in a new tab"
+msgstr "Abrir la imagen en su tamaño completo en una pestaña nueva"
+
+#: web/templates/_web_page_images.html
+msgid "The page has no image to choose."
+msgstr "La página no tiene ninguna imagen para elegir."
+
+#: web/templates/_web_page_images.html
+msgid "Left out:"
+msgstr "Quedaron afuera:"
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image smaller than 100 pixels."
+msgid_plural "%(n)s images smaller than 100 pixels."
+msgstr[0] "%(n)s imagen de menos de 100 píxeles."
+msgstr[1] "%(n)s imágenes de menos de 100 píxeles."
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image that could not be downloaded or has another format."
+msgid_plural "%(n)s images that could not be downloaded or have another format."
+msgstr[0] "%(n)s imagen que no se pudo descargar o tiene otro formato."
+msgstr[1] "%(n)s imágenes que no se pudieron descargar o tienen otro formato."
+
+#: web/templates/_web_page_images.html
+#, python-format
+msgid "%(n)s image over the maximum of 30."
+msgid_plural "%(n)s images over the maximum of 30."
+msgstr[0] "%(n)s imagen por encima del máximo de 30."
+msgstr[1] "%(n)s imágenes por encima del máximo de 30."
 
 #: web/templates/audit.html
 msgid "Sections of this page"
@@ -4675,6 +4773,15 @@ msgid "The page took more than %(n)s seconds."
 msgstr "La página tardó más de %(n)s segundos."
 
 #: base/domain/ingestion/web_fetch.py
+msgid "The address is a PDF. Download it and add it as a file."
+msgstr "La dirección es de un PDF. Descargalo y agregalo como archivo."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The address is not a web page (%(kind)s)."
+msgstr "La dirección no es de una página web (%(kind)s)."
+
+#: base/domain/ingestion/web_fetch.py
 #, python-format
 msgid "The site answered %(status)s. The page may need a login, or the site may refuse automatic requests."
 msgstr ""
@@ -4685,15 +4792,6 @@ msgstr ""
 #, python-format
 msgid "The site answered with the error %(status)s."
 msgstr "El sitio respondió con el error %(status)s."
-
-#: base/domain/ingestion/web_fetch.py
-msgid "The address is a PDF. Download it and add it as a file."
-msgstr "La dirección es de un PDF. Descargalo y agregalo como archivo."
-
-#: base/domain/ingestion/web_fetch.py
-#, python-format
-msgid "The address is not a web page (%(kind)s)."
-msgstr "La dirección no es de una página web (%(kind)s)."
 
 #: base/domain/ingestion/web_fetch.py
 #, python-format
@@ -4907,6 +5005,10 @@ msgstr "⚠️ Los vectores no se calcularon: %(error)s. Esos fragmentos se encu
 msgid "🔎 Verifying %(n)s pages…"
 msgstr "🔎 Verificando %(n)s páginas…"
 
+#: base/services/web_page.py
+msgid "The images of the page are no longer available. Read the page again to choose them."
+msgstr "Las imágenes de la página ya no están disponibles. Volvé a leer la página para elegirlas."
+
 #: base/services/wiki.py
 #, python-format
 msgid "%(filename)s is not a source of this wiki"
@@ -5071,5 +5173,11 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ msgstr "no encontró ningún fragmento de los documentos o no nombra ningún tema de la wiki"
 
 #~ msgid "found no source fragment, or a keyword search names no wiki topic"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The selected images are saved with the text, and each "
+#~ "one takes the place of its line. The vision model "
+#~ "describes them: it is one call for each image."
 #~ msgstr ""
 

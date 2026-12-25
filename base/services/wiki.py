@@ -253,6 +253,18 @@ def source_names(wiki: Wiki) -> set[str]:
     return {f.name for f in wiki.sources_dir.iterdir() if f.is_file() and not f.name.startswith(".")}
 
 
+def source_image(wiki: Wiki, target: str) -> Path:
+    """The image `target` of the sources folder, that a .md source links to. Raises
+    FileNotFoundError when it is outside `sources/` or is not a PNG, JPG, WEBP or GIF file."""
+    from domain.ingestion.formats import IMAGE_EXTENSIONS
+
+    root = wiki.sources_dir.resolve()
+    path = (root / target).resolve()
+    if not path.is_relative_to(root) or path.suffix.lower() not in IMAGE_EXTENSIONS or not path.is_file():
+        raise FileNotFoundError(target)
+    return path
+
+
 def source_view(wiki: Wiki, filename: str) -> Path:
     """The file a browser can show for the source document `filename`.
 

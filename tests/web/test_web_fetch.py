@@ -181,3 +181,16 @@ def test_no_cookie_goes_with_the_next_request(site):
     _Site.seen.clear()
     get(site, "hops/1")
     assert len(_Site.seen) == 2 and all("Cookie" not in headers for _path, headers in _Site.seen)
+
+
+def test_an_image_has_the_limits_of_a_page_and_any_type(site):
+    def image(path, port=None, **limits):
+        return web_fetch.fetch_image(f"http://127.0.0.1:{port or site[1]}/{path}", allowed=[site],
+                                     **{"max_bytes": 1024 * 1024, **limits})
+
+    _Site.seen.clear()
+    assert image("type/image-png") == PAGE
+    assert "image/png" in _Site.seen[0][1]["Accept"] and "html" not in _Site.seen[0][1]["Accept"]
+    for path, limits in (("bomb", {}), ("status/404", {}), ("hops/6", {}), (f"to/http://127.0.0.1:{site[1] + 1}/x", {})):
+        with pytest.raises(WebPageError):
+            image(path, **limits)

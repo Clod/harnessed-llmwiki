@@ -1,0 +1,30 @@
+<input type="hidden" name="images_token" value="{{ token }}">
+{% if images %}
+<details class="panel web-page-grid" open>
+  <summary>{{ _("Images of the page") }} · <span data-count data-text="{{ _('{n} of {total} selected') }}">{{ _("{n} of {total} selected").replace("{n}", "0").replace("{total}", images|length|string) }}</span></summary>
+  <div class="web-page-grid-body">
+    <div class="web-page-grid-actions">
+      <button class="btn" type="button" data-select="all" title="{{ _('Tick every image') }}">{{ _("Select all") }}</button>
+      <button class="btn" type="button" data-select="none" title="{{ _('Untick every image') }}">{{ _("Deselect all") }}</button>
+      <span class="muted">{{ _("The selected images are saved with the text, and each one takes the place of its line. The vision model describes them, with up to one call for each image.") }}</span>
+    </div>
+    <ul class="web-page-thumbs">{% for item in images %}
+      {% set name = item.image.text or _("(no text)") %}
+      <li>
+        <a href="/w/{{ wiki_id }}/web-page/images/{{ token }}/{{ item.n }}" target="_blank" rel="noopener" title="{{ _('Open the image at its full size in a new tab') }}"><img src="/w/{{ wiki_id }}/web-page/images/{{ token }}/{{ item.n }}?thumbnail=true" alt="{{ name }}"></a>
+        <label class="check" title="{{ name }}"><input type="checkbox" name="chosen" value="{{ item.n }}"><span class="web-page-thumb-text">{{ name }}</span></label>
+        <span class="muted">{{ item.width }} × {{ item.height }}</span>
+      </li>{% endfor %}
+    </ul>
+  </div>
+</details>
+{% else %}
+<p class="notice" role="status">{{ _("The page has no image to choose.") }}</p>
+{% endif %}
+{% if small or failed or more %}
+<p class="muted web-page-note">{{ _("Left out:") }}
+  {% if small %}{{ ngettext("%(n)s image smaller than 100 pixels.", "%(n)s images smaller than 100 pixels.", small, n=small) }}{% endif %}
+  {% if failed %}{{ ngettext("%(n)s image that could not be downloaded or has another format.", "%(n)s images that could not be downloaded or have another format.", failed, n=failed) }}{% endif %}
+  {% if more %}{{ ngettext("%(n)s image over the maximum of 30.", "%(n)s images over the maximum of 30.", more, n=more) }}{% endif %}
+</p>
+{% endif %}
