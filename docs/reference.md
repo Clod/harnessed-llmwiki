@@ -106,7 +106,7 @@ Each wiki has nine tabs:
 | Tab | What you do there |
 | --- | --- |
 | **Read** | Browse the generated pages through the page index, read a page, verify each of its sentences against its sources, edit it in a Markdown editor with a live preview, or delete it. In the same tab, **chat** about your documents: the agent reads the curated pages first, queries the datasets for figures and falls back to the source fragments, citing every fact. Under each answer, a line gives its mode and its tokens, and **Criterion**, **Sources** and **Model answer** open the audit page. **Save** turns the conversation into a wiki page after you review the draft. The conversation survives navigation, the editor and a reload. |
-| **Ingest** | Add PDF, office (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, text or, when the wiki does not ignore images, image files, or copy them to `sources/` and click **Scan sources/ for changes**. The pipeline extracts the text, writes or updates the summary and concept pages, the catalogue, the overview and the timeline, and commits the result to the wiki's git repo. The tab also lists and deletes sources. [Adding documents](user_manual/03_adding_documents.md) explains what the scan changes. |
+| **Ingest** | Add PDF, office (`.docx`, `.doc`, `.odt`, `.rtf`), Markdown, text or, when the wiki does not ignore images, image files, or copy them to `sources/` and click **Scan sources/ for changes**. You can also add a web page by its address: you edit its text before it is ingested. The pipeline extracts the text, writes or updates the summary and concept pages, the catalogue, the overview and the timeline, and commits the result to the wiki's git repo. The tab also lists and deletes sources. [Adding documents](user_manual/03_adding_documents.md) explains what the scan changes. |
 | **Maintain** | Regenerate the summary pages, verify every page against its sources, run lint and repair, delete stale pages, describe the images with a vision model, install the local sentence verifier and the vector search, compute the vectors of the fragments, and rebuild the search index without calling the model. |
 | **Relations** | The graph of pages and sources, with a page search, zoom buttons and the graph of one page and its neighbours. |
 | **Vocabulary** | The names the wiki covers (read only, with a search field), their aliases, the rejected aliases and the blacklist of terms the chat must refuse. Every change is a point of the history. |
@@ -238,6 +238,8 @@ Language is a *per-wiki* property, so you can keep an English wiki and a Spanish
 
 The list of formats is one place in the code, `base/domain/ingestion/formats.py`. LibreOffice needs its word processor component (Writer) to convert; the **Maintain** tab shows whether the installed LibreOffice converts a document.
 
+**A web page by its address.** The Ingest tab downloads one public page (`base/domain/ingestion/web_fetch.py`), extracts its main text with trafilatura (`base/domain/ingestion/web_page.py`) and opens it in an editor. Nothing is written until the user accepts the text. The accepted text is a `.md` source whose front-matter block holds `title`, `url`, `read_at` and `edited`; the block is not stored in the index and does not reach the model. The text as it was extracted is kept in `.llmwiki/web/`. The download accepts only `http` and `https` and only public IP addresses, checked when the connection opens and again at each redirect, with at most 5 redirects, 5 MB and 15 seconds. Elements that the HTML declares hidden are removed and reported. A class hidden in an external style sheet and text of the color of its background are not detected. [`SECURITY.md`](../SECURITY.md) says what these measures do not guarantee.
+
 **Images are ignored by default.** With `ignore = true` in the `[images]` section of `wiki_config.toml`, the default, ingestion keeps no image of the sources: it copies, links and describes none, the summary page has no "Figures" section, and an image file is not accepted as a source. The Settings screen edits the key (checkbox "Ignore the images"), and the key applies to the sources ingested afterwards. With `ignore = false`, the two paragraphs below apply.
 
 **Images of a PDF.** opendataloader-pdf extracts the images of a PDF while it converts it. Ingestion keeps them in the document's ingestion folder, `.llmwiki/cache/local/<document id>/images/`, beside `converted.pdf`. The folder is derived from the source, so it stays out of `wiki/` and out of git. The stored text links to each kept image with a path relative to the workspace root, `![Imagen, página 3](.llmwiki/cache/local/<document id>/images/imageFile4.png)`, and the summary page of a source with images gets a "Figures" section, written by the code, with one thumbnail per image, its page number and its caption. The web application serves the images at `/w/{wiki_id}/images/{document_id}/{file}`. The model receives the link only; it does not see the image. A DOCX goes through the same path, as a PDF. Ingesting a changed source replaces its images, and deleting a source deletes them. Two lint checks look after the images: `missing_image` (a stored link whose file does not exist) and `orphan_image` (a kept file that no link uses). Their repairs call no model: the first extracts the images again when the source is still in `sources/`, or replaces the link with "\[Imagen no disponible, página N\]" when it is gone; the second deletes the file. A rebuild of the index must extract the images again.
@@ -265,9 +267,10 @@ the original concept are **deliberately deferred** for the PoC:
 
 - **No web search.** The chat agent answers only from *your* curated local
 corpus — it never reaches out to the web, and there is no automatic web→wiki
-loop. To bring in an outside source, fetch it yourself (e.g. save the article
-as a PDF) and then **ingest it manually** — dropping a file into `sources/`
-does nothing on its own. Open the **Ingest** tab and either (a) choose the file in
+loop. To bring in one page of the web, give its address in the **Ingest** tab and
+review its text ([Document formats](#document-formats)). To bring in another outside
+source, fetch it yourself and then **ingest it manually** — dropping a file into
+`sources/` does nothing on its own. Open the **Ingest** tab and either (a) choose the file in
 the upload form and click **Ingest**, or (b) put it in
 `WIKI_PATH/sources/` and click **Scan sources/ for changes**, which detects
 and ingests anything new or modified. Treat a document from an untrusted origin
@@ -342,6 +345,7 @@ YOUR_WIKI_PATH/
     ├── index.db             # SQLite: documents, chunks, FTS5 index, citation graph, verifications
     ├── aliases.generated.toml  # Aliases of the vocabulary, generated at ingestion
     ├── snapshots/           # Copies of the index for the latest history points (default 5)
+    ├── web/                 # The text extracted from each web page, before your edits
     └── cache/               # Extraction cache (rebuildable)
 ```
 

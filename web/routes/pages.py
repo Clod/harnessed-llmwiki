@@ -16,6 +16,7 @@ from domain.tools.wiki_fs import page_topics
 from domain.verify.models import split_source
 from domain.verify.store import State
 from services import verification as verification_service
+from services.web_page import web_source
 from services.wiki import (
     FIXED_PAGES,
     PageConflict,
@@ -174,7 +175,7 @@ def source_file(request: Request, wiki_id: str, filename: str, state: AppState =
             return Response(text, media_type="text/plain; charset=utf-8", headers=headers)
         context = page_context(state, wiki_id, "")
         context.update(source=filename, title=filename, kind=N_("Source document"), deletable=False,
-                       path_label=f"sources/{filename}",
+                       path_label=f"sources/{filename}", web=web_source(state.get_wiki(wiki_id).wiki, filename),
                        html=render_source_markdown(text) or f'<p class="missing">{_("The document is empty.")}</p>')
         return templates.TemplateResponse(request, "page.html", context, headers=headers)
     if suffix in IMAGE_EXTENSIONS:

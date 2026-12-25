@@ -249,6 +249,8 @@ def delete_source(
                 physical.unlink()
                 file_removed = True
                 logger.info("Deleted physical file: %s", physical)
+            # The text extracted from the web page of the source (`services/web_page.py`).
+            (workspace / ".llmwiki" / "web" / filename).unlink(missing_ok=True)
 
         mentions = _config_mentions(workspace, [pages[i] for i in delete_ids])
 

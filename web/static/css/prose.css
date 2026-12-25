@@ -15,3 +15,5 @@
 /* An image kept from a PDF source; the thumbnails of the "Figures" section are a link around an image, inside a list item. */
 .prose img { max-width: 100%; height: auto; }
 .prose li > a > img { width: 8rem; max-height: 8rem; object-fit: cover; vertical-align: middle; margin-right: var(--space-2); }
+/* Where a source that was a web page comes from, above its text. */
+p.web-origin { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }

@@ -177,7 +177,7 @@ The [reference](docs/reference.md) covers the architecture and the engineering p
 
 ## Limitations & non-goals
 
-- **No web search.** The chat answers only from the documents you ingest. A web page is untrusted text.
+- **No web search.** The chat answers only from the documents you ingest. You can ingest a web page by its address, after you review its text: a web page is untrusted text.
 - **Ingestion runs in one pass.** The LLM does not discuss a source with you before it writes the pages. You steer the wiki afterwards, by chat, edits and saved conversations.
 - **The vector search is pocket-size.** The embedding model is fixed, every question is compared with every vector, and no model reorders the results. The code of this project, not the database, joins the two lists of the hybrid search. Its findings about search quality orient a decision. They do not replace a measurement on the architecture of the final system.
 - **Deleting a source can leave its text** in pages that also cite other sources.

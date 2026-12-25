@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Ingestion") }} — llmwiki{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/ingest.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/ingest.css"><link rel="stylesheet" href="/static/css/prose.css"><link rel="stylesheet" href="/static/css/editor.css"><link rel="stylesheet" href="/static/css/review.css"><link rel="stylesheet" href="/static/css/web_page.css">{% endblock %}
 {% block body %}
 <main class="container ingest-screen">
   <h1 class="sr-only">{{ _("Ingestion") }}</h1>
@@ -17,6 +17,12 @@
           <button class="btn btn-primary" title="{{ _('Ingest the chosen files and show the progress') }}">{{ _("Ingest") }}</button>
         </div>
       </form>
+      <form class="web-page-form" hx-post="/w/{{ wiki_id }}/web-page/read" hx-target="#web-page" hx-swap="innerHTML" hx-disabled-elt="find button">
+        <label for="web-page-address">{{ _("Or add a web page") }}</label>
+        <input class="field" id="web-page-address" name="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" required placeholder="https://" title="{{ _('The address of one public page. Its text opens in an editor, and nothing is ingested until you accept it') }}">
+        <button class="btn" title="{{ _('Download the page and open its text in an editor') }}"><span class="idle">{{ _("Read page") }}</span><span class="busy">{{ _("Reading…") }}</span></button>
+      </form>
+      <div id="web-page" aria-live="polite"></div>
     </section>
 
     <section class="panel panel-body scan" aria-labelledby="h-scan">
@@ -36,4 +42,5 @@
     {% include "_sources_panel.html" %}
 </main>
 <script src="/static/js/ingest.js"></script>
+<script src="/static/js/web_page.js"></script>
 {% endblock %}
