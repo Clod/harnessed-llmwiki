@@ -336,6 +336,14 @@ def test_a_source_document_shows_its_path_in_the_toolbar(client, wiki):
     assert "sources/notas.md</span>" in html
 
 
+def test_a_script_in_a_markdown_source_does_not_reach_the_browser(client, wiki):
+    (wiki.sources_dir / "web.md").write_text(
+        "# Notas\n\n<script>alert(1)</script>\n\n<img src=x onerror=\"alert(2)\">\n", encoding="utf-8")
+    response = client.get(f"/w/{WIKI_ID}/view/web.md")
+    assert response.status_code == 200
+    assert "<h1>Notas</h1>" in response.text and "alert(" not in response.text
+
+
 def test_the_reading_header_shows_the_chat_model(client):
     html = client.get(f"/w/{WIKI_ID}/pages/overview").text
     assert '<span class="bar-model"' in html and ">model</span>" in html

@@ -1,6 +1,6 @@
 """Unit tests of web/render.py: the rewriting of references into application URLs."""
 
-from web.render import page_title, render_markdown
+from web.render import page_title, render_markdown, render_source_markdown
 
 PAGES = {"concepts/cinderella", "concepts/prince", "summaries/tale", "overview"}
 URL = "/w/tales/pages/"
@@ -169,6 +169,23 @@ def test_active_elements_are_removed():
 def test_the_text_of_a_page_cannot_set_the_target_or_rel_of_a_link():
     html = render('<a href="https://example.com" target="_blank" rel="opener">x</a>')
     assert "target" not in html and "opener" not in html
+
+
+def test_the_view_of_a_source_removes_what_the_browser_would_run():
+    html = render_source_markdown(
+        "# Notas\n\n<script>alert(1)</script>\n\n<img src=\"x.png\" onerror=\"alert(2)\" alt=\"a\">\n\n"
+        "[clic](javascript:alert(3))\n\n<iframe src=\"https://evil.example\"></iframe>\n")
+    assert "alert" not in html and "<script" not in html and "<iframe" not in html
+    assert "<h1>Notas</h1>" in html and '<img src="x.png" alt="a">' in html and "clic" in html
+
+
+def test_the_view_of_a_source_keeps_its_markdown_and_drops_its_front_matter():
+    html = render_source_markdown("---\ntitle: T\n---\n\n| a |\n|--:|\n| 1 |\n\n```python\nx = 1 < 2\n```\n\n"
+                                  "[sitio](https://example.com) [otra](otra.md)\n")
+    assert "title: T" not in html
+    for fragment in ('<td style="text-align:right">1</td>', '<code class="language-python">x = 1 &lt; 2',
+                     '<a href="https://example.com">sitio</a>', '<a href="otra.md">otra</a>'):
+        assert fragment in html, fragment
 
 
 def test_what_the_pages_and_answers_use_survives():

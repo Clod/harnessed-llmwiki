@@ -456,11 +456,11 @@ def retrieved_html(wiki_id: str, report: Report | None) -> str:
 
 
 def render_source_markdown(text: str) -> str:
-    """A .md source document as HTML, as it is: no link of the text is rewritten
-    and its front-matter block is left out. Raw HTML passes through, as in
-    `render_markdown`."""
+    """A .md source document as HTML: no link of the text is rewritten and its
+    front-matter block is left out. The HTML is sanitized, as in `render_markdown`:
+    a source can come from anyone."""
     _block, body = split_frontmatter(text)
-    return markdown.markdown(body, extensions=["tables", "fenced_code"])
+    return sanitize_html(markdown.markdown(body, extensions=["tables", "fenced_code"]))
 
 
 def page_title(text: str, page: str) -> str:
