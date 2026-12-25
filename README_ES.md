@@ -180,7 +180,7 @@ La [referencia](docs/referencia.md) cubre la arquitectura y las prácticas de in
 
 ## Limitaciones y objetivos excluidos
 
-- **Sin búsqueda web.** El chat responde solo a partir de los documentos que ingerís. Una página web es texto no confiable.
+- **Sin búsqueda web.** El chat responde solo a partir de los documentos que ingerís. Podés ingerir una página web por su dirección, después de revisar su texto: una página web es texto no confiable.
 - **La ingesta se hace en una pasada.** El LLM no discute una fuente con vos antes de escribir las páginas. La wiki se orienta después, con el chat, las ediciones y las conversaciones guardadas.
 - **La búsqueda vectorial es de bolsillo.** El modelo que calcula los vectores es fijo, y cada pregunta se compara con todos los vectores. Ningún modelo reordena los resultados. El código de este proyecto, y no la base de datos, une las dos listas de la búsqueda híbrida. Sus resultados sobre la calidad de la búsqueda orientan una decisión. No reemplazan una medición sobre la arquitectura del sistema final.
 - **Borrar una fuente puede dejar su texto** en las páginas que también citan otras fuentes.

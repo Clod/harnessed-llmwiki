@@ -68,6 +68,11 @@ web = [
     "python-multipart>=0.0.28",
     "nh3>=0.3",
     "babel>=2.17.0",
+    # The ingestion of a web page by its address: the extraction of its main text
+    # (`domain/ingestion/web_page.py`) and its download (`domain/ingestion/web_fetch.py`).
+    "trafilatura>=2.4,<3",
+    "httpx>=0.28",
+    "httpcore>=1.0",
 ]
 
 # Optional local verifier of the chat answers (sentence-level NLI, in-process on

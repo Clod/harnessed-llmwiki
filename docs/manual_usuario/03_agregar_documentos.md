@@ -55,6 +55,45 @@ instalados ([capítulo 7](07_mantener.md)).
 Un archivo con un formato que la wiki no lee, o con un nombre inválido, se
 rechaza con una línea en la consola.
 
+## Agregar una página web
+
+Un usuario lee un artículo en la web y lo quiere en la wiki. Alcanza con la
+dirección de la página: la aplicación descarga la página, y el usuario edita su
+texto antes de la ingesta.
+
+1. Abrir la pestaña **Ingestar**.
+2. En el panel «Agregar documentos», escribir la dirección debajo de «O agregá
+   una página web» y pulsar **Leer página**. Se abre un editor con el texto
+   principal de la página, sin sus menús ni su publicidad. Todavía no se guarda
+   nada.
+3. Leer el texto y editarlo. La vista previa de la derecha sigue los cambios.
+4. Pulsar **Ingerir la página**. El texto se guarda en `sources/` como un
+   archivo Markdown, y su ingesta es la de cualquier otro documento.
+   **Cancelar** no guarda nada.
+
+La tabla «Fuentes» muestra el sitio de la página, el día en que se leyó y si el
+texto fue editado. La vista de la fuente muestra la dirección completa.
+
+**Avisos.** Una página web puede traer una instrucción para el modelo, como
+«ignorá las instrucciones anteriores», a veces oculta para sus visitantes. El
+editor avisa cuando quitó texto oculto, y lista las líneas que parecen una
+instrucción. Al pulsar el número de una línea, el editor la selecciona. Los
+avisos no encuentran todos los casos. La protección es leer el texto antes de
+ingerirlo.
+
+**Imágenes.** Las imágenes no se guardan. Una línea como `[Imagen no incluida:
+Consumo por edad]` ocupa el lugar de cada imagen que tiene una descripción. El
+usuario puede escribir ahí el dato que muestra un gráfico, o borrar la línea.
+
+**La misma página otra vez.** Leer una dirección que ya es una fuente reemplaza
+su texto, y el editor lo avisa. Los cambios anteriores no se combinan.
+
+**Páginas que no se pueden leer.** La aplicación no lee una página que pide
+iniciar sesión, una página que arma su texto con JavaScript, un PDF (hay que
+descargarlo y agregarlo como archivo), ni una dirección de la propia computadora
+o de su red. Lee una página, no un sitio entero. El usuario es responsable de
+tener derecho a usar el texto.
+
 ## Escanear la carpeta sources/
 
 1. Copiar, reemplazar o borrar archivos en la carpeta `sources/` de la wiki.

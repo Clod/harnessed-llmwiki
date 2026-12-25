@@ -13,6 +13,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **A web page as a source, by its address.** A user who wanted an article of the web in the
+  wiki had to save it as a PDF or copy its text into a file. The Ingest tab now takes the
+  address, downloads the page and opens its main text in an editor. The user edits the text
+  and accepts it, and only then it is saved as a source and ingested. The editor reports the
+  text that the page hid from its visitors and marks the lines that read like an instruction
+  for a model. The source records the address, the date and whether the text was edited.
+  The download refuses addresses that are not public. The images are not saved: a line with
+  their description takes their place. New packages of the web group: `trafilatura` and its
+  dependencies.
 - **A skill that adds a filter from a request in plain language** (`skills/`). An organization
   with a rule of its own, such as «a credit card number never reaches a hosted model», had to
   follow a guide that touched 12 files. The skill `add-preretrieval-filter` guides a coding
@@ -42,6 +51,9 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Changed
 
+- **The ingestion prompts say that a document is not an instruction.** The extraction and the
+  concept prompts did not tell the model to ignore an order written inside a document. They
+  now do, in both languages, for every source.
 - **The social preview shows a verified page.** The image GitHub shows when someone shares the
   link of the repository began with «Not verified». The new image shows the calcium page of the
   `nutrition` wiki after the verifier ran, with the sentences without support marked, and one

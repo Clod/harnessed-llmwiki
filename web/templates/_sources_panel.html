@@ -7,7 +7,9 @@
     <tbody>
     {% for s in sources %}
     <tr>
-      <td><a href="/w/{{ wiki_id }}/view/{{ s.filename|urlencode }}" target="_blank" rel="noopener" title="{{ _('Open the source document in a new tab') }}">{{ s.filename }}</a></td>
+      <td><a href="/w/{{ wiki_id }}/view/{{ s.filename|urlencode }}" target="_blank" rel="noopener" title="{{ _('Open the source document in a new tab') }}">{{ s.filename }}</a>
+        {%- set web = web_sources.get(s.filename) %}
+        {% if web %}<span class="web-origin"><a href="{{ web.url }}" target="_blank" rel="noopener noreferrer" title="{{ web.url }}">{{ web.host }}</a>{% if web.read_at %} · {{ web.read_at }}{% endif %}{% if web.edited %} · {{ _("edited") }}{% endif %}</span>{% endif %}</td>
       <td><span class="pill {{ s.status }}" title="{{ _('Status of the source in the index of the wiki') }}">{{ status_label(s.status) }}</span></td>
       <td>{{ s.page_count or "–" }}</td>
       <td>{{ (s.updated_at or "")[:16] }}</td>

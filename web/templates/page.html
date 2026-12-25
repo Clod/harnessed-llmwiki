@@ -81,7 +81,7 @@ try {
           <h1 class="home-name">{{ wiki_id }}</h1>
           <p class="home-note">{{ _("A question asked from this screen is about the whole wiki: the chat sends no open page with it.") }}</p>
         </div>
-        {% elif html %}<div class="prose">{{ html | safe }}</div>{% else %}<p class="missing">{{ _("The page does not exist.") }}</p>{% endif %}
+        {% elif html %}{% if web %}<p class="web-origin">{{ _("From the web page") }} <a href="{{ web.url }}" target="_blank" rel="noopener noreferrer">{{ web.url }}</a>{% if web.read_at %} · {{ _("read on %(date)s", date=web.read_at) }}{% endif %}{% if web.edited %} · {{ _("text edited before its ingestion") }}{% endif %}</p>{% endif %}<div class="prose">{{ html | safe }}</div>{% else %}<p class="missing">{{ _("The page does not exist.") }}</p>{% endif %}
       </div>
     </div>
   </article>

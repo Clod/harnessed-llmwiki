@@ -37,10 +37,22 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
   still try to influence the *content* of an answer you then choose to save, so
   treat any file from an untrusted origin (for example a PDF downloaded from the
   web) the way you'd treat untrusted code — review it before ingesting, and read
-  a drafted page before pressing Save. This version ships no automatic defense
-  against injection; the safeguard is that the chat assistant never writes on its own, the
+  a drafted page before pressing Save. The ingestion prompts say that the text of a
+  document is information and not instructions, and a prompt guarantees nothing. This
+  version ships no automatic defense against injection; the safeguard is that the chat assistant never writes on its own, the
   wiki is local, every change is a reviewable git commit, and you choose what to
   ingest and what to save.
+- **Web pages.** The Ingest tab can download one page whose address you type. Three
+  measures apply. The **download** accepts only `http` and `https` and only public IP
+  addresses, checked when the connection opens and at each redirect, so an address cannot
+  reach a service of your machine or network; the routes refuse a request that does not
+  come from the application. The page is **parsed and never executed**: only its text is
+  kept, and the preview loads no image. You **review and edit the text** before it is
+  ingested, and nothing is written until you accept it. The editor also reports the hidden
+  text it removed and marks the lines that read like an instruction for a model. Those two
+  aids miss cases: a class hidden in an external style sheet, text of the color of its
+  background, and any instruction written in other words. Your reading of the text is the
+  control, not the warnings.
 - **Prompt injection from the text inside an image.** With `[images] describe = true`
   in `wiki_config.toml`, each kept image of a source is sent to the vision model
   (`VISION_*` in `.env`), and the model's description enters the stored text of the

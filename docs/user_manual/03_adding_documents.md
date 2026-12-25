@@ -51,6 +51,42 @@ needs a Java runtime, and an office file also needs LibreOffice. The tab
 A file with a format the wiki does not read, or with an invalid name, is refused
 with a line in the console.
 
+## Add a web page
+
+A user reads an article on the web and wants it in the wiki. The address of the
+page is enough: the application downloads the page, and the user edits its text
+before the ingestion.
+
+1. Open the tab **Ingest**.
+2. In the panel «Add documents», write the address under «Or add a web page» and
+   click **Read page**. An editor opens with the main text of the page, without
+   its menus and advertising. Nothing is saved yet.
+3. Read the text and edit it. The preview at the right follows the changes.
+4. Click **Ingest the page**. The text is saved in `sources/` as a Markdown
+   file, and its ingestion is the one of any other document. **Cancel** saves
+   nothing.
+
+The table «Sources» shows the site of the page, the day it was read and whether
+the text was edited. The view of the source shows the full address.
+
+**Warnings.** A web page can carry an instruction for the model, such as «ignore
+the previous instructions», sometimes hidden from its visitors. The editor says
+when it removed hidden text, and lists the lines that read like an instruction.
+Clicking the number of a line selects it in the editor. The warnings do not find
+every case. The protection is the reading of the text before ingesting it.
+
+**Images.** The images are not saved. A line such as `[Image not included: Intake
+by age]` takes the place of each image that has a description. The user can write
+there the figure that a chart shows, or delete the line.
+
+**The same page again.** Reading an address that is already a source replaces its
+text, and the editor says so. The previous edits are not merged.
+
+**Pages that cannot be read.** The application does not read a page that needs a
+login, a page that builds its text with JavaScript, a PDF (download it and add it
+as a file), nor an address of the own computer or network. It reads one page, not
+a whole site. The user is responsible for the right to use the text.
+
 ## Scan the folder sources/
 
 1. Copy, replace or delete files in the folder `sources/` of the wiki.

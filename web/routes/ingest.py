@@ -21,6 +21,7 @@ from domain.verify import install as verifier_install
 from services import ingest as ingest_service
 from services import vectors as vectors_service
 from services import verification as verification_service
+from services import web_page as web_page_service
 from services import wiki as wiki_service
 from web.deps import BUSY, get_state, get_templates, page_context
 from web.i18n import N_, _, ngettext, translate_message
@@ -74,6 +75,11 @@ def _vision(state: AppState) -> dict:
     return {"vision": vision} if vision is not None else {}
 
 
+def ingestion_options(state: AppState, verify: bool) -> dict:
+    """The verifier and the vision model of an ingestion, as arguments of `ingest_uploads`."""
+    return {**_verifier(state, verify), **_vision(state)}
+
+
 def _log(request: Request, templates: Jinja2Templates, wiki_id: str, op_id: str | None):
     if op_id is None:
         return HTMLResponse(f'<p class="warn">{html.escape(_(BUSY))}</p>')
@@ -87,7 +93,8 @@ def ingest_page(request: Request, wiki_id: str, notice: str = "", state: AppStat
     wiki = state.get_wiki(wiki_id).wiki
     images = not ingest_service.images_ignored(wiki)
     context = page_context(state, wiki_id, "", section="ingest")
-    context.update(sources=ingest_service.list_sources(wiki), notice=notice_text(notice, request.query_params),
+    context.update(sources=ingest_service.list_sources(wiki), web_sources=web_page_service.web_sources(wiki),
+                   notice=notice_text(notice, request.query_params),
                    format_label=format_label(images), accept=accept(images))
     return templates.TemplateResponse(request, "ingest.html", context)
 
@@ -98,7 +105,8 @@ def sources_panel(request: Request, wiki_id: str, state: AppState = Depends(get_
     """The sources panel alone: Ingestar asks for it again when an operation ends."""
     wiki = state.get_wiki(wiki_id).wiki
     return templates.TemplateResponse(request, "_sources_panel.html",
-                                      {"wiki_id": wiki_id, "sources": ingest_service.list_sources(wiki)})
+                                      {"wiki_id": wiki_id, "sources": ingest_service.list_sources(wiki),
+                                       "web_sources": web_page_service.web_sources(wiki)})
 
 
 @router.get("/w/{wiki_id}/maintain", response_class=HTMLResponse)

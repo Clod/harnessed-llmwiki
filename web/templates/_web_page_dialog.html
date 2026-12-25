@@ -1,0 +1,53 @@
+<dialog class="review web-page" aria-labelledby="web-page-title">
+  <form class="review-form" hx-post="/w/{{ wiki_id }}/web-page/ingest" hx-encoding="multipart/form-data" hx-target="#progress" hx-swap="innerHTML" hx-disabled-elt="find .btn-primary">
+    <input type="hidden" name="url" value="{{ draft.url }}">
+    <textarea name="original" hidden>
+{{ page.markdown }}</textarea>
+    <header class="review-head">
+      <div class="review-title">
+        <h2 id="web-page-title">{{ _("Edit the page before you ingest it") }}</h2>
+        <p class="review-meta"><a href="{{ draft.url }}" target="_blank" rel="noopener noreferrer" title="{{ _('Open the page in a new tab') }}">{{ draft.url }}</a></p>
+      </div>
+      <button class="btn review-close" type="button" aria-label="{{ _('Close without ingesting') }}" title="{{ _('Close without ingesting anything') }}" onclick="this.closest('dialog').close()">×</button>
+    </header>
+    <div class="web-page-body">
+      <label class="web-page-name">{{ _("Title") }} <input class="field" name="title" value="{{ page.title }}" title="{{ _('The name of the source file comes from the title') }}"></label>
+      {% if draft.existing %}<p class="notice" role="status">{{ _("This page is already the source “%(name)s”, read on %(date)s. Ingesting it replaces that text, with the changes you made to it.", name=draft.existing, date=draft.existing_source.read_at or "–") }}</p>{% endif %}
+      {% if page.mostly_hidden %}<p class="warn" role="status">{{ _("The page declares most of its text hidden, so nothing was removed. Check that the text is what the page shows.") }}</p>{% endif %}
+      {% if page.invisible %}<p class="warn" role="status">{{ ngettext("%(n)s invisible character was removed. It can hide or disguise text.", "%(n)s invisible characters were removed. They can hide or disguise text.", page.invisible, n=page.invisible) }}</p>{% endif %}
+      {% if draft.suspicious %}
+      <div class="warn" role="status">
+        <p>{{ ngettext("%(n)s line reads like an instruction for a model. Check it, and delete it if it is not part of the article.", "%(n)s lines read like instructions for a model. Check them, and delete the ones that are not part of the article.", draft.suspicious|length, n=draft.suspicious|length) }}</p>
+        <ul class="web-page-lines">{% for line in draft.suspicious %}
+          <li><button class="btn-link" type="button" data-line="{{ line.number }}" title="{{ _('Go to this line in the editor') }}">{{ _("Line %(n)s", n=line.number) }}</button> {{ line.text|truncate(160) }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if page.hidden %}
+      <details class="notice"><summary>{{ ngettext("%(n)s passage that the page hid from its visitors was removed", "%(n)s passages that the page hid from its visitors were removed", page.hidden|length, n=page.hidden|length) }}</summary>
+        <ul class="web-page-lines">{% for passage in page.hidden %}<li>{{ passage }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+      <div class="editor-panes">
+        <section class="panel editor-pane" aria-label="{{ _('Markdown text') }}">
+          <div class="pane-head muted">{{ _("Markdown") }}</div>
+          <textarea class="editor-text mono" name="text" spellcheck="true" autofocus aria-label="{{ _('Text of the page in Markdown') }}" title="{{ _('What you leave here is what is ingested') }}"
+                    hx-post="/w/{{ wiki_id }}/web-page/preview" hx-trigger="input changed delay:500ms" hx-target="#web-page-preview" hx-swap="innerHTML">
+{{ page.markdown }}</textarea>
+        </section>
+        <section class="panel editor-pane" aria-label="{{ _('Preview') }}">
+          <div class="pane-head muted">{{ _("Preview") }}</div>
+          <article class="prose editor-preview" id="web-page-preview">{{ preview | safe }}</article>
+        </section>
+      </div>
+    </div>
+    <div id="web-page-message" aria-live="polite"></div>
+    <footer class="review-actions">
+      <label class="check" title="{{ _('Besides the deterministic repair, the model reviews and repairs the pages this ingestion touched. It calls the model and takes longer.') }}"><input type="checkbox" name="full_repair" value="true">{{ _("Full repair with the model, slower") }}</label>
+      <label class="check" {% if verifier_available %}title="{{ _('When done, checks each sentence of the pages the ingestion wrote against the text of their sources. The text of the pages does not change.') }}"{% else %}title="{{ _('The local verifier is not installed. Install it from Maintain, in the line “NLI verifier”.') }}"{% endif %}><input type="checkbox" name="verify" value="true"{% if not verifier_available %} disabled{% endif %}>{{ _("Verify the generated pages") }}</label>
+      <span class="review-spacer"></span>
+      <button class="btn" type="button" title="{{ _('Close without ingesting anything') }}" onclick="this.closest('dialog').close()">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" title="{{ _('Save the text as a source and ingest it') }}">{{ _("Ingest the page") }}</button>
+    </footer>
+  </form>
+</dialog>

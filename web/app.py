@@ -33,6 +33,7 @@ from web.routes import (
     relations,
     tools,
     vocabulary,
+    web_page,
 )
 from web.routes import settings as wiki_settings
 from web.settings import WebSettings
@@ -122,7 +123,8 @@ def create_app(settings: WebSettings | None = None, *, agents_factory: AgentsFac
     app.state.web = AppState(settings or WebSettings.from_env(), agents_factory, verifier, embedder)
     app.state.templates = make_templates()
     app.mount("/static", RevalidatedStaticFiles(directory=str(_HERE / "static")), name="static")
-    for module in (picker, pages, chat, audit, ingest, history, relations, wiki_settings, vocabulary, datasets, tools, lang):
+    for module in (picker, pages, chat, audit, ingest, history, relations, wiki_settings, vocabulary, datasets, tools, lang,
+                   web_page):
         app.include_router(module.router)
 
     app.add_middleware(InterfaceLanguage)

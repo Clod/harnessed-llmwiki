@@ -1,0 +1,26 @@
+/* The ingestion of a web page: the address in the Ingest screen, and the dialog that edits
+   its text. The dialog takes the look of the review dialog and the panes of the editor. */
+.web-page-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.web-page-form .field { flex: 1 1 240px; min-width: 0; }
+.web-page-form .btn { padding: 0 var(--space-4); }
+.web-page-form .busy { display: none; }
+.web-page-form.htmx-request .busy { display: inline; }
+.web-page-form.htmx-request .idle { display: none; }
+#web-page:empty { display: none; }
+#web-page > .warn { margin: 0; }
+.sources .web-origin { margin-left: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); }
+
+dialog.web-page { width: min(1280px, calc(100vw - 2 * var(--space-4))); }
+.web-page-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.web-page-body > * { flex: none; margin: 0; }
+.web-page-body .warn p { display: inline; }
+.web-page-name { display: flex; align-items: center; gap: var(--space-2); }
+.web-page-name .field { flex: 1; min-width: 0; }
+.web-page-lines { margin: var(--space-2) 0 0; padding-left: var(--space-4); max-height: 120px; overflow: auto; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.web-page .editor-text, .web-page .editor-preview { height: 46vh; min-height: 260px; overflow: auto; }
+#web-page-message:not(:empty) { padding: 0 var(--space-4); }
+.web-page .review-meta { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .web-page .editor-text, .web-page .editor-preview { height: 34vh; }
+  .web-page .review-actions { flex-wrap: wrap; }
+}

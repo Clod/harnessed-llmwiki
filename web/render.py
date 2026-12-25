@@ -49,10 +49,12 @@ _ALLOWED_ATTRIBUTES = {
 _ALLOWED_SCHEMES = {"http", "https", "mailto"}
 
 
-def sanitize_html(html: str) -> str:
-    """`html` reduced to the allow-list: no script, event handler or `javascript:` link."""
+def sanitize_html(html: str, *, images: bool = True) -> str:
+    """`html` reduced to the allow-list: no script, event handler or `javascript:` link.
+    With `images` false, no image either: the browser would load it from its address."""
     return nh3.clean(
         html,
+        tags=nh3.ALLOWED_TAGS if images else nh3.ALLOWED_TAGS - {"img"},
         attributes=_ALLOWED_ATTRIBUTES,
         url_schemes=_ALLOWED_SCHEMES,
         filter_style_properties={"text-align"},
@@ -455,12 +457,12 @@ def retrieved_html(wiki_id: str, report: Report | None) -> str:
             f'<table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></details>')
 
 
-def render_source_markdown(text: str) -> str:
+def render_source_markdown(text: str, *, images: bool = True) -> str:
     """A .md source document as HTML: no link of the text is rewritten and its
     front-matter block is left out. The HTML is sanitized, as in `render_markdown`:
-    a source can come from anyone."""
+    a source can come from anyone. With `images` false, its images are left out."""
     _block, body = split_frontmatter(text)
-    return sanitize_html(markdown.markdown(body, extensions=["tables", "fenced_code"]))
+    return sanitize_html(markdown.markdown(body, extensions=["tables", "fenced_code"]), images=images)
 
 
 def page_title(text: str, page: str) -> str:

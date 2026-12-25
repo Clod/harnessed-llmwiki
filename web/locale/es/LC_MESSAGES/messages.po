@@ -535,7 +535,7 @@ msgstr "⚠️ %(name)s: nombre de archivo no válido"
 msgid "file"
 msgstr "archivo"
 
-#: web/routes/ingest.py web/templates/ingest.html
+#: web/routes/ingest.py web/routes/web_page.py web/templates/ingest.html
 msgid "Ingestion"
 msgstr "Ingesta"
 
@@ -959,6 +959,18 @@ msgstr "«%(term)s» está en la lista negra, pero ahora la wiki lo cubre."
 msgid "No dataset holds that name."
 msgstr "Ningún dataset tiene ese nombre."
 
+#: web/routes/web_page.py
+msgid "This request must come from the application."
+msgstr "Este pedido tiene que venir de la aplicación."
+
+#: web/routes/web_page.py
+msgid "Enter the address of a web page."
+msgstr "Escribí la dirección de una página web."
+
+#: base/services/web_page.py web/routes/web_page.py
+msgid "The text is empty."
+msgstr "El texto está vacío."
+
 #: web/templates/_audit_buttons.html web/templates/audit.html
 msgid "Audit of the conversation"
 msgstr "Auditoría de la conversación"
@@ -1101,8 +1113,8 @@ msgid "Close without creating anything"
 msgstr "Cerrar sin crear nada"
 
 #: web/templates/_browse_panel.html web/templates/_history_confirm.html web/templates/_model_confirm.html
-#: web/templates/_review_dialog.html web/templates/_sources_panel.html web/templates/edit.html web/templates/maintain.html
-#: web/templates/page.html
+#: web/templates/_review_dialog.html web/templates/_sources_panel.html web/templates/_web_page_dialog.html
+#: web/templates/edit.html web/templates/maintain.html web/templates/page.html
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1433,7 +1445,7 @@ msgstr "Cerrar sin guardar nada"
 msgid "The page “%(title)s” already exists. The draft merges the conversation into that page; saving replaces it."
 msgstr "Ya existe la página «%(title)s». El borrador integra la conversación a esa página; al guardar, la reemplaza."
 
-#: web/templates/_review_dialog.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html
 msgid "Text of the page in Markdown"
 msgstr "Texto de la página en Markdown"
 
@@ -1445,7 +1457,7 @@ msgstr "El borrador de la página en Markdown; lo que dejes acá es lo que se gu
 msgid "Edit"
 msgstr "Editar"
 
-#: web/templates/_review_dialog.html web/templates/edit.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html web/templates/edit.html
 msgid "Preview"
 msgstr "Vista previa"
 
@@ -1461,7 +1473,8 @@ msgstr ""
 "Comprobar cada oración del borrador contra los pasajes que leyó el modelo durante la conversación; el borrador no "
 "cambia"
 
-#: web/templates/_review_dialog.html web/templates/ingest.html web/templates/maintain.html web/templates/page.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html web/templates/ingest.html
+#: web/templates/maintain.html web/templates/page.html
 msgid "The local verifier is not installed. Install it from Maintain, in the line “NLI verifier”."
 msgstr "El verificador local no está instalado. Se instala desde Mantener, en la línea «Verificador NLI»."
 
@@ -1512,6 +1525,10 @@ msgstr "Actualizado"
 #: web/templates/_sources_panel.html
 msgid "Actions"
 msgstr "Acciones"
+
+#: web/templates/_sources_panel.html
+msgid "edited"
+msgstr "editada"
 
 #: web/templates/_sources_panel.html
 msgid "Status of the source in the index of the wiki"
@@ -1860,6 +1877,119 @@ msgstr "Quitar la expresión de la lista"
 msgid "The list is empty."
 msgstr "La lista está vacía."
 
+#: web/templates/_web_page_dialog.html
+msgid "Edit the page before you ingest it"
+msgstr "Editá la página antes de ingerirla"
+
+#: web/templates/_web_page_dialog.html
+msgid "Open the page in a new tab"
+msgstr "Abrir la página en una pestaña nueva"
+
+#: web/templates/_web_page_dialog.html
+msgid "Close without ingesting"
+msgstr "Cerrar sin ingerir"
+
+#: web/templates/_web_page_dialog.html
+msgid "Close without ingesting anything"
+msgstr "Cerrar sin ingerir nada"
+
+#: web/templates/_web_page_dialog.html
+msgid "Title"
+msgstr "Título"
+
+#: web/templates/_web_page_dialog.html
+msgid "The name of the source file comes from the title"
+msgstr "El nombre del archivo de la fuente sale del título"
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid ""
+"This page is already the source “%(name)s”, read on %(date)s. Ingesting it replaces that text, with the changes you "
+"made to it."
+msgstr ""
+"Esta página ya es la fuente «%(name)s», leída el %(date)s. Al ingerirla se reemplaza ese texto, con los cambios que "
+"le hayas hecho."
+
+#: web/templates/_web_page_dialog.html
+msgid "The page declares most of its text hidden, so nothing was removed. Check that the text is what the page shows."
+msgstr ""
+"La página declara oculta la mayor parte de su texto, así que no se quitó nada. Comprobá que el texto sea el que la "
+"página muestra."
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s invisible character was removed. It can hide or disguise text."
+msgid_plural "%(n)s invisible characters were removed. They can hide or disguise text."
+msgstr[0] "Se quitó %(n)s carácter invisible. Puede ocultar o disfrazar texto."
+msgstr[1] "Se quitaron %(n)s caracteres invisibles. Pueden ocultar o disfrazar texto."
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s line reads like an instruction for a model. Check it, and delete it if it is not part of the article."
+msgid_plural "%(n)s lines read like instructions for a model. Check them, and delete the ones that are not part of the article."
+msgstr[0] "%(n)s línea parece una instrucción para un modelo. Revisala, y borrala si no es parte del artículo."
+msgstr[1] "%(n)s líneas parecen instrucciones para un modelo. Revisalas, y borrá las que no sean parte del artículo."
+
+#: web/templates/_web_page_dialog.html
+msgid "Go to this line in the editor"
+msgstr "Ir a esta línea en el editor"
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "Line %(n)s"
+msgstr "Línea %(n)s"
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s passage that the page hid from its visitors was removed"
+msgid_plural "%(n)s passages that the page hid from its visitors were removed"
+msgstr[0] "Se quitó %(n)s pasaje que la página ocultaba a sus visitantes"
+msgstr[1] "Se quitaron %(n)s pasajes que la página ocultaba a sus visitantes"
+
+#: web/templates/_web_page_dialog.html web/templates/edit.html
+msgid "Markdown text"
+msgstr "Texto en Markdown"
+
+#: web/templates/_web_page_dialog.html web/templates/edit.html
+msgid "Markdown"
+msgstr "Markdown"
+
+#: web/templates/_web_page_dialog.html
+msgid "What you leave here is what is ingested"
+msgstr "Lo que dejes acá es lo que se ingiere"
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid ""
+"Besides the deterministic repair, the model reviews and repairs the pages this ingestion touched. It calls the model "
+"and takes longer."
+msgstr ""
+"Además de la reparación determinista, el modelo revisa y repara las páginas que tocó esta ingesta. Hace llamadas al "
+"modelo y tarda más."
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid "Full repair with the model, slower"
+msgstr "Reparación completa con el modelo, más lenta"
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid ""
+"When done, checks each sentence of the pages the ingestion wrote against the text of their sources. The text of the "
+"pages does not change."
+msgstr ""
+"Al terminar, comprueba cada oración de las páginas que escribió la ingesta contra el texto de sus fuentes. El texto "
+"de las páginas no cambia."
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html web/templates/maintain.html
+msgid "Verify the generated pages"
+msgstr "Verificar las páginas generadas"
+
+#: web/templates/_web_page_dialog.html
+msgid "Save the text as a source and ingest it"
+msgstr "Guardar el texto como fuente e ingerirlo"
+
+#: web/templates/_web_page_dialog.html
+msgid "Ingest the page"
+msgstr "Ingerir la página"
+
 #: web/templates/audit.html
 msgid "Sections of this page"
 msgstr "Secciones de esta página"
@@ -2116,14 +2246,6 @@ msgid "Add the topic to the list; it is saved with Save"
 msgstr "Agrega el tema a la lista; se guarda con Guardar"
 
 #: web/templates/edit.html
-msgid "Markdown text"
-msgstr "Texto en Markdown"
-
-#: web/templates/edit.html
-msgid "Markdown"
-msgstr "Markdown"
-
-#: web/templates/edit.html
 msgid "Page body"
 msgstr "Cuerpo de la página"
 
@@ -2263,32 +2385,28 @@ msgstr ""
 " necesitan ni Java ni LibreOffice"
 
 #: web/templates/ingest.html
-msgid ""
-"Besides the deterministic repair, the model reviews and repairs the pages this ingestion touched. It calls the model "
-"and takes longer."
-msgstr ""
-"Además de la reparación determinista, el modelo revisa y repara las páginas que tocó esta ingesta. Hace llamadas al "
-"modelo y tarda más."
-
-#: web/templates/ingest.html
-msgid "Full repair with the model, slower"
-msgstr "Reparación completa con el modelo, más lenta"
-
-#: web/templates/ingest.html
-msgid ""
-"When done, checks each sentence of the pages the ingestion wrote against the text of their sources. The text of the "
-"pages does not change."
-msgstr ""
-"Al terminar, comprueba cada oración de las páginas que escribió la ingesta contra el texto de sus fuentes. El texto "
-"de las páginas no cambia."
-
-#: web/templates/ingest.html web/templates/maintain.html
-msgid "Verify the generated pages"
-msgstr "Verificar las páginas generadas"
-
-#: web/templates/ingest.html
 msgid "Ingest the chosen files and show the progress"
 msgstr "Ingestar los archivos elegidos y mostrar el progreso"
+
+#: web/templates/ingest.html
+msgid "Or add a web page"
+msgstr "O agregá una página web"
+
+#: web/templates/ingest.html
+msgid "The address of one public page. Its text opens in an editor, and nothing is ingested until you accept it"
+msgstr "La dirección de una página pública. Su texto se abre en un editor, y no se ingiere nada hasta que lo aceptes"
+
+#: web/templates/ingest.html
+msgid "Download the page and open its text in an editor"
+msgstr "Descargar la página y abrir su texto en un editor"
+
+#: web/templates/ingest.html
+msgid "Read page"
+msgstr "Leer página"
+
+#: web/templates/ingest.html
+msgid "Reading…"
+msgstr "Leyendo…"
 
 #: web/templates/ingest.html
 msgid "Folder <span class=\"mono\">sources/</span>"
@@ -2955,6 +3073,19 @@ msgid "A question asked from this screen is about the whole wiki: the chat sends
 msgstr ""
 "Una pregunta hecha desde esta pantalla es sobre la wiki entera: el chat no envía ninguna página abierta con la "
 "pregunta."
+
+#: web/templates/page.html
+msgid "From the web page"
+msgstr "De la página web"
+
+#: web/templates/page.html
+#, python-format
+msgid "read on %(date)s"
+msgstr "leída el %(date)s"
+
+#: web/templates/page.html
+msgid "text edited before its ingestion"
+msgstr "texto editado antes de la ingesta"
 
 #: web/templates/page.html
 msgid "Conversation"
@@ -4524,6 +4655,61 @@ msgstr "🤖 Regenerando la página de la wiki de %(file)s..."
 #: base/domain/ingestion/pipeline.py
 msgid "🏁 Regeneration complete"
 msgstr "🏁 Regeneración terminada"
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The address must be a public web page, starting with http:// or https://."
+msgstr "La dirección tiene que ser la de una página web pública, que empiece con http:// o https://."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page redirects more than %(n)s times."
+msgstr "La página redirige más de %(n)s veces."
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The site could not be reached. Check the address and the connection."
+msgstr "No se pudo llegar al sitio. Revisá la dirección y la conexión."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page took more than %(n)s seconds."
+msgstr "La página tardó más de %(n)s segundos."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The site answered %(status)s. The page may need a login, or the site may refuse automatic requests."
+msgstr ""
+"El sitio respondió %(status)s. Puede ser que la página pida iniciar sesión, o que el sitio rechace los pedidos "
+"automáticos."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The site answered with the error %(status)s."
+msgstr "El sitio respondió con el error %(status)s."
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The address is a PDF. Download it and add it as a file."
+msgstr "La dirección es de un PDF. Descargalo y agregalo como archivo."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The address is not a web page (%(kind)s)."
+msgstr "La dirección no es de una página web (%(kind)s)."
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page is larger than %(n)s MB."
+msgstr "La página pesa más de %(n)s MB."
+
+#: base/domain/ingestion/web_page.py
+#, python-format
+msgid "The text of the page is larger than %(n)s KB."
+msgstr "El texto de la página pesa más de %(n)s KB."
+
+#: base/domain/ingestion/web_page.py
+msgid "Almost no text was found. The page may build its content with JavaScript, or show it only after a login."
+msgstr ""
+"Casi no se encontró texto. Puede ser que la página arme su contenido con JavaScript, o que lo muestre solo después de"
+" iniciar sesión."
 
 #: base/domain/ingestion/workflow.py
 #, python-format

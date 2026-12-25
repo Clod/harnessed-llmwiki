@@ -520,7 +520,7 @@ msgstr ""
 msgid "file"
 msgstr ""
 
-#: web/routes/ingest.py web/templates/ingest.html
+#: web/routes/ingest.py web/routes/web_page.py web/templates/ingest.html
 msgid "Ingestion"
 msgstr ""
 
@@ -936,6 +936,18 @@ msgstr ""
 msgid "No dataset holds that name."
 msgstr ""
 
+#: web/routes/web_page.py
+msgid "This request must come from the application."
+msgstr ""
+
+#: web/routes/web_page.py
+msgid "Enter the address of a web page."
+msgstr ""
+
+#: base/services/web_page.py web/routes/web_page.py
+msgid "The text is empty."
+msgstr ""
+
 #: web/templates/_audit_buttons.html web/templates/audit.html
 msgid "Audit of the conversation"
 msgstr ""
@@ -1076,8 +1088,8 @@ msgid "Close without creating anything"
 msgstr ""
 
 #: web/templates/_browse_panel.html web/templates/_history_confirm.html web/templates/_model_confirm.html
-#: web/templates/_review_dialog.html web/templates/_sources_panel.html web/templates/edit.html web/templates/maintain.html
-#: web/templates/page.html
+#: web/templates/_review_dialog.html web/templates/_sources_panel.html web/templates/_web_page_dialog.html
+#: web/templates/edit.html web/templates/maintain.html web/templates/page.html
 msgid "Cancel"
 msgstr ""
 
@@ -1391,7 +1403,7 @@ msgstr ""
 msgid "The page “%(title)s” already exists. The draft merges the conversation into that page; saving replaces it."
 msgstr ""
 
-#: web/templates/_review_dialog.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html
 msgid "Text of the page in Markdown"
 msgstr ""
 
@@ -1403,7 +1415,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: web/templates/_review_dialog.html web/templates/edit.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html web/templates/edit.html
 msgid "Preview"
 msgstr ""
 
@@ -1417,7 +1429,8 @@ msgid ""
 "change"
 msgstr ""
 
-#: web/templates/_review_dialog.html web/templates/ingest.html web/templates/maintain.html web/templates/page.html
+#: web/templates/_review_dialog.html web/templates/_web_page_dialog.html web/templates/ingest.html
+#: web/templates/maintain.html web/templates/page.html
 msgid "The local verifier is not installed. Install it from Maintain, in the line “NLI verifier”."
 msgstr ""
 
@@ -1467,6 +1480,10 @@ msgstr ""
 
 #: web/templates/_sources_panel.html
 msgid "Actions"
+msgstr ""
+
+#: web/templates/_sources_panel.html
+msgid "edited"
 msgstr ""
 
 #: web/templates/_sources_panel.html
@@ -1804,6 +1821,111 @@ msgstr ""
 msgid "The list is empty."
 msgstr ""
 
+#: web/templates/_web_page_dialog.html
+msgid "Edit the page before you ingest it"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Open the page in a new tab"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Close without ingesting"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Close without ingesting anything"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Title"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "The name of the source file comes from the title"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid ""
+"This page is already the source “%(name)s”, read on %(date)s. Ingesting it replaces that text, with the changes you "
+"made to it."
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "The page declares most of its text hidden, so nothing was removed. Check that the text is what the page shows."
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s invisible character was removed. It can hide or disguise text."
+msgid_plural "%(n)s invisible characters were removed. They can hide or disguise text."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s line reads like an instruction for a model. Check it, and delete it if it is not part of the article."
+msgid_plural "%(n)s lines read like instructions for a model. Check them, and delete the ones that are not part of the article."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Go to this line in the editor"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "Line %(n)s"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+#, python-format
+msgid "%(n)s passage that the page hid from its visitors was removed"
+msgid_plural "%(n)s passages that the page hid from its visitors were removed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_web_page_dialog.html web/templates/edit.html
+msgid "Markdown text"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html web/templates/edit.html
+msgid "Markdown"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "What you leave here is what is ingested"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid ""
+"Besides the deterministic repair, the model reviews and repairs the pages this ingestion touched. It calls the model "
+"and takes longer."
+msgstr ""
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid "Full repair with the model, slower"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html
+msgid ""
+"When done, checks each sentence of the pages the ingestion wrote against the text of their sources. The text of the "
+"pages does not change."
+msgstr ""
+
+#: web/templates/_web_page_dialog.html web/templates/ingest.html web/templates/maintain.html
+msgid "Verify the generated pages"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Save the text as a source and ingest it"
+msgstr ""
+
+#: web/templates/_web_page_dialog.html
+msgid "Ingest the page"
+msgstr ""
+
 #: web/templates/audit.html
 msgid "Sections of this page"
 msgstr ""
@@ -2058,14 +2180,6 @@ msgid "Add the topic to the list; it is saved with Save"
 msgstr ""
 
 #: web/templates/edit.html
-msgid "Markdown text"
-msgstr ""
-
-#: web/templates/edit.html
-msgid "Markdown"
-msgstr ""
-
-#: web/templates/edit.html
 msgid "Page body"
 msgstr ""
 
@@ -2199,27 +2313,27 @@ msgid ""
 msgstr ""
 
 #: web/templates/ingest.html
-msgid ""
-"Besides the deterministic repair, the model reviews and repairs the pages this ingestion touched. It calls the model "
-"and takes longer."
-msgstr ""
-
-#: web/templates/ingest.html
-msgid "Full repair with the model, slower"
-msgstr ""
-
-#: web/templates/ingest.html
-msgid ""
-"When done, checks each sentence of the pages the ingestion wrote against the text of their sources. The text of the "
-"pages does not change."
-msgstr ""
-
-#: web/templates/ingest.html web/templates/maintain.html
-msgid "Verify the generated pages"
-msgstr ""
-
-#: web/templates/ingest.html
 msgid "Ingest the chosen files and show the progress"
+msgstr ""
+
+#: web/templates/ingest.html
+msgid "Or add a web page"
+msgstr ""
+
+#: web/templates/ingest.html
+msgid "The address of one public page. Its text opens in an editor, and nothing is ingested until you accept it"
+msgstr ""
+
+#: web/templates/ingest.html
+msgid "Download the page and open its text in an editor"
+msgstr ""
+
+#: web/templates/ingest.html
+msgid "Read page"
+msgstr ""
+
+#: web/templates/ingest.html
+msgid "Reading…"
 msgstr ""
 
 #: web/templates/ingest.html
@@ -2835,6 +2949,19 @@ msgstr ""
 
 #: web/templates/page.html
 msgid "A question asked from this screen is about the whole wiki: the chat sends no open page with it."
+msgstr ""
+
+#: web/templates/page.html
+msgid "From the web page"
+msgstr ""
+
+#: web/templates/page.html
+#, python-format
+msgid "read on %(date)s"
+msgstr ""
+
+#: web/templates/page.html
+msgid "text edited before its ingestion"
 msgstr ""
 
 #: web/templates/page.html
@@ -4342,6 +4469,57 @@ msgstr ""
 
 #: base/domain/ingestion/pipeline.py
 msgid "🏁 Regeneration complete"
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The address must be a public web page, starting with http:// or https://."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page redirects more than %(n)s times."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The site could not be reached. Check the address and the connection."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page took more than %(n)s seconds."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The site answered %(status)s. The page may need a login, or the site may refuse automatic requests."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The site answered with the error %(status)s."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+msgid "The address is a PDF. Download it and add it as a file."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The address is not a web page (%(kind)s)."
+msgstr ""
+
+#: base/domain/ingestion/web_fetch.py
+#, python-format
+msgid "The page is larger than %(n)s MB."
+msgstr ""
+
+#: base/domain/ingestion/web_page.py
+#, python-format
+msgid "The text of the page is larger than %(n)s KB."
+msgstr ""
+
+#: base/domain/ingestion/web_page.py
+msgid "Almost no text was found. The page may build its content with JavaScript, or show it only after a login."
 msgstr ""
 
 #: base/domain/ingestion/workflow.py
