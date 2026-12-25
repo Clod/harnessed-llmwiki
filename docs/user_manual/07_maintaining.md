@@ -113,6 +113,31 @@ of those databases.
 The model reads 512 tokens of each fragment. The end of a longer fragment does
 not count in its vector.
 
+## Load content from another process
+
+The chat searches the database of the wiki, `.llmwiki/index.db`. It does not
+depend on the process that wrote the pages. A program of your own, with or
+without a language model, can write them: for example, from the export of a
+document management system.
+
+1. Write one Markdown file per topic in the folder `wiki/concepts/` of the wiki.
+   Give each file a title: the field `title` of its front matter, or its first
+   heading.
+2. Open the tab **Maintain** and click **Rebuild the index**. It calls no model.
+3. To search by vectors, click **Compute the vectors** when the rebuild ends.
+4. Ask a question in the tab **Read**, and open **Sources** to see the texts the
+   model received.
+
+**The titles decide which questions the chat accepts.** In the pre-retrieval mode
+with the search by keywords, the code refuses a question that names no topic of
+the wiki. A wiki with documents in `sources/` and no pages refuses questions that
+the documents answer.
+
+**A program that writes straight into `index.db`** needs the step of the vectors
+too: the application does not detect the fragments that another program wrote.
+**Rebuild the index** discards those fragments, because it starts again from the
+files of `sources/` and `wiki/`.
+
 ## Work on one page
 
 The toolbar of a page in the tab **Read** acts on that page only:

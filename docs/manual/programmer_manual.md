@@ -132,7 +132,7 @@ doc notes the `index.md` catalog *"works surprisingly well at moderate scale (~1
 sources) and avoids the need for embedding-based RAG infrastructure"*, and the project
 leans into exactly that: the agent's retrieval cascade is **`index.md` → wiki FTS → raw
 source chunks** (wiki-first RAG, §6.7). At PoC scale, keyword FTS plus the curated index
-covers the need. The vector search exists so that a user of the test bench can compare both
+covers the need. The vector search exists so that a user of the workbench can compare both
 searches on their own documents, and it is not built for scale.
 
 ---

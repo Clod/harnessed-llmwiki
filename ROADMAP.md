@@ -393,7 +393,7 @@ does not count and a changed concept does. Nothing is built.
 Recorded so the absence reads as a decision rather than an oversight.
 
 - **Embeddings as the only, or the default, retrieval mechanism.** This entry refused the
-  vector search until 2026-12-16. The decision changed: the project is a test bench, and a user
+  vector search until 2026-12-16. The decision changed: the project is a workbench, and a user
   who does not know which search fits their documents can now compare both. The vector search is
   optional and off by default, and the chat marks its risk: it always finds fragments, also when
   none answers. The argument for the default stands: a page written once beats a fragment

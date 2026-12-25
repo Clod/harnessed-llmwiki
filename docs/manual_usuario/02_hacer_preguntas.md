@@ -31,7 +31,7 @@ conversación. Una pestaña nueva del navegador empieza una conversación nueva.
 
 | Modo | Quién busca en la wiki | Qué comprueba el código |
 |---|---|---|
-| **Recuperación previa** | el código busca las páginas antes de llamar al modelo, y le pasa al modelo las páginas que encontró | que la respuesta salga de las páginas que recibió el modelo |
+| **Recuperación previa** | el código busca en la base de datos de la wiki antes de llamar al modelo, y le pasa al modelo los textos que encontró | que la respuesta salga de los textos que recibió el modelo |
 | **Agente con comprobación de evidencia** | el modelo busca en la wiki con herramientas, y decide qué leer | que al menos una herramienta haya devuelto evidencia; si ninguna la devolvió, el código le pregunta una vez más al modelo, y después la respuesta lleva un aviso |
 | **Sin verificación** | el modelo busca en la wiki con herramientas | nada: la respuesta aparece tal como la escribe el modelo |
 
