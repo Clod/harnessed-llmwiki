@@ -78,6 +78,10 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **A script inside a Markdown source ran in the browser.** A user who added a `.md` file with
+  a `<script>` and opened it from the Sources table ran that script in the page of the wiki.
+  The view of a source now removes scripts, event handlers and `javascript:` links, as the
+  view of a wiki page already did. The file in `sources/` does not change.
 - **A vocabulary term or a suggested prompt with both quote marks.** Saving the text `it's "x"`
   as the first entry of a list, or as a suggested prompt, failed with `UnexpectedCharError`. A
   text with a backslash, `a\b`, was read back as `a\\b`. The code built each new list from the
