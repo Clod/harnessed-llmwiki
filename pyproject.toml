@@ -1,6 +1,6 @@
 [project]
 name = "llmwiki"
-version = "0.7.0"
+version = "0.8.0"
 description = "A local-first wiki that ingests your documents, builds a structured knowledge base, and lets you read and chat with it — a web interface over SQLite/FTS5, no cloud required."
 readme = "README.md"
 requires-python = ">=3.12"
