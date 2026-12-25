@@ -121,6 +121,33 @@ de esas bases de datos.
 El modelo lee 512 tokens de cada fragmento. El final de un fragmento más largo no
 cuenta en su vector.
 
+## Cargar contenido de otro proceso
+
+El chat busca en la base de datos de la wiki, `.llmwiki/index.db`. No depende del
+proceso que escribió las páginas. Las puede escribir un programa propio, con un
+modelo de lenguaje o sin él: por ejemplo, a partir de la exportación de un
+sistema de gestión documental.
+
+1. Escribir un archivo Markdown por tema en la carpeta `wiki/concepts/` de la
+   wiki. Cada archivo necesita un título: el campo `title` de su encabezado YAML,
+   o su primer título.
+2. Abrir la pestaña **Mantener** y pulsar **Reconstruir el índice**. No llama a
+   ningún modelo.
+3. Para buscar por vectores, pulsar **Calcular los vectores** cuando termina la
+   reconstrucción.
+4. Hacer una pregunta en la pestaña **Leer**, y abrir **Fuentes** para ver los
+   textos que recibió el modelo.
+
+**Los títulos deciden qué preguntas acepta el chat.** En el modo de recuperación
+previa con la búsqueda por palabras, el código rechaza una pregunta que no nombra
+ningún tema de la wiki. Una wiki con documentos en `sources/` y sin páginas
+rechaza preguntas que los documentos responden.
+
+**Un programa que escribe directamente en `index.db`** también necesita el paso
+de los vectores: la aplicación no detecta los fragmentos que escribió otro
+programa. **Reconstruir el índice** descarta esos fragmentos, porque vuelve a
+empezar desde los archivos de `sources/` y `wiki/`.
+
 ## Trabajar sobre una página
 
 La barra de una página en la pestaña **Leer** actúa solo sobre esa página:

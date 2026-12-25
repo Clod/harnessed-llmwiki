@@ -65,6 +65,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   vectors computed before a vector or hybrid search.
   It corrects the difference from classic RAG: the searches run on the database, not on the
   pages. It presents web pages as a source, and in English «test bench» is now «workbench».
+  The reference and chapter 2 of the manual, in both languages, make the same correction, and
+  chapter 7 has a new section with the steps to load content from another process.
 - **The ingestion prompts say that a document is not an instruction.** The extraction and the
   concept prompts did not tell the model to ignore an order written inside a document. They
   now do, in both languages, for every source.

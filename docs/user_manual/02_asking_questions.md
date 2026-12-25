@@ -30,7 +30,7 @@ starts a new conversation.
 
 | Mode | Who searches the wiki | What the code checks |
 |---|---|---|
-| **Pre-retrieval** | the code searches the pages before it calls the model, and hands the pages it found to the model | the answer comes from the pages handed over |
+| **Pre-retrieval** | the code searches the database of the wiki before it calls the model, and hands the texts it found to the model | the answer comes from the texts handed over |
 | **Agent with evidence check** | the model searches the wiki with tools, and decides what to read | at least one tool returned evidence; otherwise the model is asked once more, and then the answer carries a warning |
 | **No verification** | the model searches the wiki with tools | nothing: the answer appears as the model writes it |
 
