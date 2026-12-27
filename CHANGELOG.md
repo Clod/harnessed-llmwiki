@@ -11,6 +11,26 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A refusal of the model that did not search the source documents.** A user asked for a
+  datum that only a source document holds. The model said with its fixed sentence that the
+  pages did not hold it, but between quotes, in bold or after other text. The code compared
+  the start of the answer letter by letter, so it did not search the documents. Now the
+  sentence anywhere in the answer with the wiki pages runs the search
+  (`Q_RETRY_SOURCES`), and a second answer that is not a refusal replaces the first. When the
+  second round ends in a refusal and the first answer did not open with the sentence, the
+  first answer is shown (`Q_KEEP_FIRST`). A refusal is still recognised only when the answer
+  opens with the sentence; quotes, bold and a block quote around it no longer count, and the
+  full stop can be after the closing quote. With no fragment found, an answer that only
+  mentions the sentence is shown as written. A sentence with other words is still not
+  recognised.
+- **The fixed refusal sentence came back to the model in the history.** An answer with a datum
+  and that sentence reached the model again in the next questions, which invites it to repeat
+  it. The history of the model now leaves out the sentence and keeps the rest; an answer with
+  nothing else becomes the note of a refusal. The screen, the stored conversation and the
+  exports do not change.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

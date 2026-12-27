@@ -347,6 +347,13 @@ async def chat_turn_with_context(
             outputs.append(str(result.output))
             return result
 
+        def first_kept(result, passages):
+            # The second round ended in a refusal (Q_KEEP_FIRST): what is stored and shown is
+            # the first round. The tokens of both calls stay counted.
+            injected[:] = passages
+            ran[:] = [result.all_messages()]
+            outputs[:] = [str(result.output)]
+
         with (retrieval.using(search, embedder) as session, tracing.collect() as path,
               tracing.root("turn", wiki.path, **attributes) as root):
             # The input workflow records C_COUNT_HISTORY, C_WHICH_MODE, C_MARK_REFUSED, C_DROP_TABLES, C_TRIM_TURNS and C_ORIGIN_LINES.
@@ -358,6 +365,7 @@ async def chat_turn_with_context(
                 conversation=figure_check.conversation_sources(messages), on_figures=checked.append,
                 sentence_verifier=sentence_verifier,
                 relevance=relevance_check, judge=_judge(agents, language, tokens),
+                on_first_kept=first_kept,
             )
             run_messages = ran[-1] if ran else []
             table = advisory_table(run_messages)

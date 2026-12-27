@@ -69,6 +69,15 @@ un control automático revisa la respuesta. Si el sistema **no encontró nada de
 reemplaza por una abstención honesta. Queda el caso más tramposo —encontró algo,
 pero ese algo no respalda la respuesta—: ese es el punto que sigue.
 
+En el modo de recuperación previa, el modelo avisa con una frase fija que las páginas que
+recibió no traen la respuesta. Ese aviso dispara otra búsqueda, en los documentos originales,
+antes de cualquier rechazo. La regla es «flexible para buscar, estricto para rechazar»: la
+frase en cualquier lugar de la respuesta dispara la búsqueda, porque equivocarse cuesta una
+llamada más, y una segunda respuesta que no es un rechazo reemplaza a la primera. El rechazo
+se muestra solo cuando la respuesta empieza con la frase, porque equivocarse taparía una
+respuesta buena. Por lo mismo, si la segunda vuelta termina en un rechazo y la primera
+respuesta no empezaba con la frase, se conserva la primera.
+
 ---
 
 ## 2. El fundamento falso: una excusa para largar lo que sabe

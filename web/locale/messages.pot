@@ -4010,11 +4010,11 @@ msgid "no named category is left"
 msgstr ""
 
 #: base/domain/chat/workflow/model_calls.py
-msgid "Did the model refuse with the wiki pages?"
+msgid "Does the answer with the wiki pages contain the fixed refusal sentence?"
 msgstr ""
 
-#: base/domain/chat/workflow/model_calls.py base/domain/chat/workflow/output_checks.py
-msgid "the model refused"
+#: base/domain/chat/workflow/model_calls.py
+msgid "contains the fixed refusal sentence"
 msgstr ""
 
 #: base/domain/chat/workflow/model_calls.py
@@ -4070,7 +4070,7 @@ msgid "Mode of the turn"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
-msgid "Refused answers replaced by a note in the history; their questions kept"
+msgid "Refused answers replaced by a note in the history; their questions kept; the fixed sentence left out of the others"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
@@ -4218,7 +4218,7 @@ msgid "Source fragments given to the model"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
-msgid "The model refused with the wiki pages: search the source documents and ask again"
+msgid "The answer has the fixed refusal sentence: search the source documents and ask again"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
@@ -4247,6 +4247,10 @@ msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py base/domain/chat/workflow/output_checks.py
 msgid "Does the answer open with the fixed refusal sentence?"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "The second answer was a refusal: the first answer is kept"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
@@ -4418,6 +4422,10 @@ msgid "wiki pages or data injected"
 msgstr ""
 
 #: base/domain/chat/workflow/output_checks.py
+msgid "not grounded, and the first answer did not open with the sentence"
+msgstr ""
+
+#: base/domain/chat/workflow/output_checks.py
 msgid "answer not grounded in the fragments"
 msgstr ""
 
@@ -4431,6 +4439,10 @@ msgstr ""
 
 #: base/domain/chat/workflow/output_checks.py
 msgid "a data tool returned evidence"
+msgstr ""
+
+#: base/domain/chat/workflow/output_checks.py
+msgid "opens with the sentence, and the first answer did not"
 msgstr ""
 
 #: base/domain/chat/workflow/output_checks.py
@@ -4455,6 +4467,10 @@ msgstr ""
 
 #: base/domain/chat/workflow/output_checks.py
 msgid "Did a tool return evidence, or did the model refuse?"
+msgstr ""
+
+#: base/domain/chat/workflow/output_checks.py
+msgid "the model refused"
 msgstr ""
 
 #: base/domain/chat/workflow/output_checks.py

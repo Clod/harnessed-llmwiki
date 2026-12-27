@@ -29,6 +29,7 @@ from domain.chat.intent import IntentLists, base_collection, load_intent
 from domain.chat.refusal import (
     Refusal,
     fixed_sentence,
+    opens_with_sentence,
     render,
     roster_suggestions,
     search_suggestions,
@@ -647,6 +648,7 @@ async def pre_retrieval_answer(
     prior: list | None = None,
     relevance: str = "none",
     judge=None,
+    on_first_kept=None,
 ) -> str:
     """Run one turn through the hybrid pre-retrieval flow and return the answer.
 
@@ -664,9 +666,14 @@ async def pre_retrieval_answer(
     `run_agent` is injected so this is testable without an LLM; it must return an
     object with `.output` (str) and `.all_messages()`. `on_trace`, if given, is
     called with (raw, final, result, refusal_substituted) for the chat trace.
-    `on_context`, if given, is called once with the `ContextPassage` list the
-    prompt injected, before the model runs; it is not called on a refusal made
+    `on_context`, if given, is called with the `ContextPassage` list each prompt
+    injected, before the model runs: once, and a second time when the retry with the
+    source documents calls the model again. It is not called on a refusal made
     before the model. It does not depend on the trace.
+
+    `on_first_kept`, if given, is called with (result, passages) when the second round
+    ends in a refusal and the first answer is shown (node Q_KEEP_FIRST): the run result
+    and the passages of the turn are then those, not the ones of the second round.
 
     `condense`, if given, is an async `condense(question, history) -> str` that
     rewrites a follow-up into a question that stands alone (`domain/chat/condense.py`).
@@ -701,7 +708,7 @@ async def pre_retrieval_answer(
             on_trace=on_trace, open_page=open_page, on_context=on_context, condense=condense,
             conversation=conversation, on_figures=on_figures,
             sentence_verifier=sentence_verifier, prior=prior,
-            relevance=relevance, judge=judge,
+            relevance=relevance, judge=judge, on_first_kept=on_first_kept,
         )
 
 
@@ -804,6 +811,18 @@ def _answer_node(plan: RetrievalPlan, wiki_hits: list[str], in_roster: bool) -> 
     return "Q_AGENT_TOOLS"
 
 
+@dataclass(frozen=True)
+class FirstRound:
+    """The call to the model with the wiki pages: its result and what of the turn the
+    retry overwrites."""
+
+    result: Any
+    plan: RetrievalPlan
+    doc_hits: list[str]
+    resent: list[str]
+    prompt: str
+
+
 @dataclass
 class PreRetrievalTurn:
     """The state of one pre-retrieval turn: the inputs, and what each check found.
@@ -875,6 +894,20 @@ class PreRetrievalTurn:
     prompt: str = ""
     # The blocks of the previous answer that Q_PROMPT sent again (`previous_blocks`).
     resent: list[str] = field(default_factory=list)
+    # The round with the wiki pages, kept by Q_RETRY_SOURCES when its answer does not open
+    # with the fixed sentence: Q_KEEP_FIRST goes back to it when the second round ends in a
+    # refusal. `on_first_kept(result, passages)` then tells the caller that the answer and
+    # the passages of the turn are the ones of this round.
+    first_round: FirstRound | None = None
+    on_first_kept: Any = None
+
+    def keep_round(self, result) -> FirstRound:
+        """The round in progress, with its `result`, as the retry replaces it."""
+        return FirstRound(result, self.chosen_plan, self.doc_hits, self.resent, self.prompt)
+
+    def restore_round(self, first: FirstRound) -> None:
+        self.plan, self.doc_hits = first.plan, first.doc_hits
+        self.resent, self.prompt = first.resent, first.prompt
 
     @property
     def chosen_plan(self) -> RetrievalPlan:
@@ -1001,7 +1034,7 @@ def refuse(node_id: str, turn: PreRetrievalTurn, refusal: Refusal, *, raw: str =
 
 def is_model_refusal(text: str, language: str | None) -> bool:
     """The answer opens with the fixed refusal sentence: the test of node Q_MODEL_REFUSED."""
-    return text.lstrip().startswith(fixed_sentence(language))
+    return opens_with_sentence(text, fixed_sentence(language))
 
 
 async def call_agent(turn: PreRetrievalTurn, node: str, run_agent):
@@ -1026,12 +1059,15 @@ def _open_page_title(turn: PreRetrievalTurn) -> str:
 
 
 def search_sources_for_retry(turn: PreRetrievalTurn, refused_output: str, on_context) -> bool:
-    """The retry Q_RETRY_SOURCES: the model refused with the wiki pages, and the datum can be
-    only in a source document («los lacayos volvían a ser lagartos», only in La Cenicienta.pdf).
+    """The retry Q_RETRY_SOURCES: the answer with the wiki pages has the fixed refusal
+    sentence, and the datum can be only in a source document («los lacayos volvían a ser lagartos», only in La Cenicienta.pdf).
     The code searches the source documents, as Q_SEARCH_SOURCES does. With fragments, the
     plan and the prompt of the turn become the ones of a Tier-2 answer, and the model
     workflow calls the model again (Q_AGENT_FRAGMENTS). With no fragment, the first answer
-    stays, and the output workflow ends in R_MODEL. Returns whether fragments were found.
+    stays; the output workflow ends in R_MODEL when that answer opens with the sentence, and
+    shows it otherwise. With fragments, a second answer that is not a refusal replaces the
+    first; a refusal of the second round is dropped when the first answer does not open with
+    the sentence (node Q_KEEP_FIRST). Returns whether fragments were found.
     A retrieval, not a check: a step of the model workflow, as the model calls are.
 
     With a page open, the search adds the title of the page, and the new context keeps the
@@ -1065,6 +1101,7 @@ async def _pre_retrieval_turn(
     question: str, *, config, db_path, workspace, history, language, run_agent, on_trace,
     open_page: str | None = None, on_context=None, condense=None, conversation=(), on_figures=None,
     sentence_verifier: bool = False, prior: list | None = None, relevance: str = "none", judge=None,
+    on_first_kept=None,
 ) -> str:
     """The body of `pre_retrieval_answer`, inside the turn's root span.
 
@@ -1085,6 +1122,7 @@ async def _pre_retrieval_turn(
         source=LocalMarkdownSource(workspace / "datasets"),
         open_page=open_page, condense=condense, on_trace=on_trace,
         sentence_verifier=sentence_verifier, prior=prior, relevance=relevance_check.choice(relevance),
+        on_first_kept=on_first_kept,
     )
     outcome = await input_checks.graph.run(state=turn, inputs=turn)
     if isinstance(outcome, input_checks.Refused):
@@ -1096,7 +1134,7 @@ async def _pre_retrieval_turn(
     if turn.relevance == relevance_check.EVIDENCE and outcome.node == "Q_AGENT_PAGES":
         turn.prompt = f"{turn.prompt}\n\n{relevance_check.evidence_prompt(language)}"
     # The model workflow calls the model, checks that the wiki pages answer the question, and
-    # retries with the source documents when the model refused.
+    # retries with the source documents when the answer has the fixed refusal sentence.
     calls = model_calls.ModelCalls(turn, outcome.node, run_agent, on_context, judge=judge)
     result = (await model_calls.graph.run(state=calls, inputs=calls)).result
 

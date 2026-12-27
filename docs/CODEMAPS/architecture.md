@@ -85,6 +85,12 @@ undone, and the source is marked `failed`.
   before the model call. Code adds the citations and checks the figures after it.
 - **Mark, do not block.** An unsupported sentence or figure is marked. A refusal
   happens in a few cases, and each refusal states its cause.
+- **Lenient to search, strict to refuse.** How strict a check is depends on what a mistake
+  costs. The fixed refusal sentence of the model can be anywhere in the answer to search the
+  source documents: a mistake costs one more call, and a second answer that is not a refusal
+  replaces the first. It must open the answer to show a refusal: a mistake would hide a good
+  answer. So when the second round ends in a refusal and the first answer did not open with
+  the sentence, the first answer is kept.
 - **A workspace is data only.** No workspace carries code. The extensions live
   in the engine.
 

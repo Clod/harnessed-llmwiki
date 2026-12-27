@@ -14,8 +14,9 @@ per turn (`PreRetrievalTurn.relevance`):
   pages and answers yes or no (`prompts/relevance_judge.*.md`).
 
 A failed check keeps the answer and appends a warning that names the check
-(Q_RELEVANCE_WARNING): mark, don't block. Only a refusal of the model sends the turn to
-the retry with the source documents (Q_RETRY_SOURCES).
+(Q_RELEVANCE_WARNING): mark, don't block. Only the fixed refusal sentence of the model,
+anywhere in the answer, sends the turn to the retry with the source documents
+(Q_RETRY_SOURCES), and that turn skips both checks.
 Neither check proves that the pages answer the question: the evidence check proves that
 the quoted sentence is in the context, and the judge is a model whose answer nothing
 checks.

@@ -12,17 +12,20 @@ from types import SimpleNamespace
 import pytest
 
 from domain.chat import preretrieval
-from domain.chat.guardrail import strip_refused_exchanges
+from domain.chat.guardrail import count_refused, mark_refused_exchanges, strip_refused_exchanges
+from domain.chat.history import model_history
 from domain.chat.preretrieval import pre_retrieval_answer
 from domain.chat.refusal import (
     Refusal,
     RefusalCause,
     fixed_sentence,
     is_refusal,
+    names_refusal,
     order_suggestions,
     render,
     roster_suggestions,
     search_suggestions,
+    without_fixed_sentence,
 )
 
 DEMO = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "wikis" / "finanzas-argentinas"
@@ -55,6 +58,95 @@ def test_each_cause_opens_with_its_own_sentence(language, cause, opening):
     text = render(Refusal(cause, term="cedears", document="12 Cauciones.docx"), language)
     assert text.startswith(opening)
     assert is_refusal(text)
+
+
+# ── The model's fixed sentence: signs around it, and its place in the answer ──
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("wrapped", [
+    "{}", "«{}»", '"{}"', "“{}”", "**{}**", "> {}", "\n\n> **«{}»**",
+])
+def test_the_signs_around_the_fixed_sentence_do_not_count(language, wrapped):
+    text = wrapped.format(fixed_sentence(language))
+    assert is_refusal(text)
+    assert preretrieval.is_model_refusal(text, language)
+    assert names_refusal(text)
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("wrapped", ["«{}».", '"{}".', "**{}**.", "“{}”.", "«{}»", "{}", "«{}».\n\nOtra cosa."])
+def test_the_full_stop_can_be_outside_the_closing_marks_or_missing(language, wrapped):
+    text = wrapped.format(fixed_sentence(language).rstrip("."))
+    assert is_refusal(text)
+    assert preretrieval.is_model_refusal(text, language)
+    assert names_refusal(text)
+
+
+@pytest.mark.parametrize("language, more", [("es", " sobre bonos, pero hay un dato."),
+                                            ("en", " about bonds, but there is a figure."),
+                                            ("es", "» sobre bonos."), ("es", ", pero sí otra cosa.")])
+def test_a_longer_sentence_is_not_a_refusal(language, more):
+    text = fixed_sentence(language).rstrip(".") + more
+    assert not is_refusal(text)
+    assert not preretrieval.is_model_refusal(text, language)
+    assert names_refusal(text)
+    assert without_fixed_sentence(text) == text
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("text, rest", [
+    ("Un dato.\n\n{S}", "Un dato."),
+    ("Un dato.\n\n«{s}».\n\nOtro dato.", "Un dato.\n\nOtro dato."),
+    ("Un dato. {S} Otro dato.", "Un dato. Otro dato."),
+    ("Un dato. **{S}**", "Un dato."),
+    ("**Nota. {S}** Otro dato.", "**Nota.** Otro dato."),
+    ("**{S} Además.** Otro.", "**Además.** Otro."),
+    ("Lista:\n\n- {S}\n- un dato", "Lista:\n\n- un dato"),
+    ("> {S}\n\nUn dato.", "Un dato."),
+    ("Un dato. {s}", "Un dato."),
+    ("{S}", ""),
+    ("El texto dice «{s}».", "El texto dice «{s}»."),
+])
+def test_the_fixed_sentence_is_cut_without_leaving_broken_text(language, text, rest):
+    sentence = fixed_sentence(language)
+    fill = {"S": sentence, "s": sentence.rstrip(".")}
+    assert without_fixed_sentence(text.format(**fill)) == rest.format(**fill)
+
+
+@pytest.mark.parametrize("language, note", [("es", "[pregunta anterior sin respuesta]"),
+                                            ("en", "[earlier question, not answered]")])
+def test_the_history_of_the_model_leaves_out_the_fixed_sentence(language, note):
+    sentence = fixed_sentence(language)
+    partial = SimpleNamespace(role="assistant", content=f"Un dato.\n\n{sentence}", context=())
+    only_code = SimpleNamespace(role="assistant", content=f"- {sentence}\n\nReferencia: ninguna.", context=())
+    whole = SimpleNamespace(role="assistant", content=sentence, context=())
+    prior = [partial, only_code, whole]
+    assert [m.content for m in mark_refused_exchanges(prior, language)] == ["Un dato.", note, note]
+    assert count_refused(prior) == 2
+    assert partial.content.endswith(sentence)          # the stored conversation does not change
+    assert [m.parts[0].content for m in model_history(prior, language)] == ["Un dato.", note, note]
+
+
+@pytest.mark.parametrize("language, before", [("es", "Lo siento. "), ("en", "I am sorry. ")])
+def test_a_text_before_the_fixed_sentence_searches_but_does_not_refuse(language, before):
+    for text in (before + fixed_sentence(language),
+                 f"A partial answer.\n\n{fixed_sentence(language)}",
+                 # The sentence goes on: the model changed its final period.
+                 before + fixed_sentence(language).rstrip(".") + ", sorry."):
+        assert not is_refusal(text)
+        assert not preretrieval.is_model_refusal(text, language)
+        assert names_refusal(text)
+
+
+@pytest.mark.parametrize("language, text", [
+    ("es", "No encontré la respuesta en internet."),
+    ("en", "I did not find the answer on the internet."),
+    ("es", ""),
+])
+def test_another_sentence_is_neither_a_refusal_nor_a_search(language, text):
+    assert not is_refusal(text)
+    assert not preretrieval.is_model_refusal(text, language)
+    assert not names_refusal(text)
 
 
 def test_blacklist_refusal_carries_no_suggestions():

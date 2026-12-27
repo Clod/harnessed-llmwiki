@@ -120,7 +120,12 @@ fuente.](imagenes/02_1-respuesta.png)
   modelo no encuentra la respuesta en las páginas, el código busca en los
   documentos de `sources/`. Después llama otra vez al modelo con esos pasajes.
   La respuesta termina entonces con el aviso «Esta respuesta proviene de un
-  documento fuente sin página curada del wiki; verificá.».
+  documento fuente sin página curada del wiki; verificá.». También busca en los
+  documentos cuando la respuesta dice, en cualquier parte, que no encontró el
+  dato. La segunda respuesta reemplaza a la primera. Pero si la segunda es un
+  rechazo y la primera no empezaba con esa frase, se muestra la primera. En las
+  preguntas siguientes, el modelo vuelve a leer las respuestas anteriores sin
+  esa frase; la pantalla no cambia.
 - **Oraciones sin respaldo.** Con **Verificar las oraciones** marcado, el
   verificador local compara cada oración de la respuesta con los pasajes que
   leyó el modelo. Una oración que ningún pasaje respalda aparece con fondo

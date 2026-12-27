@@ -35,7 +35,7 @@ flowchart LR
 | Workflow | What it holds |
 | --- | --- |
 | **Input** (both modes) | The input guardrails: the history of the turn, the blacklist and, in pre-retrieval mode, the coverage of the question and the retrieval of the text the prompt injects. A question refused here never reaches the model. |
-| **Model** (pre-retrieval mode) | The calls to the model: the answer from the wiki pages, an optional check that the pages answer the question, and a second call with the source fragments when the model found nothing in the pages. In agent mode, the agent runs here with its tools. |
+| **Model** (pre-retrieval mode) | The calls to the model: the answer from the wiki pages, an optional check that the pages answer the question, and a second call with the source fragments when the answer says anywhere, with the fixed refusal sentence, that the pages do not hold it. The first answer is kept when the second round ends in a refusal and it did not open with that sentence. In agent mode, the agent runs here with its tools. |
 | **Output** (both modes) | The output guardrails: the evidence check, the figure check, the advisory table, the citations and the refusal. |
 
 Why it matters:

@@ -35,6 +35,27 @@ branch whose condition is true chooses the next node. Three files hold the workf
   them with edges and decisions.
 - **`base/domain/chat/refusal.py`** holds the text of each refusal, in English and in Spanish.
 
+## Before you write it: what a mistake costs
+
+A check can be wrong in two directions: it says yes when the answer is no, or no when the
+answer is yes. Decide first what each mistake costs the user. That decides how strict the
+check is: lenient to search, strict to refuse.
+
+The fixed refusal sentence of the model is used in two decisions, with two tests:
+
+| Decision | What a wrong yes costs | Test |
+|---|---|---|
+| Search the source documents (Q_RETRY_SOURCES) | One more call to the model. A second answer that is not a refusal replaces the first | The sentence anywhere in the answer (`refusal.names_refusal`) |
+| Show a refusal (Q_MODEL_REFUSED) | A good answer is hidden | The sentence opens the answer; quotes and bold around it do not count (`preretrieval.is_model_refusal`) |
+
+A cheap first decision must not undo the strict one. When the second round ends in a refusal
+and the first answer did not open with the sentence, the first answer is shown
+(Q_KEEP_FIRST).
+
+In the example below, a refusal for a text that is not an email address costs the user the
+answer. A missed address sends personal data to the model. Write the pattern for the
+mistake that costs more in your deployment.
+
 ## Step 1. Write the check
 
 In `catalog.py`, next to the blacklist step, add the test and the step. The step records its
@@ -186,7 +207,7 @@ Each failure maps to one of the changes below.
 | `test_workflow_diagrams_doc.py` | `docs/workflow_diagrams.md` with the graphs | `uv run python scripts/workflow_diagrams.py` |
 | `test_workflow_input_checks.py`, `test_model_calls_characterization.py` | The path of each example question, node by node | Add `Q_HAS_EMAIL` after `Q_NORMALIZE` in the expected paths |
 | `test_audit.py` (short text) | The nodes of the graphs with the short texts of the audit page | One entry per node in `base/domain/chat/workflow/node_texts.py` |
-| `test_audit.py` (branch count) | The number of labelled branches of the four graphs | 57 becomes 59: the new decision has two branches |
+| `test_audit.py` (branch count) | The number of labelled branches of the four graphs | 59 becomes 61: the new decision has two branches |
 | `test_i18n.py` | The texts marked with `N_` with the Spanish catalog | `uv run --group web python -m web.i18n_extract`, then the Spanish text of the four new messages in `web/locale/es/LC_MESSAGES/messages.po` |
 
 The rows of `docs/query_nodes.md` follow the format of the table:

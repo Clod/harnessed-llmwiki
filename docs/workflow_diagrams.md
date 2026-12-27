@@ -30,7 +30,7 @@ flowchart TD
   wf_end@{ shape: fr-circ }
   C_COUNT_HISTORY["C_COUNT_HISTORY · History of the turn counted: prior messages, refused ones, messages the model receives"]
   C_WHICH_MODE["C_WHICH_MODE · Mode of the turn"]
-  C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept"]
+  C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept; the fixed sentence left out of the others"]
   C_DROP_TABLES["C_DROP_TABLES · Advisory tables removed from the history"]
   C_TRIM_TURNS["C_TRIM_TURNS · History trimmed to the last turns"]
   C_ORIGIN_LINES["C_ORIGIN_LINES · Origin line added to the answers of the history that read data, pages or documents"]
@@ -175,8 +175,9 @@ flowchart TD
 ## Pre-retrieval, model
 
 The model workflow of the pre-retrieval mode calls the model with the prompt
-that the input workflow built and, when the model refused with the wiki pages,
-searches the source documents and calls the model again with their fragments.
+that the input workflow built and, when the answer with the wiki pages contains
+the fixed refusal sentence, searches the source documents and calls the model
+again with their fragments.
 
 ```mermaid
 flowchart TD
@@ -187,8 +188,8 @@ flowchart TD
   Q_AGENT_FRAGMENTS["Q_AGENT_FRAGMENTS · Source fragments given to the model"]
   Q_AGENT_PAGES["Q_AGENT_PAGES · Wiki pages given to the model, which writes the answer"]
   Q_AGENT_TOOLS["Q_AGENT_TOOLS · No page given: the dataset named by the question, and the data tools"]
-  after_Q_AGENT_PAGES{"Did the model refuse with the wiki pages?"}
-  Q_RETRY_SOURCES["Q_RETRY_SOURCES · The model refused with the wiki pages: search the source documents and ask again"]
+  after_Q_AGENT_PAGES{"Does the answer with the wiki pages contain the fixed refusal sentence?"}
+  Q_RETRY_SOURCES["Q_RETRY_SOURCES · The answer has the fixed refusal sentence: search the source documents and ask again"]
   relevance{"How is it checked that the wiki pages answer the question?"}
   Q_EVIDENCE_QUOTE["Q_EVIDENCE_QUOTE · Is the sentence that the answer quotes in the wiki pages?"]
   Q_JUDGE_PAGES["Q_JUDGE_PAGES · A separate call to the model: do the wiki pages answer the question?"]
@@ -204,7 +205,7 @@ flowchart TD
   Q_AGENT_FRAGMENTS --> wf_end
   Q_AGENT_PAGES --> after_Q_AGENT_PAGES
   Q_AGENT_TOOLS --> wf_end
-  after_Q_AGENT_PAGES -->|"the model refused"| Q_RETRY_SOURCES
+  after_Q_AGENT_PAGES -->|"contains the fixed refusal sentence"| Q_RETRY_SOURCES
   after_Q_AGENT_PAGES -->|"the model answered"| relevance
   relevance -->|"no check"| wf_end
   Q_RETRY_SOURCES --> after_Q_RETRY_SOURCES
@@ -236,6 +237,7 @@ flowchart TD
   after_Q_MODEL_REFUSED{"Does the answer open with the fixed refusal sentence?"}
   after_Q_TOOL_EVIDENCE{"Did a data tool return evidence?"}
   Q_ADVISORY_TABLE["Q_ADVISORY_TABLE · Advisory table appended, when the advisory tool returned one"]
+  Q_KEEP_FIRST["Q_KEEP_FIRST · The second answer was a refusal: the first answer is kept"]
   R_MODEL["R_MODEL · Refusal: the model did not find the answer"]
   R_NO_EVIDENCE["R_NO_EVIDENCE · Refusal: no evidence behind the answer"]
   R_UNSUPPORTED["R_UNSUPPORTED · Refusal: the answer is not grounded in the source document"]
@@ -259,10 +261,13 @@ flowchart TD
   Q_TOOL_EVIDENCE --> after_Q_TOOL_EVIDENCE
   after_Q_IS_GROUNDED -->|"answer grounded in the fragments"| Q_MODEL_REFUSED
   after_Q_TOOL_EVIDENCE -->|"a data tool returned evidence"| Q_MODEL_REFUSED
+  after_Q_IS_GROUNDED -->|"not grounded, and the first answer did not open with the sentence"| Q_KEEP_FIRST
   after_Q_IS_GROUNDED -->|"answer not grounded in the fragments"| R_UNSUPPORTED
   after_Q_MODEL_REFUSED -->|"does not open with the fixed refusal sentence"| Q_ADVISORY_TABLE
+  after_Q_MODEL_REFUSED -->|"opens with the sentence, and the first answer did not"| Q_KEEP_FIRST
   after_Q_MODEL_REFUSED -->|"opens with the fixed refusal sentence"| R_MODEL
   after_Q_TOOL_EVIDENCE -->|"no data tool returned evidence"| R_NO_EVIDENCE
+  Q_KEEP_FIRST --> Q_ADVISORY_TABLE
   Q_ADVISORY_TABLE --> Q_OFFER_KEYS
   R_MODEL --> wf_end
   R_NO_EVIDENCE --> wf_end
@@ -290,7 +295,7 @@ flowchart TD
   wf_end@{ shape: fr-circ }
   C_COUNT_HISTORY["C_COUNT_HISTORY · History of the turn counted: prior messages, refused ones, messages the model receives"]
   C_WHICH_MODE["C_WHICH_MODE · Mode of the turn"]
-  C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept"]
+  C_MARK_REFUSED["C_MARK_REFUSED · Refused answers replaced by a note in the history; their questions kept; the fixed sentence left out of the others"]
   C_DROP_TABLES["C_DROP_TABLES · Advisory tables removed from the history"]
   C_TRIM_TURNS["C_TRIM_TURNS · History trimmed to the last turns"]
   C_ORIGIN_LINES["C_ORIGIN_LINES · Origin line added to the answers of the history that read data, pages or documents"]

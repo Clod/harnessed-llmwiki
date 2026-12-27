@@ -36,7 +36,7 @@ flowchart LR
 | Flujo | Qué contiene |
 | --- | --- |
 | **Entrada** (ambos modos) | Las salvaguardas de entrada: el historial del turno, la lista negra y, en el modo de recuperación previa, la cobertura de la pregunta y la recuperación del texto que el prompt inyecta. Una pregunta rechazada acá nunca llega al modelo. |
-| **Modelo** (modo de recuperación previa) | Las llamadas al modelo: la respuesta a partir de las páginas de la wiki, una comprobación opcional de que las páginas responden la pregunta, y una segunda llamada con los fragmentos de las fuentes cuando el modelo no encontró nada en las páginas. En el modo agente, acá corre el agente con sus herramientas. |
+| **Modelo** (modo de recuperación previa) | Las llamadas al modelo: la respuesta a partir de las páginas de la wiki, una comprobación opcional de que las páginas responden la pregunta, y una segunda llamada con los fragmentos de las fuentes cuando la respuesta dice en cualquier parte, con la frase fija de rechazo, que las páginas no traen el dato. Se conserva la primera respuesta si la segunda vuelta termina en un rechazo y aquella no empezaba con la frase. En el modo agente, acá corre el agente con sus herramientas. |
 | **Salida** (ambos modos) | Las salvaguardas de salida: la comprobación de evidencia, la comprobación de cifras, la tabla de asesoramiento, las citas y la negativa. |
 
 Por qué importa:

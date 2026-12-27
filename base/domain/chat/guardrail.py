@@ -35,7 +35,7 @@ from pydantic_ai.messages import ModelMessage, ToolReturnPart
 # The submodule, not the package: importing `domain.chat` runs agent.py, which imports
 # the chat tools, which import this module. A name taken from the package here would
 # meet it half-initialised and raise ImportError.
-from domain.chat.refusal import is_refusal
+from domain.chat.refusal import is_refusal, without_fixed_sentence
 
 # Refusal text, by wiki language. Must match the system prompt's exact phrase.
 # What the system could not do, not what the wiki holds: "Eso no está en mi base de
@@ -151,9 +151,30 @@ def refused_note(language: str | None) -> str:
     return REFUSED_NOTE.get((language or "en")[:2], REFUSED_NOTE["en"])
 
 
+def _remembered(message) -> str | None:
+    """The content of `message` as the history of the model keeps it: None when the note
+    replaces it. An answer that is not a refusal loses the fixed refusal sentence: the
+    model reads its earlier answers, and imitates them."""
+    # Imported here: `domain.verify.checkable` imports the refusal texts of this module.
+    from domain.verify.checkable import is_citation_line
+
+    if _is_refused(message):
+        return None
+    content = getattr(message, "content", "")
+    if getattr(message, "role", None) != "assistant" or not content:
+        return content
+    rest = without_fixed_sentence(content)
+    if rest == content or any(
+        any(c.isalnum() for c in line) and not is_citation_line(line) for line in rest.split("\n")
+    ):
+        return rest
+    return None                 # only the sentence and the reference lines of the code
+
+
 def mark_refused_exchanges(messages: list, language: str | None = None) -> list:
     """The messages with each refusal replaced by the note of `language`; the question
-    that got the refusal stays.
+    that got the refusal stays. The other answers lose the fixed refusal sentence, and
+    one with nothing else becomes the note too. The given messages are not changed.
 
     A citation-less refusal left in the history made the model answer the next
     question without a citation too (verified with the refusal text in the history).
@@ -161,22 +182,27 @@ def mark_refused_exchanges(messages: list, language: str | None = None) -> list:
     «¿Y la carroza?» had nothing to be rewritten from. The note keeps the question
     and the turn order, and gives the model no prose of its own to imitate.
 
-    A replaced message keeps its other fields; its passages (`context`) are emptied,
-    so no origin line is added to the note.
+    A message replaced by the note keeps its other fields; its passages (`context`) are
+    emptied, so no origin line is added to the note. An answer that only loses the
+    sentence keeps its passages.
     """
     note = refused_note(language)
     marked = []
     for m in messages:
-        if not _is_refused(m):
+        content = _remembered(m)
+        if content == getattr(m, "content", "") and content is not None:
             marked.append(m)
-        elif is_dataclass(m) and not isinstance(m, type):
-            fields = {"content": note, **({"context": ()} if hasattr(m, "context") else {})}
+            continue
+        fields: dict = {"content": note if content is None else content}
+        if content is None and hasattr(m, "context"):
+            fields["context"] = ()
+        if is_dataclass(m) and not isinstance(m, type):
             marked.append(replace(m, **fields))
         else:
-            marked.append(SimpleNamespace(role="assistant", content=note, context=()))
+            marked.append(SimpleNamespace(**{"role": "assistant", "context": getattr(m, "context", ()), **fields}))
     return marked
 
 
 def count_refused(messages: list) -> int:
-    """The number of refusals among `messages`."""
-    return sum(1 for m in messages if _is_refused(m))
+    """The number of messages that `mark_refused_exchanges` replaces by the note."""
+    return sum(1 for m in messages if _remembered(m) is None)

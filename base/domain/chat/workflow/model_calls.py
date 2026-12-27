@@ -8,9 +8,10 @@ the model answered with the wiki pages, the check chosen for the turn
 (`PreRetrievalTurn.relevance`, `domain/chat/relevance.py`) decides whether the pages answer
 the question: none, the evidence quote (Q_EVIDENCE_QUOTE) or the judge (Q_JUDGE_PAGES).
 A failed check marks the turn (`relevance_failed`): the answer stays, and the output
-workflow appends a warning (Q_RELEVANCE_WARNING). Mark, don't block. Only a refusal of the
-model searches the source documents (Q_RETRY_SOURCES) and, with fragments, calls the model
-again under Q_AGENT_FRAGMENTS. The output workflow then checks the last answer.
+workflow appends a warning (Q_RELEVANCE_WARNING). Mark, don't block. Only the fixed refusal
+sentence of the model, anywhere in the answer (`refusal.names_refusal`), searches the source
+documents (Q_RETRY_SOURCES) and, with fragments, calls the model again under
+Q_AGENT_FRAGMENTS. The output workflow then checks the last answer.
 
 The steps call `preretrieval.call_agent` and `preretrieval.search_sources_for_retry`, which
 record the nodes in the trace, as the code between the two workflows recorded them before
@@ -27,6 +28,7 @@ from typing import Any
 from pydantic_graph import GraphBuilder, StepContext
 
 from domain.chat import preretrieval, relevance
+from domain.chat.refusal import is_refusal, names_refusal
 from domain.chat.workflow.catalog import N_, register, trace_decisions
 from domain.chat.workflow.input_checks import AGENT_CALL_NODES, AGENT_LABELS
 
@@ -79,9 +81,14 @@ def _call_step(node: str):
 
 
 async def _retry(ctx: Ctx) -> ModelCalls:
-    """Q_RETRY_SOURCES: search the source documents after a refusal with the wiki pages."""
+    """Q_RETRY_SOURCES: search the source documents when the answer with the wiki pages has
+    the fixed refusal sentence."""
     calls = ctx.state
-    calls.found = preretrieval.search_sources_for_retry(calls.turn, calls.result.output, calls.on_context)
+    output = calls.result.output
+    first = calls.turn.keep_round(calls.result)
+    calls.found = preretrieval.search_sources_for_retry(calls.turn, output, calls.on_context)
+    if calls.found and not is_refusal(output):
+        calls.turn.first_round = first
     return calls
 
 
@@ -100,7 +107,7 @@ def _chosen(check: str):
 
 
 def _refused(calls: ModelCalls) -> bool:
-    return preretrieval.is_model_refusal(calls.result.output, calls.turn.language)
+    return names_refusal(calls.result.output)
 
 
 first_call = g.decision(node_id="model_call", note=N_("What text was injected into the prompt?"))
@@ -110,8 +117,8 @@ for _node, _label in zip(AGENT_CALL_NODES, AGENT_LABELS, strict=True):
 g.add(
     g.edge_from(g.start_node).to(first_call),  # pyright: ignore[reportArgumentType]  # pyright types the loop above as if it could add no branch
     g.edge_from(call_steps["Q_AGENT_PAGES"]).to(
-        g.decision(node_id="after_Q_AGENT_PAGES", note=N_("Did the model refuse with the wiki pages?"))
-        .branch(g.match(ModelCalls, matches=_refused).label(N_("the model refused")).to(retry))
+        g.decision(node_id="after_Q_AGENT_PAGES", note=N_("Does the answer with the wiki pages contain the fixed refusal sentence?"))
+        .branch(g.match(ModelCalls, matches=_refused).label(N_("contains the fixed refusal sentence")).to(retry))
         .branch(g.match(ModelCalls).label(N_("the model answered")).to(
             g.decision(node_id="relevance", note=N_("How is it checked that the wiki pages answer the question?"))
             .branch(g.match(ModelCalls, matches=_chosen(relevance.EVIDENCE)).label(N_("evidence quote")).to(evidence))

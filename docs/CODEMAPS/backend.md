@@ -52,7 +52,7 @@ relevance.py     the evidence-quote and judge checks of the injected pages
 postprocess.py   the advisory table, the citation, the injected-page note
 figure_check.py  the figure check of the prose (C_FIGURES)
 refusal.py       the refusals, each with its cause and suggested pages
-history.py       the history a turn sends: refused turns marked, tables dropped
+history.py       the history a turn sends: refused turns marked, fixed sentence cut, tables dropped
 config.py        load_config: wiki_config.toml; config_writer.py, settings_writer.py write it
 ```
 
