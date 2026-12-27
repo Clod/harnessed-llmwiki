@@ -113,6 +113,15 @@ wiki/concepts/calcium.md.](images/02_1-answer.png)
   `wiki/concepts/calcium.md`. Both names are links.
 - **The line under the answer** names the mode and counts the tokens of the
   turn and of the whole conversation.
+- **Source document warning.** In the pre-retrieval mode, when the model does
+  not find the answer in the pages, the code searches the documents of
+  `sources/`. Then it calls the model again with those passages. The answer then
+  ends with a warning: it comes from a source document with no curated wiki
+  page, so verify it. The code also searches the documents when the answer says,
+  anywhere, that it did not find the datum. The second answer replaces the first.
+  But if the second answer is a refusal and the first one did not open with that
+  sentence, the first one is shown. In the next questions, the model reads the
+  earlier answers again without that sentence; the screen does not change.
 - **Unsupported sentences.** With **Verify the sentences** ticked, the local
   verifier compares each sentence of the answer with the passages the model
   read. A sentence that no passage supports appears with a yellow background.

@@ -174,7 +174,8 @@ def model_history(messages: Sequence[Any], language: str | None = None) -> list:
     A citation-less refusal left in the context primes the model to answer the
     next question without a citation too (verified), so each refusal is replaced
     by a fixed note before the history is trimmed and converted; its question
-    stays, so a follow-up keeps its topic (`mark_refused_exchanges`). An assistant turn that
+    stays, so a follow-up keeps its topic (`mark_refused_exchanges`). Any other answer loses
+    the fixed refusal sentence of the model, if it holds it. An assistant turn that
     read data, pages or documents ends with its origin lines (`origin_lines`): the history
     has no tool call and no injected context, so without the lines the model calls the
     figures and the statements of a past answer unsupported.
@@ -183,7 +184,7 @@ def model_history(messages: Sequence[Any], language: str | None = None) -> list:
 
 
 def history_counts(prior: Sequence[Any], language: str | None = None) -> dict:
-    """The counts that node C_COUNT_HISTORY records: the prior messages, the refusals
+    """The counts that node C_COUNT_HISTORY records: the prior messages, the answers
     `mark_refused_exchanges` replaced by a note, and the messages the model receives."""
     prior = list(prior)
     return dict(

@@ -55,6 +55,14 @@ answer is thrown away and replaced with a refusal. That leaves the
 trickier case — it found *something*, but that something does not support the
 answer — which is the next point.
 
+In Pre-retrieval mode, the model says with a fixed sentence that the pages it received do
+not hold the answer. That notice starts another search, in the source documents, before any
+refusal. The rule is lenient to search, strict to refuse: the sentence anywhere in the answer
+starts the search, because a mistake costs one more call, and a second answer that is not a
+refusal replaces the first. A refusal is shown only when the sentence opens the answer,
+because a mistake would hide a good answer. For the same reason, when the second round ends
+in a refusal and the first answer did not open with the sentence, the first answer is kept.
+
 ---
 
 ## 2. False grounding: an excuse to say what it already knew

@@ -87,9 +87,9 @@ flowchart TD
 
 | ID | What it does | Code | Trace | Status |
 |---|---|---|---|---|
-| C_COUNT_HISTORY | Counts the history of the turn: the prior messages, the refusals that C_MARK_REFUSED replaces by a note, and the messages that the model receives. In the pre-retrieval and agent modes, C_COUNT_HISTORY is the first node of the input workflow and counts the history as `model_history` builds the history; C_MARK_REFUSED, C_DROP_TABLES, C_TRIM_TURNS and C_ORIGIN_LINES build the history, one step per node. In the streaming mode, the model receives every prior message as written (`plain_history`), with no message removed and no line added, and `refused_marked` is 0 | `base/domain/chat/workflow/catalog.py`, `history_counts`; `base/domain/chat/history.py`, `history_counts`, `model_history`; `base/services/chat.py`, `chat_turn_stream_with_context`, `plain_history` | `prior_messages`, `refused_marked`, `history_messages` | code |
+| C_COUNT_HISTORY | Counts the history of the turn: the prior messages, the answers that C_MARK_REFUSED replaces by a note, and the messages that the model receives. In the pre-retrieval and agent modes, C_COUNT_HISTORY is the first node of the input workflow and counts the history as `model_history` builds the history; C_MARK_REFUSED, C_DROP_TABLES, C_TRIM_TURNS and C_ORIGIN_LINES build the history, one step per node. In the streaming mode, the model receives every prior message as written (`plain_history`), with no message removed and no line added, and `refused_marked` is 0 | `base/domain/chat/workflow/catalog.py`, `history_counts`; `base/domain/chat/history.py`, `history_counts`, `model_history`; `base/services/chat.py`, `chat_turn_stream_with_context`, `plain_history` | `prior_messages`, `refused_marked`, `history_messages` | code |
 | C_WHICH_MODE | Records the mode of the turn and its search mode: `lexical`, `vector` or `hybrid`. In the pre-retrieval and agent modes, C_WHICH_MODE is the second node of the input workflow; in the streaming mode, `chat_turn_stream_with_context` records C_WHICH_MODE | `base/domain/chat/workflow/catalog.py`, `mode`; `base/services/chat.py`, `chat_turn_with_context`, `chat_turn_stream_with_context` | `mode`, `search` | code |
-| C_MARK_REFUSED | Replaces every refused answer of the history with the note «[pregunta anterior sin respuesta]» (in English, «[earlier question, not answered]»); the question that got the refusal stays, so a follow-up keeps its topic. Runs in the input workflows of the pre-retrieval and agent modes | `base/domain/chat/guardrail.py`, `mark_refused_exchanges`, `REFUSED_NOTE`; `base/domain/chat/workflow/catalog.py`, `strip_refused` | `refused_marked` | code |
+| C_MARK_REFUSED | Replaces every refused answer of the history with the note «[pregunta anterior sin respuesta]» (in English, «[earlier question, not answered]»); the question that got the refusal stays, so a follow-up keeps its topic. An answer that is not a refusal but holds the fixed refusal sentence loses that sentence and keeps the rest; with nothing else left, the note replaces it. The screen, the stored conversation and the exports do not change. Runs in the input workflows of the pre-retrieval and agent modes | `base/domain/chat/guardrail.py`, `mark_refused_exchanges`, `REFUSED_NOTE`; `base/domain/chat/refusal.py`, `without_fixed_sentence`; `base/domain/chat/workflow/catalog.py`, `strip_refused` | `refused_marked` | code |
 | C_DROP_TABLES | Replaces the advisory table of each answer of the history with a placeholder line; the model can call the advisory tool again. Runs in the input workflows of the pre-retrieval and agent modes | `base/domain/chat/history.py`, `compact_tables`; `base/domain/chat/workflow/catalog.py`, `compact_tables` | `compacted` | code |
 | C_TRIM_TURNS | Keeps the last `max_turns` turns of the history, 3 by default. Runs in the input workflows of the pre-retrieval and agent modes | `base/domain/chat/history.py`, `cap_turns`, `DEFAULT_MAX_TURNS`; `base/domain/chat/workflow/catalog.py`, `trim_turns` | `trimmed`, `max_turns` | code |
 | C_ORIGIN_LINES | Builds the history that the model receives; an answer that read data ends with the line that names the dataset or the tool that the figures came from, and an answer that read pages or source documents ends with the line that names them. Runs in the input workflows of the pre-retrieval and agent modes | `base/domain/chat/history.py`, `with_origin_lines`, `data_origin`, `text_origin`; `base/domain/chat/workflow/catalog.py`, `origin_lines` | `origin_lines`, `history_messages` | code |
@@ -155,13 +155,15 @@ Two kinds of node send a request to the model:
   question with no wiki page (Q_AGENT_TOOLS) receives the rows of Q_KEY_ROWS or the key
   names of Q_KEY_NAMES when the question names a dataset category, and nothing otherwise;
   the model keeps the data tools of section 5.
-- **Q_RETRY_SOURCES** runs after Q_AGENT_PAGES when the answer opens with the fixed
-  refusal sentence, the test of Q_MODEL_REFUSED. The datum can be only in a source
+- **Q_RETRY_SOURCES** runs after Q_AGENT_PAGES when the fixed refusal sentence is anywhere
+  in the answer (`names_refusal`). A mistake here costs one more call, and a second answer
+  that is not a refusal replaces the first. The datum can be only in a source
   document: «¿En qué se convertían los lacayos de Cenicienta a la medianoche?» gets the
   page of Cenicienta, and the lizards are only in `La Cenicienta.pdf`. The code searches
   the source documents as Q_SEARCH_SOURCES does, and calls the model again with the
   fragments (Q_AGENT_FRAGMENTS); the output workflow checks that Tier-2 answer. With no
-  fragment, the output workflow checks the refusal and ends in R_MODEL. The retry is a
+  fragment, the output workflow checks the first answer: it ends in R_MODEL when the answer
+  opens with the sentence, and shows the answer otherwise. The retry is a
   retrieval, not a check: like the calls to the model, it is a step of the model workflow.
 
 Three nodes of the output workflow use a fixed text or a threshold:
@@ -169,8 +171,16 @@ Three nodes of the output workflow use a fixed text or a threshold:
 - **Q_IS_GROUNDED** stems the content words of the answer and counts the fraction that
   the fragments contain. The answer is grounded when the fraction is at least
   `min_coverage`, 0.2 by default.
+- **Q_KEEP_FIRST** runs when the second round ends in a refusal (the answer would end in
+  R_MODEL or R_UNSUPPORTED) and the first answer did not open with the fixed sentence. The
+  first answer goes on to Q_ADVISORY_TABLE with its own pages, run messages and passages,
+  without the source-document warning, and the second answer is dropped. The tokens of both
+  calls count.
 - **Q_MODEL_REFUSED** looks for the fixed refusal sentence at the start of the answer:
-  «No encontré la respuesta en el texto que recibí de la wiki.» in Spanish.
+  «No encontré la respuesta en el texto que recibí de la wiki.» in Spanish. Quotes, bold and
+  a block quote around the sentence do not count, and the full stop can be after the closing
+  quote. A longer sentence that starts with the same words does not count. This test is stricter than the one of
+  Q_RETRY_SOURCES, because a mistake would hide a good answer.
 - **Q_SOURCE_WARNING** appends the Tier-2 warning: «⚠️ Esta respuesta proviene de un
   documento fuente sin página curada del wiki; verificá.» in Spanish.
 
@@ -205,7 +215,7 @@ node that two workflows use is the same function in both workflows.
   call (Q_AGENT_FRAGMENTS). `_pre_retrieval_turn` runs the three workflows in order.
 - **The output workflow**, `graph` in
   `base/domain/chat/workflow/output_checks.py`, runs the checks of the answer
-  Q_IS_GROUNDED, Q_TOOL_EVIDENCE and Q_MODEL_REFUSED, the additions Q_ADVISORY_TABLE, Q_OFFER_KEYS, Q_CITE_TOOLS and Q_CITE_PAGES and Q_SOURCE_WARNING, the figure check C_FIGURES
+  Q_IS_GROUNDED, Q_TOOL_EVIDENCE and Q_MODEL_REFUSED, the step Q_KEEP_FIRST, the additions Q_ADVISORY_TABLE, Q_OFFER_KEYS, Q_CITE_TOOLS and Q_CITE_PAGES and Q_SOURCE_WARNING, the figure check C_FIGURES
   (section 1) and Q_SHOWN. The output workflow ends in the answer or in a refusal
   (R_UNSUPPORTED, R_NO_EVIDENCE, R_MODEL). Its state, `AnswerChecks`
   (`base/domain/chat/workflow/catalog.py`), holds the answer of the agent and the
@@ -249,7 +259,7 @@ Each workflow declares the list of the catalog nodes that the workflow runs
 | Q_AGENT_PAGES | Injects the wiki pages, with the dataset rows of Q_KEY_ROWS or the key names of Q_KEY_NAMES; the model answers from the injected text | `base/domain/chat/preretrieval.py`, `_answer_node`, `call_agent`; the template: `prompts/inject_template.en.md` | `tier`, `context_chars`, `prompt` (a payload file), `raw_output` | code |
 | Q_AGENT_COLLECTION | Injects `overview.md` and `index.md`; the model answers from the injected text | `base/domain/chat/preretrieval.py`, `_answer_node`, `call_agent` | `tier`, `context_chars`, `prompt` (a payload file), `raw_output` | code |
 | Q_AGENT_TOOLS | Injects the dataset that the question names (Q_KEY_ROWS or Q_KEY_NAMES), or nothing when the question names no dataset category; the model keeps the data tools of section 5 | `base/domain/chat/preretrieval.py`, `_answer_node`, `call_agent` | `tier`, `context_chars`, `prompt` (a payload file), `raw_output` | code |
-| Q_RETRY_SOURCES | The answer of Q_AGENT_PAGES opens with the fixed refusal sentence: searches the source documents by the text of Q_SEARCH_SOURCES, plus the title of the open page when a page is open; with fragments, Q_AGENT_FRAGMENTS calls the model again with them, after the open page | `base/domain/chat/preretrieval.py`, `search_sources_for_retry`, `is_model_refusal`, `source_query`; `base/domain/chat/workflow/model_calls.py` | `refused_output`, `fts_query`, `fragments`, and the search attributes of Q_SEARCH_SOURCES | code |
+| Q_RETRY_SOURCES | The answer of Q_AGENT_PAGES has the fixed refusal sentence anywhere: searches the source documents by the text of Q_SEARCH_SOURCES, plus the title of the open page when a page is open; with fragments, Q_AGENT_FRAGMENTS calls the model again with them, after the open page | `base/domain/chat/preretrieval.py`, `search_sources_for_retry`, `source_query`; `base/domain/chat/refusal.py`, `names_refusal`; `base/domain/chat/workflow/model_calls.py` | `refused_output`, `fts_query`, `fragments`, and the search attributes of Q_SEARCH_SOURCES | code |
 | Q_AGENT_FRAGMENTS | Injects the source fragments; the model answers from the injected text | `base/domain/chat/preretrieval.py`, `_answer_node`, `call_agent` | `tier`, `context_chars`, `prompt` (a payload file), `raw_output` | code |
 | Q_IS_GROUNDED | Checks that the answer is grounded in the fragments, with the stop words of the wiki's language, stemming and the configured threshold. Skipped for a refusal of the model, which goes to Q_MODEL_REFUSED first, and when the sentence verifier checks the answer (the checkbox «Verify the sentences» of the web interface, with the verifier installed): the verifier is then the only comparison of the answer against the fragments | `base/domain/chat/overlap.py`, `coverage`; `base/domain/chat/workflow/catalog.py`, `fragment_coverage` | `answer`, `coverage`, `min_coverage` | code |
 | Q_EVIDENCE_QUOTE | With the check «evidence quote», the prompt asks the answer to open with `Evidencia: «…»`, the sentence of the context that answers the question. Looks for that sentence in the injected context, ignoring case, spaces, quotes and markdown; a sentence of fewer than 4 words, `ninguna` or no evidence line fail, and the output workflow then runs Q_RELEVANCE_WARNING | `base/domain/chat/relevance.py`, `evidence_quote`, `quote_found`; `base/domain/chat/workflow/catalog.py`, `evidence_check`; the instruction: `prompts/relevance_evidence.en.md` | `quote`, `found` | code |
@@ -257,7 +267,8 @@ Each workflow declares the list of the catalog nodes that the workflow runs
 | Q_RELEVANCE_WARNING | The check of Q_EVIDENCE_QUOTE or Q_JUDGE_PAGES failed: appends to the answer a line that names the check and says that the wiki pages do not answer the question | `base/domain/chat/relevance.py`, `warning`; `base/domain/chat/workflow/catalog.py`, `relevance_warning` | `check` | code |
 | Q_SOURCE_WARNING | Appends the fixed Tier-2 warning to the answer | `base/domain/i18n.py`, `get_locale`; `base/domain/chat/workflow/catalog.py`, `tier2_warning` | no attributes | code |
 | Q_TOOL_EVIDENCE | Asks whether a data tool returned evidence. Runs only when nothing was injected: injected rows or key names ground the answer without a tool call | `base/domain/chat/guardrail.py`, `has_grounding`; `base/domain/chat/workflow/catalog.py`, `tool_evidence` | `answer` | code |
-| Q_MODEL_REFUSED | Asks whether the answer opens with the fixed refusal sentence of the model | `base/domain/chat/refusal.py`, `fixed_sentence`; `base/domain/chat/workflow/catalog.py`, `model_refusal` | `answer` | code |
+| Q_KEEP_FIRST | The second round ended in a refusal and the first answer did not open with the fixed sentence: restores the plan, the passages and the run messages of the first call, and drops the second answer | `base/domain/chat/workflow/catalog.py`, `keep_first`; `base/domain/chat/preretrieval.py`, `FirstRound`; `base/services/chat.py`, `chat_turn_with_context` | `cause`, `discarded_output` | code |
+| Q_MODEL_REFUSED | Asks whether the answer opens with the fixed refusal sentence of the model; quotes and bold around it do not count | `base/domain/chat/refusal.py`, `fixed_sentence`; `base/domain/chat/preretrieval.py`, `is_model_refusal`; `base/domain/chat/workflow/catalog.py`, `model_refusal` | `answer` | code |
 | Q_ADVISORY_TABLE | Appends the advisory table when the advisory tool returned one | `base/domain/chat/postprocess.py`, `answer_with_table`; `base/domain/chat/workflow/catalog.py`, `table` | `table_added` | code |
 | Q_OFFER_KEYS | Offers the keys with data when the model asked for a key without data | `base/domain/chat/preretrieval.py`, `offer_available_keys`; `base/domain/chat/workflow/catalog.py`, `keys` | `keys_offered` | code |
 | Q_CITE_TOOLS | `ensure_citation` adds the citation of the tools the model used; for injected dataset rows the code adds the dataset citation | `base/domain/chat/postprocess.py`, `ensure_citation`; `base/domain/chat/workflow/catalog.py`, `citation` | `citation_added` | code |
@@ -268,7 +279,7 @@ Each workflow declares the list of the catalog nodes that the workflow runs
 | R_NOTHING_FOUND | Refusal of cause 2b: the question names a topic of the wiki, and the searches found no text | `base/domain/chat/refusal.py`, `render`; `base/domain/chat/preretrieval.py`, `refuse`, `suggestions`; `base/domain/chat/workflow/catalog.py`, `refuse_nothing_found` | `cause`, `final_answer`, `suggestions` | code |
 | R_UNSUPPORTED | Refusal of cause 3: the Tier-2 answer is not grounded in the fragments; the refusal names the source document | `base/domain/chat/refusal.py`, `render`; `base/domain/chat/preretrieval.py`, `refuse`, `suggestions`; `base/domain/chat/workflow/catalog.py`, `refuse_unsupported` | `cause`, `final_answer`, `suggestions` | code |
 | R_NO_EVIDENCE | Refusal of cause 4: no tool returned evidence behind the answer | `base/domain/chat/refusal.py`, `render`; `base/domain/chat/preretrieval.py`, `refuse`, `suggestions`; `base/domain/chat/workflow/catalog.py`, `refuse_ungrounded` | `cause`, `final_answer`, `suggestions` | code |
-| R_MODEL | Refusal of cause 5: the model refused with the fixed sentence; the refusal keeps the text of the model, which states the cause, and adds the suggestions | `base/domain/chat/refusal.py`, `render`; `base/domain/chat/preretrieval.py`, `refuse`, `suggestions`; `base/domain/chat/workflow/catalog.py`, `refuse_model` | `cause`, `final_answer`, `suggestions` | code |
+| R_MODEL | Refusal of cause 5: the model refused with the fixed sentence (and there is no first answer to keep, Q_KEEP_FIRST); the refusal keeps the text of the model, which states the cause, and adds the suggestions | `base/domain/chat/refusal.py`, `render`; `base/domain/chat/preretrieval.py`, `refuse`, `suggestions`; `base/domain/chat/workflow/catalog.py`, `refuse_model` | `cause`, `final_answer`, `suggestions` | code |
 | S | Builds the suggestions of a refusal from the coverage roster or from the wiki search | `base/domain/chat/refusal.py`, `roster_suggestions`, `search_suggestions` | none: the result of S is the `suggestions` attribute of the R record | code |
 
 ## 3. Agent

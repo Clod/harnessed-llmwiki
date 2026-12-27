@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -9,7 +10,9 @@ from pydantic_ai import AgentRunResultEvent
 from pydantic_ai.messages import ModelRequest, PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta, ToolReturnPart
 from pydantic_ai.usage import RunUsage
 
+from domain.chat import preretrieval
 from domain.chat.guardrail import REFUSAL_EN
+from domain.chat.refusal import fixed_sentence
 from domain.tools.wiki_fs import create_page
 from services import chat
 from services.wiki import open_wiki, save_page
@@ -192,3 +195,27 @@ def test_streaming_reports_the_usage_of_the_run(wiki):
 
     last = run(collect())[-1]
     assert (last.input_tokens, last.output_tokens) == (120, 9)
+
+
+def test_the_stored_turn_is_the_first_answer_when_the_second_round_is_a_refusal(wiki, monkeypatch):
+    """The second round ends in a refusal (Q_KEEP_FIRST): the passages, the raw answer and
+    the table of the turn are the ones of the first round, and both calls count their tokens."""
+    sentence = fixed_sentence("en")
+    fragment = "[sources/tale.pdf]\nThe slipper was made of glass."
+    monkeypatch.setattr(preretrieval, "retrieve_source_chunks", lambda db, q, **k: [fragment])
+    rounds = [Agent(f"Cinderella lost a slipper.\n\n{sentence}", usage=(10, 1)),
+              Agent(sentence, tool_messages(), usage=(20, 2))]
+
+    class TwoRounds:
+        async def run(self, prompt, deps=None, message_history=None):
+            return await rounds.pop(0).run(prompt)
+
+    chat_agents = agents("unused")
+    chat_agents = replace(chat_agents, agent_pre_retrieval=TwoRounds())
+    result = run(chat.chat_turn_with_context(
+        wiki, chat_agents, [msg("user", "Who is Cinderella?")], mode=chat.PRE_RETRIEVAL))
+    assert rounds == [] and "Q_KEEP_FIRST" in [e["node"] for e in result.path]
+    assert result.answer.startswith(f"Cinderella lost a slipper.\n\n{sentence}")
+    assert [p.page for p in result.context] == ["/wiki/concepts/cinderella.md"]
+    assert result.raw_answer is None and result.generated == ()
+    assert (result.input_tokens, result.output_tokens) == (30, 3)

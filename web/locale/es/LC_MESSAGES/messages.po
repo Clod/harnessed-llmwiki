@@ -4199,12 +4199,12 @@ msgid "no named category is left"
 msgstr "no queda ninguna categoría nombrada"
 
 #: base/domain/chat/workflow/model_calls.py
-msgid "Did the model refuse with the wiki pages?"
-msgstr "¿El modelo se negó a responder con las páginas de la wiki?"
+msgid "Does the answer with the wiki pages contain the fixed refusal sentence?"
+msgstr "¿La respuesta con las páginas de la wiki contiene la frase fija de rechazo?"
 
-#: base/domain/chat/workflow/model_calls.py base/domain/chat/workflow/output_checks.py
-msgid "the model refused"
-msgstr "el modelo se negó a responder"
+#: base/domain/chat/workflow/model_calls.py
+msgid "contains the fixed refusal sentence"
+msgstr "contiene la frase fija de rechazo"
 
 #: base/domain/chat/workflow/model_calls.py
 msgid "the model answered"
@@ -4259,8 +4259,10 @@ msgid "Mode of the turn"
 msgstr "Modo del turno"
 
 #: base/domain/chat/workflow/node_texts.py
-msgid "Refused answers replaced by a note in the history; their questions kept"
-msgstr "Las negativas del historial se reemplazan por una nota; sus preguntas se conservan"
+msgid "Refused answers replaced by a note in the history; their questions kept; the fixed sentence left out of the others"
+msgstr ""
+"Las negativas del historial se reemplazan por una nota; sus preguntas se conservan; de las demás se quita la frase "
+"fija"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Advisory tables removed from the history"
@@ -4407,8 +4409,8 @@ msgid "Source fragments given to the model"
 msgstr "Fragmentos de los documentos entregados al modelo"
 
 #: base/domain/chat/workflow/node_texts.py
-msgid "The model refused with the wiki pages: search the source documents and ask again"
-msgstr "El modelo se negó con las páginas de la wiki: búsqueda en los documentos fuente y nueva pregunta"
+msgid "The answer has the fixed refusal sentence: search the source documents and ask again"
+msgstr "La respuesta tiene la frase fija de rechazo: búsqueda en los documentos fuente y nueva pregunta"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Is the sentence that the answer quotes in the wiki pages?"
@@ -4437,6 +4439,10 @@ msgstr "¿Una herramienta de datos devolvió evidencia?"
 #: base/domain/chat/workflow/node_texts.py base/domain/chat/workflow/output_checks.py
 msgid "Does the answer open with the fixed refusal sentence?"
 msgstr "¿La respuesta empieza con la frase fija de rechazo?"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "The second answer was a refusal: the first answer is kept"
+msgstr "La segunda respuesta fue un rechazo: se conserva la primera"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Advisory table appended, when the advisory tool returned one"
@@ -4607,6 +4613,10 @@ msgid "wiki pages or data injected"
 msgstr "páginas o datos inyectados"
 
 #: base/domain/chat/workflow/output_checks.py
+msgid "not grounded, and the first answer did not open with the sentence"
+msgstr "sin respaldo, y la primera respuesta no empezaba con la frase"
+
+#: base/domain/chat/workflow/output_checks.py
 msgid "answer not grounded in the fragments"
 msgstr "la respuesta no se apoya en los fragmentos"
 
@@ -4621,6 +4631,10 @@ msgstr "ninguna herramienta de datos devolvió evidencia"
 #: base/domain/chat/workflow/output_checks.py
 msgid "a data tool returned evidence"
 msgstr "una herramienta de datos devolvió evidencia"
+
+#: base/domain/chat/workflow/output_checks.py
+msgid "opens with the sentence, and the first answer did not"
+msgstr "empieza con la frase, y la primera respuesta no"
 
 #: base/domain/chat/workflow/output_checks.py
 msgid "opens with the fixed refusal sentence"
@@ -4645,6 +4659,10 @@ msgstr "sin fragmentos de los documentos originales inyectados"
 #: base/domain/chat/workflow/output_checks.py
 msgid "Did a tool return evidence, or did the model refuse?"
 msgstr "¿Una herramienta devolvió evidencia, o el modelo se negó a responder?"
+
+#: base/domain/chat/workflow/output_checks.py
+msgid "the model refused"
+msgstr "el modelo se negó a responder"
 
 #: base/domain/chat/workflow/output_checks.py
 msgid "no tool returned evidence"
@@ -5180,4 +5198,7 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ "one takes the place of its line. The vision model "
 #~ "describes them: it is one call for each image."
 #~ msgstr ""
+
+#~ msgid "Refused answers replaced by a note in the history; their questions kept"
+#~ msgstr "Las negativas del historial se reemplazan por una nota; sus preguntas se conservan"
 

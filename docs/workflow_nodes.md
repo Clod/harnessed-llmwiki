@@ -62,6 +62,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `Q_SOURCE_WARNING` | no | no | yes | no | no |
 | `Q_TOOL_EVIDENCE` | no | no | yes | no | no |
 | `Q_MODEL_REFUSED` | no | no | yes | no | no |
+| `Q_KEEP_FIRST` | no | no | yes | no | no |
 | `Q_ADVISORY_TABLE` | no | no | yes | no | no |
 | `Q_OFFER_KEYS` | no | no | yes | no | no |
 | `Q_CITE_TOOLS` | no | no | yes | no | no |

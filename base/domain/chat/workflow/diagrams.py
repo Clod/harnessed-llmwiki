@@ -23,8 +23,8 @@ WORKFLOWS = (
      "retrieves the text that the prompt injects and ends in a refusal or in a call to the model."),
     ("Pre-retrieval, model", model_calls.graph,
      "The model workflow of the pre-retrieval mode calls the model with the prompt that the input "
-     "workflow built and, when the model refused with the wiki pages, searches the source documents "
-     "and calls the model again with their fragments."),
+     "workflow built and, when the answer with the wiki pages contains the fixed refusal sentence, "
+     "searches the source documents and calls the model again with their fragments."),
     ("Pre-retrieval, output", output_checks.graph,
      "The output workflow of the pre-retrieval mode checks the answer of the model, adds the table, "
      "the citations and the warning, and ends in the answer or in a refusal."),

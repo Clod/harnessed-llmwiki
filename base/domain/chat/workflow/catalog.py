@@ -632,6 +632,23 @@ async def refuse_model(ctx: OutCtx) -> str:
     return checks.answer
 
 
+async def keep_first(ctx: OutCtx) -> AnswerChecks:
+    """The round with the source fragments ended in a refusal, and the answer with the wiki
+    pages does not open with the fixed sentence: that first answer goes on, with its own
+    plan, passages and run messages, and the second one is dropped."""
+    checks, turn = ctx.state, pre_turn(ctx.state)
+    first = turn.first_round
+    assert first is not None, "Q_KEEP_FIRST follows a decision that found a first answer"
+    cause = RefusalCause.MODEL if checks.model_refused else RefusalCause.UNSUPPORTED
+    tracing.mark("Q_KEEP_FIRST", R, cause=cause.value, discarded_output=checks.raw)
+    turn.restore_round(first)
+    checks.raw, checks.result = first.result.output, first.result
+    checks.messages = first.result.all_messages()
+    if turn.on_first_kept:
+        turn.on_first_kept(first.result, turn.passages())
+    return checks
+
+
 async def table(ctx: OutCtx) -> AnswerChecks:
     """The advisory table, appended when the advisory tool returned one."""
     checks = ctx.state
@@ -848,6 +865,7 @@ CATALOG = {
     "Q_SOURCE_WARNING": tier2_warning,
     "Q_TOOL_EVIDENCE": tool_evidence,
     "Q_MODEL_REFUSED": model_refusal,
+    "Q_KEEP_FIRST": keep_first,
     "Q_ADVISORY_TABLE": table,
     "Q_OFFER_KEYS": keys,
     "Q_CITE_TOOLS": citation,

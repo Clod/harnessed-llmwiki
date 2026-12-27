@@ -47,7 +47,7 @@ from domain.chat.workflow.catalog import N_, AnswerChecks, pre_turn, register, t
 # compares each list with its graph, and `docs/workflow_nodes.md` is generated
 # from the lists (`table.py`).
 PRE_RETRIEVAL_NODES = (
-    "Q_IS_GROUNDED", "Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "R_UNSUPPORTED", "R_NO_EVIDENCE", "R_MODEL", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_RELEVANCE_WARNING", "C_FIGURES", "Q_SHOWN",
+    "Q_IS_GROUNDED", "Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "R_UNSUPPORTED", "R_NO_EVIDENCE", "R_MODEL", "Q_KEEP_FIRST", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_RELEVANCE_WARNING", "C_FIGURES", "Q_SHOWN",
 )
 AGENT_NODES = ("T_TOOL_EVIDENCE", "T_NO_EVIDENCE_WARNING", "T_ADVISORY_TABLE", "T_CITE_TOOLS", "T_MARK_UNCITED", "C_FIGURES", "T_SHOWN")
 OWN_STEPS: tuple[str, ...] = ()
@@ -100,6 +100,10 @@ def _ungrounded(checks: AnswerChecks) -> bool:
     return not checks.grounded
 
 
+def _first_to_keep(checks: AnswerChecks) -> bool:
+    return pre_turn(checks).first_round is not None
+
+
 def _tier2(checks: AnswerChecks) -> bool:
     return pre_turn(checks).chosen_plan.tier == "crudo"
 
@@ -112,6 +116,7 @@ model_refusal = register(g, "Q_MODEL_REFUSED")
 refuse_unsupported = register(g, "R_UNSUPPORTED")
 refuse_ungrounded = register(g, "R_NO_EVIDENCE")
 refuse_model = register(g, "R_MODEL")
+keep_first = register(g, "Q_KEEP_FIRST")
 table = register(g, "Q_ADVISORY_TABLE")
 keys = register(g, "Q_OFFER_KEYS")
 citation = register(g, "Q_CITE_TOOLS")
@@ -141,6 +146,8 @@ g.add(
     ),
     g.edge_from(fragment_coverage).to(
         g.decision(node_id="after_Q_IS_GROUNDED", note=N_("Is the answer grounded in the fragments?"))
+        .branch(g.match(AnswerChecks, matches=lambda c: _ungrounded(c) and _first_to_keep(c))
+                .label(N_("not grounded, and the first answer did not open with the sentence")).to(keep_first))
         .branch(g.match(AnswerChecks, matches=_ungrounded).label(N_("answer not grounded in the fragments")).to(refuse_unsupported))
         .branch(g.match(AnswerChecks).label(N_("answer grounded in the fragments")).to(model_refusal))
     ),
@@ -151,10 +158,13 @@ g.add(
     ),
     g.edge_from(model_refusal).to(
         g.decision(node_id="after_Q_MODEL_REFUSED", note=N_("Does the answer open with the fixed refusal sentence?"))
+        .branch(g.match(AnswerChecks, matches=lambda c: c.model_refused and _first_to_keep(c))
+                .label(N_("opens with the sentence, and the first answer did not")).to(keep_first))
         .branch(g.match(AnswerChecks, matches=lambda c: c.model_refused)
                 .label(N_("opens with the fixed refusal sentence")).to(refuse_model))
         .branch(g.match(AnswerChecks).label(N_("does not open with the fixed refusal sentence")).to(table))
     ),
+    g.edge_from(keep_first).to(table),
     g.edge_from(table).to(keys),
     g.edge_from(keys).to(citation),
     g.edge_from(citation).to(injected_reference),

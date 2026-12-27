@@ -173,25 +173,90 @@ def render(refusal: Refusal, language: str | None) -> str:
 
 # ── Recognising a refusal (decision 14) ──────────────────────────────────────
 
-def _fixed_openings() -> tuple[str, ...]:
-    """The part of each opening that never varies: the text before `{`."""
+def _code_openings() -> tuple[str, ...]:
+    """The part of each opening of the code that never varies: the text before `{`."""
     openings = []
     for by_cause in _OPENING.values():
         for cause, template in by_cause.items():
             if cause is RefusalCause.MODEL:
                 continue       # cause 5 opens with the model's text, not ours
             openings.append(template.split("{", 1)[0])
-    return tuple(openings) + tuple(FIXED_SENTENCE.values())
+    return tuple(openings)
 
 
-_OPENINGS = _fixed_openings()
+_OPENINGS = _code_openings()
+# What a model can write around its fixed sentence: quotation marks, bold, a block quote.
+WRAPPING = " \t\r\n«»\"“”'‘’*_`>"
+
+
+# The marks that can close around the sentence, between its words and its full stop.
+_CLOSERS = "»\"”'’*_`"
+_CLOSER_OF = str.maketrans("«“‘", "»”’")
+_CORE = "|".join(re.escape(s.rstrip(".")) for s in FIXED_SENTENCE.values())
+# Nothing but blanks up to the end of the paragraph.
+_PARAGRAPH_END = r"(?=[ \t\r]*(?:\n[ \t\r]*(?:\n|\Z)|\Z))"
+# The sentence at the start of a sentence of `text`: at the start of a line (after the
+# markers of a list, a heading or a block quote) or after the end of another sentence.
+_IN_TEXT = re.compile(
+    r"(?P<lead>^[ \t]*(?:(?:[-+*>]|#{1,6}|\d+[.)])[ \t]+)*|[.!?…][»\"”'’)*_`]*[ \t]+)"
+    rf"(?P<open>[«\"“'‘*_`]*)(?:{_CORE})(?P<close>[{_CLOSERS}]*)"
+    rf"(?:\.(?P<after>[{_CLOSERS}]*)(?=\s|\Z)|{_PARAGRAPH_END})",
+    re.MULTILINE,
+)
+
+
+def opens_with_sentence(text: str, sentence: str) -> bool:
+    """True if `text` opens with `sentence`, the signs before it not counted. The final
+    full stop can be after the closing marks («…wiki».) or missing at the end of the
+    paragraph. A longer sentence («…de la wiki sobre bonos») does not count."""
+    head = (text or "").lstrip(WRAPPING)
+    pattern = rf"{re.escape(sentence.rstrip('.'))}[{_CLOSERS}]*(?:\.|{_PARAGRAPH_END})"
+    return re.match(pattern, head) is not None
+
+
+def _cut(match: re.Match) -> str:
+    """What replaces a match of `_IN_TEXT`: what was before the sentence, a mark where it
+    was, and the signs that belong to a wrapping that starts before or ends after it."""
+    opened = match["open"]
+    closed = match["close"] + (match["after"] or "")
+    for start in range(len(opened) + 1):        # the innermost signs close first
+        pair = opened[start:][::-1].translate(_CLOSER_OF)
+        if closed.startswith(pair):
+            break
+    return f"{match['lead']}{opened[:start]}\0{closed[len(pair):]}"
+
+
+def without_fixed_sentence(text: str) -> str:
+    """`text` without the fixed refusal sentence of the model, in both languages, and
+    without the signs that wrapped only that sentence. A line left with no word goes
+    too. A text without the sentence comes back as it is."""
+    cut = _IN_TEXT.sub(_cut, text)
+    if cut == text:
+        return text
+    lines = []
+    for line in cut.split("\n"):
+        if "\0" in line:
+            line = re.sub(rf"[ \t]+\0(?=[{_CLOSERS}]|[ \t\r]*$)", "", line)
+            line = re.sub(r"\0[ \t]*", "", line).rstrip()
+            if not any(c.isalnum() for c in line):
+                continue
+        lines.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 def is_refusal(text: str) -> bool:
     """True if `text` is a refusal: it opens with the fixed opening of a cause,
-    or with the model's fixed sentence (cause 5)."""
-    head = (text or "").lstrip()
-    return any(head.startswith(opening) for opening in _OPENINGS)
+    or with the model's fixed sentence (cause 5). The signs before it do not count."""
+    head = (text or "").lstrip(WRAPPING)
+    return (any(head.startswith(opening) for opening in _OPENINGS)
+            or any(opens_with_sentence(head, s) for s in FIXED_SENTENCE.values()))
+
+
+def names_refusal(text: str) -> bool:
+    """True if the model's fixed sentence is anywhere in `text`: the model says, at some
+    point, that the wiki pages do not hold the answer. Only for the retry with the source
+    documents (Q_RETRY_SOURCES), where a wrong yes costs one more call to the model."""
+    return is_refusal(text) or any(s.rstrip(".") in (text or "") for s in FIXED_SENTENCE.values())
 
 
 # ── Suggestions (decisions 3, 9, 10 and 13) ──────────────────────────────────
