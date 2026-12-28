@@ -47,6 +47,20 @@ _WORD = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 MIN_WORDS = 3
 
 
+# Only names of documents, each group in parentheses or brackets: "(ods-iron.md)",
+# "[/wiki/concepts/hierro.md]", "(La Cenicienta.pdf; blancanieves.md)". A name has six words
+# at most, so that a statement in parentheses that names its document is still checked.
+_NAME = r"[\"'«“`*_]*(?:[^\s\[\]();,]+[ \t]+){0,5}[^\s\[\]();,]+\.(?:md|docx?|pdf|txt|csv|html?|pptx?|xlsx?)[\"'»”`*_]*"
+_SOURCES_ONLY = re.compile(
+    rf"^\s*(?:[*_]*[\[(]\s*{_NAME}(?:\s*[;,]\s*{_NAME})*\s*[\])](?:\([^)\s]*\))?[*_]*[\s;,.]*)+$", re.IGNORECASE)
+
+
+def is_sources_only(text: str) -> bool:
+    """True if `text` holds only names of documents in parentheses or brackets. The splitter
+    gives such a text as a sentence when it follows a full stop; it states nothing."""
+    return bool(_SOURCES_ONLY.match(text))
+
+
 def plain_text(sentence: str) -> str:
     """The sentence without markdown marks, as the verifier receives it."""
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", sentence)
@@ -80,6 +94,13 @@ def generated_spans(answer: str, generated: Iterable[str]) -> list[tuple[int, in
     return spans
 
 
+def is_lead_in(text: str) -> bool:
+    """True if `text` only introduces what follows («Actores que intervienen:»): it ends with
+    a colon and has no figure. With a figure it states something, and it is checked."""
+    plain = plain_text(text).rstrip()
+    return plain.endswith(":") and not re.search(r"\d", plain)
+
+
 def is_checkable(sentence: Sentence, answer: str, spans: list[tuple[int, int]]) -> bool:
     """True if the verifier checks `sentence`."""
     text = sentence.text.strip()
@@ -99,7 +120,7 @@ def is_checkable(sentence: Sentence, answer: str, spans: list[tuple[int, int]]) 
         return False
     if plain.lower() in _TABLE_NOTE:
         return False
-    if plain.endswith("?"):
+    if plain.endswith("?") or is_sources_only(text):
         return False
     if is_table_header(sentence, answer):
         return False

@@ -3,11 +3,11 @@
 Each graph starts with the answer of the agent and the messages of the run
 (`AnswerChecks`), and ends in the final answer of the turn.
 
-- `graph`, the pre-retrieval mode: Q_IS_GROUNDED and R_UNSUPPORTED (Tier 2 only, and not for a refusal
+- `graph`, the pre-retrieval mode: Q_READ_MARKS (it takes the citation marks out of the answer), Q_IS_GROUNDED and R_UNSUPPORTED (Tier 2 only, and not for a refusal
   of the model, which goes to Q_MODEL_REFUSED first), Q_TOOL_EVIDENCE and R_NO_EVIDENCE (no
   injected context only), Q_MODEL_REFUSED and R_MODEL, then the additions: Q_ADVISORY_TABLE
   (`answer_with_table`), Q_OFFER_KEYS (`offer_available_keys`), Q_CITE_TOOLS
-  (`ensure_citation`), Q_CITE_PAGES (`mark_injected`), Q_SOURCE_WARNING (Tier 2 only), C_FIGURES and Q_SHOWN. The first decision,
+  (`ensure_citation`), Q_CITE_PAGES (`mark_injected`), Q_SOURCE_WARNING (Tier 2 only), Q_CHECK_MARKS (the state of each sentence by its marks), C_FIGURES and Q_SHOWN. The first decision,
   `tier`, chooses between Q_IS_GROUNDED, Q_TOOL_EVIDENCE and Q_MODEL_REFUSED. The state carries the
   `PreRetrievalTurn` that the input workflow (`input_checks.py`) filled.
 - `agent_graph`, the agent mode: T_TOOL_EVIDENCE, T_NO_EVIDENCE_WARNING (no evidence after the
@@ -47,7 +47,7 @@ from domain.chat.workflow.catalog import N_, AnswerChecks, pre_turn, register, t
 # compares each list with its graph, and `docs/workflow_nodes.md` is generated
 # from the lists (`table.py`).
 PRE_RETRIEVAL_NODES = (
-    "Q_IS_GROUNDED", "Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "R_UNSUPPORTED", "R_NO_EVIDENCE", "R_MODEL", "Q_KEEP_FIRST", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_RELEVANCE_WARNING", "C_FIGURES", "Q_SHOWN",
+    "Q_READ_MARKS", "Q_IS_GROUNDED", "Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "R_UNSUPPORTED", "R_NO_EVIDENCE", "R_MODEL", "Q_KEEP_FIRST", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_RELEVANCE_WARNING", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN",
 )
 AGENT_NODES = ("T_TOOL_EVIDENCE", "T_NO_EVIDENCE_WARNING", "T_ADVISORY_TABLE", "T_CITE_TOOLS", "T_MARK_UNCITED", "C_FIGURES", "T_SHOWN")
 OWN_STEPS: tuple[str, ...] = ()
@@ -110,6 +110,7 @@ def _tier2(checks: AnswerChecks) -> bool:
 
 # ── The output workflow of the pre-retrieval mode ─────────────────────────────
 
+read_marks = register(g, "Q_READ_MARKS")
 fragment_coverage = register(g, "Q_IS_GROUNDED")
 tool_evidence = register(g, "Q_TOOL_EVIDENCE")
 model_refusal = register(g, "Q_MODEL_REFUSED")
@@ -123,11 +124,13 @@ citation = register(g, "Q_CITE_TOOLS")
 injected_reference = register(g, "Q_CITE_PAGES")
 tier2_warning = register(g, "Q_SOURCE_WARNING")
 relevance_warning = register(g, "Q_RELEVANCE_WARNING")
+check_marks = register(g, "Q_CHECK_MARKS")
 figures = register(g, "C_FIGURES")
 shown = register(g, "Q_SHOWN")
 
 g.add(
-    g.edge_from(g.start_node).to(
+    g.edge_from(g.start_node).to(read_marks),
+    g.edge_from(read_marks).to(
         g.decision(node_id="tier", note=N_("What was injected, and does the sentence verifier check the answer?"))
         # A refusal of the model on source fragments is checked as a refusal first: measuring
         # the words of the refusal sentence against the fragments made the outcome depend on
@@ -173,10 +176,11 @@ g.add(
         .branch(g.match(AnswerChecks, matches=_tier2).label(N_("fragments of the source documents injected")).to(tier2_warning))
         .branch(g.match(AnswerChecks, matches=lambda c: c.turn.relevance_failed)
                 .label(N_("the check said that the wiki pages do not answer the question")).to(relevance_warning))
-        .branch(g.match(AnswerChecks).label(N_("no fragments of the source documents injected")).to(figures))
+        .branch(g.match(AnswerChecks).label(N_("no fragments of the source documents injected")).to(check_marks))
     ),
-    g.edge_from(relevance_warning).to(figures),
-    g.edge_from(tier2_warning).to(figures),
+    g.edge_from(relevance_warning).to(check_marks),
+    g.edge_from(tier2_warning).to(check_marks),
+    g.edge_from(check_marks).to(figures),
     g.edge_from(figures).to(shown),
     g.edge_from(refuse_unsupported, refuse_ungrounded, refuse_model, shown).to(g.end_node),
 )

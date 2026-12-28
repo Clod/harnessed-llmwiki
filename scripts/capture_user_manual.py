@@ -14,12 +14,18 @@ is in Spanish and the shots show the wiki `nutricion`. The window is 1440 × 900
 `.env`, so their answers are real; the other shots call no model. Running the
 script again replaces every image, so the manual follows the interface.
 
+One shot is the exception (`02_2-citations`): it shows the colours of the citation
+marks. The answer of that shot is written in this script (`written`), and a simulated
+verifier (`ScriptedVerifier`) says which of its sentences are supported. No model is
+called, so the shot shows the four states each time.
+
 Requires `uv run playwright install chromium`.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import socket
 import threading
@@ -34,6 +40,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 import uvicorn  # noqa: E402
 from playwright.sync_api import Page, expect, sync_playwright  # noqa: E402
 
+from domain.chat.config import load_config  # noqa: E402
 from web import i18n  # noqa: E402
 from web.app import create_app  # noqa: E402
 from web.settings import WebSettings  # noqa: E402
@@ -54,6 +61,9 @@ class Language:
     questions: dict[str, str]   # the shot → the question it asks
     search: str                 # the words the search shot types with the switch «Text» on
     sentences: tuple[str, str]  # the sentences the history shot adds to calcium and iron
+    # The written answer of the citations shot: (sentence, a text of the fragment the sentence
+    # cites, or None for no mark, the verdict of the simulated verifier).
+    written: tuple[tuple[str, str | None, bool], ...]
 
 
 LANGUAGES = {
@@ -71,12 +81,19 @@ LANGUAGES = {
         search="absorption",
         sentences=("Dairy foods are the main source of calcium in the diet.",
                    "Vitamin C helps the body absorb nonheme iron."),
+        written=(
+            ("Nearly 30 percent of men and 60 percent of women over age 19 do not get enough calcium.",
+             "Nearly 30 percent of men", True),
+            ("Vitamin D prevents the absorption of calcium.", "necessary for calcium absorption", False),
+            ("It is the most important mineral for an adult.", None, False),
+            ("The context does not give the price of a supplement.", "[P0]", False),
+        ),
     ),
     "es": Language(
         images=_PROJECT_ROOT / "docs" / "manual_usuario" / "imagenes",
         wiki="nutricion",
         names={
-            "01_1-picker": "01_1-selector", "01_2-read": "01_2-leer", "01_3-search": "01_3-buscar", "02_1-answer": "02_1-respuesta",
+            "01_1-picker": "01_1-selector", "01_2-read": "01_2-leer", "01_3-search": "01_3-buscar", "02_1-answer": "02_1-respuesta", "02_2-citations": "02_2-citas",
             "03_1-ingest": "03_1-ingestar", "04_1-data": "04_1-datos", "04_2-figure": "04_2-cifra",
             "05_1-vocabulary": "05_1-vocabulario", "06_1-tools": "06_1-herramientas",
             "06_2-tool-answer": "06_2-respuesta-herramienta", "07_1-maintain": "07_1-mantener",
@@ -93,6 +110,14 @@ LANGUAGES = {
         search="absorción",
         sentences=("Los lácteos son la fuente principal de calcio en la dieta.",
                    "La vitamina C ayuda al cuerpo a absorber el hierro no hemo."),
+        written=(
+            ("Cerca del 60 % de las mujeres mayores de 19 años no consume suficiente calcio.",
+             "Cerca del 60 %", True),
+            ("El calcio mejora la absorción del hierro cuando se toman juntos.",
+             "interferir con la absorción del hierro", False),
+            ("Es el mineral más importante para un adulto.", None, False),
+            ("Los textos no traen el precio de un suplemento.", "[P0]", False),
+        ),
     ),
 }
 LANG = LANGUAGES["en"]          # main() sets the language chosen
@@ -103,6 +128,7 @@ class Shot:
     name: str                          # the file name, without .png
     model: bool                        # True: the shot asks the model of .env
     take: Callable[[Page, str], None]  # (page, base URL) → the page as the image shows it
+    simulated: bool = False            # True: written answers and a simulated verifier
 
 
 # ── the application, in this process ──────────────────────────────────────────
@@ -126,7 +152,13 @@ def serve(work: Path, wiki: str) -> Iterator[str]:
         shutil.copy(settings.env_file, env_file)
     settings = replace(settings, wiki_path=str(home / wiki), wiki_home=home,
                        recent_file=work / "recent_wikis.json", env_file=env_file)
-    app = create_app(settings)
+    with _run(create_app(settings)) as url:
+        yield url
+
+
+@contextmanager
+def _run(app) -> Iterator[str]:
+    """Run `app` on a free port; yield its URL."""
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -141,6 +173,59 @@ def serve(work: Path, wiki: str) -> Iterator[str]:
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+# ── the application with written answers ──────────────────────────────────────
+
+
+class ScriptedVerifier:
+    """A simulated sentence verifier: it supports the sentences that `LANG.written` says,
+    and no other one."""
+
+    name = "simulated"
+    max_passage_chars = 1200
+
+    def entailment(self, pairs):
+        supported = [sentence for sentence, _key, verdict in LANG.written if verdict]
+        return [1.0 if any(s.rstrip(".") in claim for s in supported) else 0.0 for _passage, claim in pairs]
+
+
+def written_answer(prompt: str) -> str:
+    """The sentences of `LANG.written`, each with the mark of the fragment of `prompt`
+    that holds its text."""
+    parts = re.split(r"^\[P(\d+)\]$", prompt, flags=re.M)
+    fragments = dict(zip(parts[1::2], parts[2::2], strict=True))
+    sentences = []
+    for sentence, key, _verdict in LANG.written:
+        if key is None:
+            sentences.append(sentence)
+        elif key == "[P0]":
+            sentences.append(f"{sentence} [P0]")
+        else:
+            number = next((n for n, text in fragments.items() if key in text), None)
+            if number is None:
+                raise SystemExit(f"no fragment of the context holds {key!r}")
+            sentences.append(f"{sentence} [P{number}]")
+    return "\n\n".join(sentences)
+
+
+@contextmanager
+def serve_written(work: Path, wiki: str) -> Iterator[str]:
+    """The application over another copy of `wiki`, with the written answer and the
+    simulated verifier: no setting of `.env` is read and no model is called."""
+    from tests.web.conftest import fake_agents  # as `record_demo.py --dry-run`
+
+    home = work / "written"
+    shutil.copytree(_PROJECT_ROOT / "examples" / wiki, home / wiki, ignore=shutil.ignore_patterns(".git"))
+    settings = WebSettings(
+        wiki_path=str(home / wiki), wiki_home=home, recent_file=work / "recent_written.json",
+        llm_base_url="http://llm.invalid/v1", llm_api_key="key", llm_model="simulated",
+        ingest_base_url="http://llm.invalid/v1", ingest_api_key="key", ingest_model="simulated")
+    agents = fake_agents(written_answer, language="en" if wiki == "nutrition" else "es")
+    agents = replace(agents, config=load_config(home / wiki))
+    app = create_app(settings, agents_factory=lambda _wiki: agents, verifier=ScriptedVerifier())
+    with _run(app) as url:
+        yield url
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -196,6 +281,17 @@ def search(page: Page, url: str) -> None:
 def answer(page: Page, url: str) -> None:
     _open(page, f"{url}/w/{LANG.wiki}/pages/concepts/{LANG.pages['calcium']}")
     ask(page, LANG.questions["answer"], "pre-retrieval")
+    page.evaluate("document.getElementById('messages').scrollTop = 0")
+
+
+def citations(page: Page, url: str) -> None:
+    """An answer with citation marks and the sentence verifier: a supported sentence, one
+    not confirmed (yellow), one without support (orange) and a notice."""
+    _open(page, f"{url}/w/{LANG.wiki}/pages/concepts/{LANG.pages['calcium']}")
+    page.locator("#mode").select_option("pre-retrieval")
+    page.locator("#verify-box").check()
+    ask(page, LANG.questions["answer"])
+    expect(page.locator("#messages .a mark.no-support")).to_be_visible()
     page.evaluate("document.getElementById('messages').scrollTop = 0")
 
 
@@ -274,6 +370,7 @@ SHOTS = (
     Shot("01_2-read", False, read),
     Shot("01_3-search", False, search),
     Shot("02_1-answer", True, answer),
+    Shot("02_2-citations", False, citations, simulated=True),
     Shot("03_1-ingest", False, ingest),
     Shot("04_1-data", False, data),
     Shot("04_2-figure", True, figure),
@@ -301,22 +398,26 @@ def main() -> None:
     LANG.images.mkdir(parents=True, exist_ok=True)
     i18n.set_language(args.lang)
     shutil.rmtree(WORK, ignore_errors=True)
-    with serve(WORK, LANG.wiki) as url:
-        host = url.split("//", 1)[1].split(":", 1)[0]
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
-            for shot in shots:
-                ctx = browser.new_context(viewport=VIEWPORT)
-                ctx.add_cookies([{"name": i18n.COOKIE, "value": args.lang, "domain": host, "path": "/"}])
-                ctx.set_default_timeout(30_000)
-                page = ctx.new_page()
-                shot.take(page, url)
-                page.mouse.move(VIEWPORT["width"] - 10, VIEWPORT["height"] - 10)
-                name = LANG.names.get(shot.name, shot.name)
-                page.screenshot(path=str(LANG.images / f"{name}.png"))
-                print(f"wrote {name}.png", flush=True)
-                ctx.close()
-            browser.close()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        for simulated, server in ((False, serve), (True, serve_written)):
+            group = [s for s in shots if s.simulated == simulated]
+            if not group:
+                continue
+            with server(WORK, LANG.wiki) as url:
+                host = url.split("//", 1)[1].split(":", 1)[0]
+                for shot in group:
+                    ctx = browser.new_context(viewport=VIEWPORT)
+                    ctx.add_cookies([{"name": i18n.COOKIE, "value": args.lang, "domain": host, "path": "/"}])
+                    ctx.set_default_timeout(30_000)
+                    page = ctx.new_page()
+                    shot.take(page, url)
+                    page.mouse.move(VIEWPORT["width"] - 10, VIEWPORT["height"] - 10)
+                    name = LANG.names.get(shot.name, shot.name)
+                    page.screenshot(path=str(LANG.images / f"{name}.png"))
+                    print(f"wrote {name}.png", flush=True)
+                    ctx.close()
+        browser.close()
 
 
 if __name__ == "__main__":

@@ -128,6 +128,14 @@ suggested_prompts = [
 # model, from the conversation, into a question that stands alone, and the
 # coverage gate and the search run on the rewrite. On by default.
 # condense_question = true
+# In the Pre-retrieval mode, the model ends each sentence with the number of the
+# text fragment it comes from, and the code checks it. The user sees a small
+# number after each sentence, which links to the page or the document, or
+# "no citation". A line under the answer counts the sentences without a valid
+# citation. With the sentence verifier, a sentence that it does not support is
+# yellow or orange. A valid citation does not prove that the fragment says the
+# same. On by default; to turn it off, write citation_marks = false.
+# citation_marks = true
 
 # The blacklist below is checked in the Pre-retrieval and the agent modes
 # (node Q_IN_BLACKLIST).

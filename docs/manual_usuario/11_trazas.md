@@ -88,6 +88,16 @@ Leídas de arriba abajo, las líneas responden las preguntas del usuario:
 - **Qué comprobó el código.** `C_FIGURES` no encontró ninguna cifra para
   comprobar en la respuesta.
 
+En el modo de recuperación previa, el recorrido tiene además dos nodos, de los
+números de cita ([capítulo 2](02_hacer_preguntas.md#leer-la-respuesta)):
+
+- **`Q_READ_MARKS`** quita de la respuesta los números de fragmento que escribió
+  el modelo, y asigna cada número a su oración.
+- **`Q_CHECK_MARKS`** registra cuántas oraciones tienen cita válida, cita dudosa
+  o ninguna cita. Una negativa no llega a este nodo.
+
+La salida del ejemplo es anterior a estos dos nodos, y no los muestra.
+
 ## El nodo de traza de una herramienta
 
 En la pestaña **Herramientas**, cada herramienta muestra un nombre de nodo al

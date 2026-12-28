@@ -45,7 +45,7 @@ def turn(monkeypatch):
 
     async def answered(wiki, agents, conversation, **kwargs):
         return SimpleNamespace(answer=ANSWER, context=state.context, figures=None, retrieved=None, raw_answer=None,
-                               path=(), input_tokens=0, output_tokens=0)
+                               path=(), input_tokens=0, output_tokens=0, citations=None)
 
     monkeypatch.setattr(chat_service, "chat_turn_with_context", answered)
     return state

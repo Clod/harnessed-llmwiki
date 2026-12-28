@@ -26,6 +26,12 @@ The appendix of this version was captured on 2026-11-23 with the model
 next. The route up to the call to the model depends only on the code and on the
 wiki. The same question takes the same route on every run.
 
+The appendix is older than the citation numbers of the pre-retrieval mode. Its
+answers have no number after a sentence, their reference lines are the ones of a
+turn without citation marks, and its routes do not list the nodes
+`Q_READ_MARKS` and `Q_CHECK_MARKS`. [Citations by
+sentence](#citations-by-sentence) describes what the current version adds.
+
 ## The question this document answers
 
 A user asks the wiki something that no page answers. Asked a question outside the
@@ -67,7 +73,7 @@ Two more controls sit under the selector:
 
 - **Verify the sentences.** After the answer, a local model checks each sentence
   against the pages the model read, and marks the sentences no page supports. The
-  answer does not change. The box needs the verifier installed from the
+  words of the answer do not change. The box needs the verifier installed from the
   **Maintain** tab, and works in the first two modes.
 - **Check that the pages answer the question.** In the pre-retrieval mode, a
   second check asks whether the pages the code found answer the question. The
@@ -180,7 +186,7 @@ Two other mechanisms compare the answer with the text:
   (`[verify] threshold`, 0.5 by default).
 - **`C_FIGURES`** compares each number written with digits with the numbers of the
   passages, of the advisory table and of the questions. A number in words, a date
-  or a year alone is not checked.
+  or a year alone is not checked. A number with a unit of measure (`2000 mg`) is not a year.
 
 For a wiki of fairy tales, a misremembered ending harms nobody, and the range of
 questions the agent answers is worth having. Part 2 is about a wiki where a wrong
@@ -228,6 +234,40 @@ The search uses the stems of the words: the Spanish Snowball stemmer turns
 «cauciones» into «caucion». A refusal of the input workflow costs no call to the
 model, and gives the same text on every run.
 
+### Citations by sentence
+
+A user asks for the minimum term of a time deposit, and the answer gives the term
+of another kind of deposit. Every figure of the answer is in a page the model
+received, so a check against all the pages passes. The user cannot tell which page
+each sentence comes from.
+
+In the pre-retrieval mode, the code numbers the fragments of the text it found. A
+**fragment** is a numbered piece of that text. The model ends each sentence with a
+**citation mark**, the number of its fragment:
+
+| Step | Text |
+|---|---|
+| The model receives | a line `[P3]` before the fragment |
+| The model writes | `Tiene un plazo mínimo de 180 días. [P3]` |
+| The user reads | `Tiene un plazo mínimo de 180 días.` and a small number that links to the page |
+
+The example of the table is written by hand. `Q_READ_MARKS` takes the marks out
+of the answer, and `Q_CHECK_MARKS` checks that each cited fragment exists and that
+it holds the figures of the sentence. A sentence without a mark shows «no
+citation», unless it takes the origin of another sentence or can come from a tool.
+The line under the answer names the cited pages.
+
+With **Verify the sentences**, the local model compares each sentence with the
+fragment it cites first. A sentence that it does not confirm is yellow (*not
+confirmed*). A sentence that it does not confirm and that has no valid citation is
+orange (*no support*). A figure without support is red. In gray, a notice of the
+model says that the texts lack a datum, and the code cannot check it.
+
+A valid citation does not prove that the fragment says the same as the sentence,
+and *no support* does not prove that the sentence is false. The agent mode and the
+mode with no verification have no citation numbers. The key
+`[pre_retrieval] citation_marks = false` turns them off.
+
 ### Three cases every pre-retrieval wiki has
 
 #### 1. A wiki page answers
@@ -254,6 +294,8 @@ code labelled it. The code wrote the second line (`Q_CITE_PAGES`):
 The second line says what the code knows: the pages the model received. Which of
 them the answer used cannot be read from the text. **Verify the sentences** splits
 that list into the pages that support a sentence and the pages that support none.
+In the current version, when a citation mark of the answer names a fragment, the
+second line names the cited pages instead.
 
 #### 2. A finance question the wiki does not cover
 

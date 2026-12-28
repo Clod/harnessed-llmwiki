@@ -72,6 +72,15 @@ help.
 | `[verify]` | Figure tolerance | from 0 to 1: how far a rounded figure of an answer may be from the figure of the data before it is marked |
 | `[images]` | Ignore the images, Describe the images, and three limits | whether the ingestion keeps the images of the documents, and which ones the vision model describes |
 
+One setting is not on the screen: the citation numbers of the answers ([chapter
+2](02_asking_questions.md#read-the-answer)). They are on by default. To turn
+them off, add to the file `wiki_config.toml` of the wiki:
+
+```toml
+[pre_retrieval]
+citation_marks = false
+```
+
 ## Change a setting of the wiki
 
 1. Change the field.

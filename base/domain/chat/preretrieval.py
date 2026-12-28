@@ -18,8 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from domain import tracing
+from domain.chat import citations
 from domain.chat import relevance as relevance_check
 from domain.chat.config import (
+    DEFAULT_CITATION_MARKS,
     DEFAULT_NUMBER_TOLERANCE,
     DEFAULT_SOURCE_FRAGMENTS,
     DEFAULT_WIKI_FRAGMENTS,
@@ -54,7 +56,7 @@ from domain.text.stopwords import STOPWORDS, stopwords
 from domain.tools import retrieval
 from domain.tools.search import search_chunks
 from domain.tools.wiki_fs import concept_page_names, topic_pages
-from domain.verify.models import ContextPassage
+from domain.verify.models import ContextPassage, Fragment
 from domain.wiki_settings import language_for_db
 
 # Default Tier-2 threshold, used when the config carries none; a wiki sets its
@@ -649,6 +651,7 @@ async def pre_retrieval_answer(
     relevance: str = "none",
     judge=None,
     on_first_kept=None,
+    on_citations=None,
 ) -> str:
     """Run one turn through the hybrid pre-retrieval flow and return the answer.
 
@@ -685,6 +688,8 @@ async def pre_retrieval_answer(
     authorise the figures of the answer (`figure_check.conversation_sources`).
     `on_figures`, if given, is called once with the `FigureCheck` of node C_FIGURES; it is
     not called when the turn ends in a refusal, which does not reach C_FIGURES.
+    `on_citations`, if given, is called once with the `CitationReport` of node
+    Q_CHECK_MARKS; it is not called for a refusal or a turn without citation marks.
 
     `sentence_verifier` is True when the sentence verifier will check the answer
     after it is shown. A Tier-2 answer then skips the containment check (node
@@ -708,7 +713,7 @@ async def pre_retrieval_answer(
             on_trace=on_trace, open_page=open_page, on_context=on_context, condense=condense,
             conversation=conversation, on_figures=on_figures,
             sentence_verifier=sentence_verifier, prior=prior,
-            relevance=relevance, judge=judge, on_first_kept=on_first_kept,
+            relevance=relevance, judge=judge, on_first_kept=on_first_kept, on_citations=on_citations,
         )
 
 
@@ -738,6 +743,19 @@ def build_prompt(context: str | None, synonyms: str, asked: str, language: str |
         context = f"{synonyms}\n\n{context}" if synonyms else context
         return load_prompt("inject_template", language).format(context=context, question=asked)
     return f"{synonyms}\n\n{asked}" if synonyms else asked
+
+
+def compose_prompt(turn: PreRetrievalTurn) -> None:
+    """Set the prompt of the turn (node Q_PROMPT and the retry Q_RETRY_SOURCES). With
+    `[pre_retrieval] citation_marks`, the fragments of the context are numbered in the
+    prompt, and only there (`domain/chat/citations.py`)."""
+    plan = turn.chosen_plan
+    context, turn.fragments = plan.context, ()
+    if context and getattr(turn.config, "citation_marks", DEFAULT_CITATION_MARKS) and not citations.has_marks(context):
+        context, turn.fragments = citations.number_blocks(plan.blocks, lambda b: context_passage(b).page)
+    turn.prompt = build_prompt(context, turn.synonyms, turn.asked, turn.language)
+    if turn.fragments:
+        turn.prompt = f"{turn.prompt}\n\n{load_prompt('citation_marks', turn.language)}"
 
 
 def _open_page_block(workspace, open_page: str | None) -> str | None:
@@ -821,6 +839,8 @@ class FirstRound:
     doc_hits: list[str]
     resent: list[str]
     prompt: str
+    # The fragments that the marks of `result` number.
+    fragments: tuple[Fragment, ...] = ()
 
 
 @dataclass
@@ -892,6 +912,9 @@ class PreRetrievalTurn:
     asked: str = ""
     synonyms: str = ""
     prompt: str = ""
+    # The numbered fragments of the last prompt (`compose_prompt`); empty when the turn goes
+    # without citation marks.
+    fragments: tuple[Fragment, ...] = ()
     # The blocks of the previous answer that Q_PROMPT sent again (`previous_blocks`).
     resent: list[str] = field(default_factory=list)
     # The round with the wiki pages, kept by Q_RETRY_SOURCES when its answer does not open
@@ -903,11 +926,11 @@ class PreRetrievalTurn:
 
     def keep_round(self, result) -> FirstRound:
         """The round in progress, with its `result`, as the retry replaces it."""
-        return FirstRound(result, self.chosen_plan, self.doc_hits, self.resent, self.prompt)
+        return FirstRound(result, self.chosen_plan, self.doc_hits, self.resent, self.prompt, self.fragments)
 
     def restore_round(self, first: FirstRound) -> None:
         self.plan, self.doc_hits = first.plan, first.doc_hits
-        self.resent, self.prompt = first.resent, first.prompt
+        self.resent, self.prompt, self.fragments = first.resent, first.prompt, first.fragments
 
     @property
     def chosen_plan(self) -> RetrievalPlan:
@@ -1091,7 +1114,7 @@ def search_sources_for_retry(turn: PreRetrievalTurn, refused_output: str, on_con
     turn.plan = tier2_plan([turn.open_block, *hits] if turn.open_block else hits)
     turn.resent = previous_blocks(turn.prior, turn.plan.blocks)
     turn.plan = with_previous(turn.plan, turn.resent)
-    turn.prompt = build_prompt(turn.plan.context, turn.synonyms, turn.asked, turn.language)
+    compose_prompt(turn)
     if on_context is not None:
         on_context(turn.passages())
     return True
@@ -1101,7 +1124,7 @@ async def _pre_retrieval_turn(
     question: str, *, config, db_path, workspace, history, language, run_agent, on_trace,
     open_page: str | None = None, on_context=None, condense=None, conversation=(), on_figures=None,
     sentence_verifier: bool = False, prior: list | None = None, relevance: str = "none", judge=None,
-    on_first_kept=None,
+    on_first_kept=None, on_citations=None,
 ) -> str:
     """The body of `pre_retrieval_answer`, inside the turn's root span.
 
@@ -1146,4 +1169,6 @@ async def _pre_retrieval_turn(
     answer = await output_checks.graph.run(state=checks, inputs=checks)
     if on_figures is not None and checks.figures is not None:
         on_figures(checks.figures)
+    if on_citations is not None and checks.citations is not None:
+        on_citations(checks.citations)
     return answer

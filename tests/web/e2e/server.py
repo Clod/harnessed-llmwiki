@@ -18,6 +18,7 @@ from pathlib import Path
 import uvicorn
 
 from domain.chat.config import load_config
+from domain.prompts import load_prompt
 from tests.web.conftest import fake_agents
 from web.app import create_app
 from web.settings import WebSettings
@@ -45,7 +46,9 @@ def _free_port() -> int:
 
 def answer_for(prompt: str) -> str:
     """The simulated model: each question gets a recognizable answer."""
-    prompt = prompt.rstrip().rsplit("\n\n", 1)[-1]   # the question closes every prompt
+    for language in ("en", "es"):   # with citation marks, their instruction follows the question
+        prompt = prompt.split(load_prompt("citation_marks", language))[0]
+    prompt = prompt.rstrip().rsplit("\n\n", 1)[-1]   # the question closes the rest of every prompt
     if "plazo fijo UVA" in prompt:
         return "Un plazo fijo UVA se ajusta por inflación. Referencia: wiki/concepts/plazo-fijo-uva.md"
     if "Banco Galicia" in prompt:

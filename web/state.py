@@ -17,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from domain.chat.citations import CitationReport
 from domain.datasets.source import datasets_fingerprint
 from domain.tools.retrieval import Report
 from domain.vectors import install as vectors_install
@@ -73,6 +74,9 @@ class Message:
     verification: Verification | None = None
     # of an assistant message: what the searches of the turn gave the model, or None
     retrieved: Report | None = None
+    # of an assistant message: the state of each sentence by its citation marks, or None
+    # without marks; the thread shows the citation numbers again from it
+    citations: CitationReport | None = None
 
     @property
     def tokens(self) -> int:

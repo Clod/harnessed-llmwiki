@@ -77,6 +77,15 @@ por defecto y una línea de ayuda.
 | `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca |
 | `[images]` | Ignorar las imágenes, Describir las imágenes, y tres límites | si la ingesta conserva las imágenes de los documentos, y cuáles describe el modelo de visión |
 
+Un ajuste no está en la pantalla: los números de cita de las respuestas
+([capítulo 2](02_hacer_preguntas.md#leer-la-respuesta)). Están encendidos por
+defecto. Para apagarlos, agregar al archivo `wiki_config.toml` de la wiki:
+
+```toml
+[pre_retrieval]
+citation_marks = false
+```
+
 ## Cambiar un ajuste de la wiki
 
 1. Cambiar el campo.

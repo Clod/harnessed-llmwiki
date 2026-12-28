@@ -133,6 +133,14 @@ suggested_prompts = [
 # plazo legal — y prefieras una abstención antes que una conjetura verosímil.
 #
 # [pre_retrieval]
+# En el modo Pre-retrieval, el modelo termina cada oración con el número del
+# fragmento de texto del que la sacó, y el código comprueba ese número. El
+# usuario ve un número chico después de cada oración, con un enlace a la página
+# o al documento, o «sin cita». Una línea bajo la respuesta cuenta las oraciones
+# sin cita válida. Con el verificador de oraciones, una oración sin respaldo se
+# ve en amarillo o en naranja. Una cita válida no prueba que el fragmento diga
+# lo mismo. Encendidas por defecto; para apagarlas: citation_marks = false.
+# citation_marks = true
 
 # La lista negra de abajo se revisa en los modos Pre-retrieval y agente
 # (nodo Q_IN_BLACKLIST).

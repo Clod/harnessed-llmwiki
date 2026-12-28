@@ -74,7 +74,7 @@ def test_tier1_answer_is_shown():
     traced = []
     out, path = _run(AnswerChecks("Respuesta.", [], "es", turn=_turn(TIER1, traced=traced)))
     assert out == "Respuesta."
-    assert path == ["Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert path == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
     assert traced[0]["refusal_substituted"] is False and traced[0]["final"] == out
 
 
@@ -101,7 +101,7 @@ def test_tier2_unsupported_ends_in_r3():
                           turn=_turn(TIER2, doc_hits=[FRAGMENT], traced=traced))
     out, path = _run(checks)
     assert out.startswith("Encontré el documento «12 Cauciones.docx»")
-    assert path == ["Q_IS_GROUNDED", "R_UNSUPPORTED"]
+    assert path == ["Q_READ_MARKS", "Q_IS_GROUNDED", "R_UNSUPPORTED"]
     assert traced[0]["refusal_substituted"] is True
 
 
@@ -113,7 +113,7 @@ def test_tier2_model_refusal_ends_in_r5_whatever_the_fragments_say():
     raw = f"{fixed_sentence('es')} Los fragmentos no dan la tasa."
     checks = AnswerChecks(raw, [], "es", turn=_turn(TIER2, doc_hits=[FRAGMENT]))
     out, path = _run(checks)
-    assert path == ["Q_MODEL_REFUSED", "R_MODEL"]
+    assert path == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "R_MODEL"]
     assert raw in out and "no puedo garantizar" not in out
 
 
@@ -122,7 +122,7 @@ def test_tier2_supported_gets_the_warning():
                           [], "es", turn=_turn(TIER2, doc_hits=[FRAGMENT]))
     out, path = _run(checks)
     assert "documento fuente" in out.lower()
-    assert path == ["Q_IS_GROUNDED", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "C_FIGURES", "Q_SHOWN"]
+    assert path == ["Q_READ_MARKS", "Q_IS_GROUNDED", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
 
 
 def test_tier2_checked_by_the_sentence_verifier_skips_q17():
@@ -133,24 +133,24 @@ def test_tier2_checked_by_the_sentence_verifier_skips_q17():
     out, path = _run(AnswerChecks("Los CEDEARs permiten invertir en Apple.", [], "es", turn=turn))
     assert out.startswith("Los CEDEARs permiten invertir en Apple.")
     assert "documento fuente" in out.lower()
-    assert path == ["Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "C_FIGURES", "Q_SHOWN"]
+    assert path == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_SOURCE_WARNING", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
 
 
 def test_the_sentence_verifier_changes_no_path_outside_tier2():
     turn = _turn(TIER1)
     turn.sentence_verifier = True
-    assert _run(AnswerChecks("Respuesta.", [], "es", turn=turn))[1] == ["Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert _run(AnswerChecks("Respuesta.", [], "es", turn=turn))[1] == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
 
 
 def test_data_answer_without_evidence_ends_in_r4():
     out, path = _run(AnswerChecks("El dólar está a 1200.", [], "es", turn=_turn(DATA)))
-    assert path == ["Q_TOOL_EVIDENCE", "R_NO_EVIDENCE"]
+    assert path == ["Q_READ_MARKS", "Q_TOOL_EVIDENCE", "R_NO_EVIDENCE"]
     assert out != "El dólar está a 1200."
 
 
 def test_data_answer_with_evidence_is_shown():
     out, path = _run(AnswerChecks("El dólar blue está a 1200.", _evidence(), "es", turn=_turn(DATA)))
-    assert path == ["Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert path == ["Q_READ_MARKS", "Q_TOOL_EVIDENCE", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
     assert out.startswith("El dólar blue está a 1200.")
 
 
@@ -170,7 +170,7 @@ def test_data_answer_on_injected_rows_skips_the_tool_evidence():
     answer cites the dataset file and the origin of the row."""
     turn = _data_turn(ROWS_BLOCK, references=["dolar.md"], fuentes=["ambito.com"])
     out, path = _run(AnswerChecks("El dólar MEP está a 1200.", [], "es", turn=turn))
-    assert path == ["Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert path == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
     assert out.startswith("El dólar MEP está a 1200.")
     assert "dolar.md" in out and "ambito.com" in out
 
@@ -178,14 +178,14 @@ def test_data_answer_on_injected_rows_skips_the_tool_evidence():
 def test_data_answer_on_injected_key_names_skips_the_tool_evidence():
     """Key names alone are data passed to the model too (owner, 2026-11-17)."""
     out, path = _run(AnswerChecks("Hay datos del dólar MEP.", [], "es", turn=_data_turn(KEY_NAMES_BLOCK)))
-    assert path[0] == "Q_MODEL_REFUSED" and "Q_TOOL_EVIDENCE" not in path
+    assert path[:2] == ["Q_READ_MARKS", "Q_MODEL_REFUSED"] and "Q_TOOL_EVIDENCE" not in path
     assert out.startswith("Hay datos del dólar MEP.")
 
 
 def test_model_refusal_ends_in_r5():
     raw = f"{fixed_sentence('es')} No hay datos."
     out, path = _run(AnswerChecks(raw, [], "es", turn=_turn(TIER1)))
-    assert path == ["Q_MODEL_REFUSED", "R_MODEL"]
+    assert path == ["Q_READ_MARKS", "Q_MODEL_REFUSED", "R_MODEL"]
     assert raw in out
 
 

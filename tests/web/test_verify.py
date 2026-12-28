@@ -28,9 +28,17 @@ def verifier():
     return FakeVerifier()
 
 
+def unmarked_agents(output):
+    """Agents with the citation marks off: these tests check the verifier without them.
+    `test_citation_screens.py` checks the verifier with them."""
+    agents = fake_agents(output)
+    agents.config.citation_marks = False
+    return agents
+
+
 @pytest.fixture
 def agents():
-    return fake_agents(ANSWER)
+    return unmarked_agents(ANSWER)
 
 
 @pytest.fixture
@@ -79,7 +87,7 @@ def test_the_verification_splits_the_injected_pages_into_used_and_not_used(clien
 
 
 def test_the_reference_line_of_the_model_is_labelled_and_the_split_follows(settings, verifier):
-    agents = fake_agents(f"{ANSWER}\n\nReference: cinderella.md")
+    agents = unmarked_agents(f"{ANSWER}\n\nReference: cinderella.md")
     client = TestClient(create_app(settings, agents_factory=lambda wiki: agents, verifier=verifier), cookies=SPANISH)
     events = stream(client, ask_verified(client))
     first, verification = events[0][1], events[1][1]

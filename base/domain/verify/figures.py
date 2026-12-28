@@ -10,7 +10,8 @@ The check proves that a figure comes from the material read. It does not prove t
 the figure is the right one for the sentence that holds it. Limits:
 
   - a number written in words ("tres", "un tercio") is not checked;
-  - a date and a year alone are not checked;
+  - a date and a year alone are not checked; a number that a unit of `MEASURE_UNITS`
+    follows ("2000 mg") is not a year;
   - an integer from 0 to `MAX_COUNT` with no unit is a count and is not checked;
   - the authorised set is permissive: a number of any passage read authorises the
     figure, even when the passage speaks of another thing;
@@ -37,6 +38,19 @@ FIRST_YEAR, LAST_YEAR = 1900, 2100
 # "5 bancos" is a count. Compared in lower case.
 CURRENCY_WORDS = (
     "pesos", "peso", "dólares", "dólar", "dolares", "dolar", "usd", "ars", "dollars", "dollar",
+)
+
+# The units that make a number between `FIRST_YEAR` and `LAST_YEAR` a quantity when they
+# follow it: "2000 mg" is a figure, "en 2020" is a year. Compared in lower case.
+MEASURE_UNITS = (
+    "mcg", "µg", "μg", "mg", "g", "kg", "ml", "l", "mm", "cm", "m", "km", "m2", "m²", "km2", "km²", "ha",
+    "cal", "kcal", "kj", "w", "kw", "mw", "kwh", "mwh", "ui", "iu",
+    "microgramos", "miligramos", "gramos", "kilos", "kilogramos", "toneladas", "mililitros", "litros",
+    "milímetros", "centímetros", "metros", "kilómetros", "hectáreas", "calorías", "kilocalorías",
+    "micrograms", "milligrams", "grams", "kilograms", "tonnes", "tons", "milliliters", "liters", "litres",
+    "millimeters", "centimeters", "meters", "metres", "kilometers", "kilometres", "miles", "hectares", "calories",
+    "segundos", "minutos", "horas", "días", "semanas", "meses", "años",
+    "seconds", "minutes", "hours", "days", "weeks", "months", "years",
 )
 
 EXACT, ROUNDED, UNSUPPORTED = "exact", "rounded", "unsupported"
@@ -79,6 +93,7 @@ _EXCLUDED = (
 _CURRENCY = "|".join(sorted(CURRENCY_WORDS, key=len, reverse=True))
 _UNIT_BEFORE = re.compile(rf"(?:\$|\b(?:{_CURRENCY}))\s*$", re.I)
 _UNIT_AFTER = re.compile(rf"\s*(?:%|(?:{_CURRENCY})\b)", re.I)
+_MEASURE_AFTER = re.compile(rf"[ \t\u00a0]+(?:{'|'.join(sorted(MEASURE_UNITS, key=len, reverse=True))})(?!\w)", re.I)
 
 # Precision of the arithmetic of the rounding rule; the default of 28 digits can overflow
 # on a very long token.
@@ -177,6 +192,12 @@ def _has_unit(text: str, start: int, end: int) -> bool:
     return bool(_UNIT_BEFORE.search(text[max(0, start - 16):start]) or _UNIT_AFTER.match(text, end))
 
 
+def _is_year(text: str, start: int, end: int) -> bool:
+    """True when the token, an integer with no unit of `_has_unit`, is a year alone."""
+    return (end - start == 4 and FIRST_YEAR <= int(text[start:end]) <= LAST_YEAR
+            and not _MEASURE_AFTER.match(text, end))
+
+
 def _spans(text: str) -> list[tuple[int, int]]:
     return [m.span() for pattern in _EXCLUDED for m in pattern.finditer(text)]
 
@@ -205,8 +226,7 @@ def figures_in(text: str, skip: Iterable[tuple[int, int]] = ()) -> list[Figure]:
         if not candidates:
             continue
         if token.isdigit() and not _has_unit(text, start, end):
-            value = int(token)
-            if value <= MAX_COUNT or (len(token) == 4 and FIRST_YEAR <= value <= LAST_YEAR):
+            if int(token) <= MAX_COUNT or _is_year(text, start, end):
                 continue
         first = start - 1 if start > 0 and text[start - 1] == "$" else start
         last = end + 1 if end < len(text) and text[end] == "%" else end

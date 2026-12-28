@@ -82,6 +82,16 @@ Read from top to bottom, the lines answer the questions of the user:
 - **What the code checked.** `C_FIGURES` found no figure in the answer to
   check.
 
+In the pre-retrieval mode, the path has two more nodes, of the citation numbers
+([chapter 2](02_asking_questions.md#read-the-answer)):
+
+- **`Q_READ_MARKS`** takes out of the answer the fragment numbers the model
+  wrote, and assigns each number to its sentence.
+- **`Q_CHECK_MARKS`** records how many sentences have a valid citation, a
+  doubtful citation or none. A refusal does not reach this node.
+
+The output of the example is older than these two nodes, and does not show them.
+
 ## The trace node of a tool
 
 In the tab **Tools**, each tool shows a node name next to its own name, such as

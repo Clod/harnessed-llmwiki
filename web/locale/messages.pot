@@ -199,6 +199,68 @@ msgid "Open the image"
 msgstr ""
 
 #: web/render.py
+msgid "The verifier did not confirm this sentence. It can be wrong: read the cited fragment"
+msgstr ""
+
+#: web/render.py
+msgid "Without support: no valid citation, and the verifier found no text that says it"
+msgstr ""
+
+#: web/render.py
+msgid "Valid citation: the fragment exists and holds the figures. It does not prove that it says the same"
+msgstr ""
+
+#: web/render.py
+#, python-format
+msgid "Doubtful citation: the cited fragment does not hold %(figures)s"
+msgstr ""
+
+#: web/render.py
+msgid "Doubtful citation: the model cited a fragment that does not exist"
+msgstr ""
+
+#: web/render.py
+msgid "No citation: the model did not say where this sentence comes from"
+msgstr ""
+
+#: web/render.py
+msgid "Notice from the model: it says that the texts do not hold this. The code cannot check it"
+msgstr ""
+
+#: web/render.py
+msgid "Supported: the verifier judges that the fragment says the same"
+msgstr ""
+
+#: web/render.py
+msgid "Supported by this fragment; the model had cited another one"
+msgstr ""
+
+#: web/render.py
+msgid "The verifier does not confirm that the fragment says this"
+msgstr ""
+
+#: web/render.py
+#, python-format
+msgid "The cited fragment lacks %(figures)s, and no other text supports the sentence"
+msgstr ""
+
+#: web/render.py
+msgid "No citation, and no text the model received supports it"
+msgstr ""
+
+#: web/render.py
+msgid "The model cited a fragment that does not exist, and no text it received supports the sentence"
+msgstr ""
+
+#: web/render.py
+msgid "no citation"
+msgstr ""
+
+#: web/render.py
+msgid "notice"
+msgstr ""
+
+#: web/render.py
 msgid "your question"
 msgstr ""
 
@@ -337,6 +399,44 @@ msgid "%(described)s supported by an image description"
 msgid_plural "%(described)s supported by image descriptions"
 msgstr[0] ""
 msgstr[1] ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(unconfirmed)s of %(checked)s sentence unconfirmed"
+msgid_plural "%(unconfirmed)s of %(checked)s sentences unconfirmed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s without support"
+msgstr ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s corrected citation"
+msgid_plural "%(n)s corrected citations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(valid)s of %(total)s sentence with a valid citation"
+msgid_plural "%(valid)s of %(total)s sentences with a valid citation"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s doubtful citation"
+msgid_plural "%(n)s doubtful citations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s without citation"
+msgstr ""
 
 #: web/routes/chat.py
 #, python-format
@@ -4219,6 +4319,14 @@ msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "The answer has the fixed refusal sentence: search the source documents and ask again"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Citation marks taken out of the answer"
+msgstr ""
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "State of each sentence by its citation marks"
 msgstr ""
 
 #: base/domain/chat/workflow/node_texts.py

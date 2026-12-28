@@ -315,7 +315,7 @@ def test_workshop_patch_of_collection_intent_changes_the_path(patched):
     with mock.patch.object(preretrieval, "collection_intent", lambda q, cues, language: True):
         out, after = answer()
     assert len(calls) == 1
-    assert after == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION"] + PROMPT + ["Q_AGENT_COLLECTION", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "C_FIGURES", "Q_SHOWN"]
+    assert after == HISTORY + ["Q_QUESTION", "Q_NORMALIZE", "Q_IN_BLACKLIST", "Q_STEM", "Q_NAMES_DATA", "Q_IN_ROSTER", "Q_PAGE_OPEN", "Q_COLLECTION_PAGES", "Q_COLLECTION_OPEN_PAGE", "Q_IS_COLLECTION"] + PROMPT + ["Q_AGENT_COLLECTION", "Q_READ_MARKS", "Q_MODEL_REFUSED", "Q_ADVISORY_TABLE", "Q_OFFER_KEYS", "Q_CITE_TOOLS", "Q_CITE_PAGES", "Q_CHECK_MARKS", "C_FIGURES", "Q_SHOWN"]
     assert out.startswith("Esta wiki trata de finanzas.")
 
 

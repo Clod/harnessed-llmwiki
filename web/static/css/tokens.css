@@ -48,6 +48,10 @@
   --color-flag-soft: #fbf1c7;
   --color-flag: #5a4400;
 
+  /* No support: a sentence with no valid citation that no text supports (orange) */
+  --color-no-support-soft: #ffd8a8;
+  --color-no-support: #b54708;
+
   /* Figure flag: a figure of a chat answer that no data supports (red, so that it is
      told apart from the yellow flag of a sentence) */
   --color-figure-flag-soft: #fde8e5;

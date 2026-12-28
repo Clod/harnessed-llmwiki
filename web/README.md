@@ -71,10 +71,32 @@ With the box checked, the answer streams as before. Then
 verifies each sentence of the answer against the passages the model read
 (`domain/verify/`, in a thread), and sends one more SSE event, `verification`,
 before `done`. The event replaces the answer bubble with the same answer, each
-unsupported sentence wrapped in `<mark class="unsupported">`, and a summary line
-("N of M sentences without support"). When the verification fails, the bubble keeps
-the answer and the line says "Could not verify". The stored answer never
-changes.
+unsupported sentence wrapped in a `<mark>` with a tooltip, and a summary line.
+The stored text of the answer has no `<mark>`. The message keeps the ranges of
+the marks, so a reload of the thread shows them again. When the verification
+fails, the bubble keeps the answer and the line says "Could not verify".
+
+| `<mark>` class | When | Look |
+|---|---|---|
+| `unsupported` | a turn without citation marks: the agent mode, or `citation_marks = false` | yellow |
+| `unconfirmed` | the sentence has a possible origin, almost always a valid citation, and the verifier does not confirm it | yellow, single underline |
+| `no-support` | the sentence has no valid citation, and the verifier found no text that supports it | orange, double underline |
+
+A turn without citation marks has the summary line "N of M sentences without
+support". A turn with citation marks counts the two kinds apart: "N of M
+sentences unconfirmed; K without support", and then the corrected citations,
+when there are any.
+
+## Citation numbers
+
+A pre-retrieval answer shows after each sentence the number of the fragment it
+cites (`[pre_retrieval] citation_marks`, on by default). `render.citation_chips`
+builds the numbers from `Message.citations`, and `render_marked` inserts them.
+The number links to the page or the source document, and its tooltip holds the
+state and the sentence of the fragment most like the cited one. A sentence without a number can show "no
+citation" or "notice". Without the verifier, a line under the answer counts the
+sentences with a valid citation, when a citation is doubtful or missing. A valid
+citation does not prove that the fragment says the same as the sentence.
 
 The verifier is the local NLI model. The Maintain screen installs it into the
 environment of the server (the line "NLI verifier", `domain.verify.install`), and so do

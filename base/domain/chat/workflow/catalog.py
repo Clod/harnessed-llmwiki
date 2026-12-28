@@ -33,8 +33,8 @@ from pydantic_graph.graph_builder import Graph
 from pydantic_graph.paths import LabelMarker
 
 from domain import tracing
+from domain.chat import citations, figure_check, history, preretrieval, relevance
 from domain.chat import condense as condensation
-from domain.chat import figure_check, history, preretrieval, relevance
 from domain.chat.config import DEFAULT_NUMBER_TOLERANCE
 from domain.chat.figure_check import FigureCheck
 from domain.chat.guardrail import (
@@ -47,7 +47,9 @@ from domain.chat.postprocess import (
     advisory_table,
     answer_with_table,
     ensure_citation,
+    file_names,
     injected_pages,
+    mark_cited,
     mark_injected,
     mark_uncited,
 )
@@ -58,6 +60,7 @@ from domain.i18n import get_locale
 from domain.text.stemming import stem_text
 from domain.tools import retrieval
 from domain.verify.context import context_from_messages
+from domain.verify.models import CitedSentence
 
 R = tracing.READING
 
@@ -92,7 +95,13 @@ class AnswerChecks:
     tolerance:    `[verify] number_tolerance` of the wiki, for C_FIGURES.
     conversation: the `(origin, text)` sources of the conversation that authorise
                   figures (`figure_check.conversation_sources`), for C_FIGURES.
+    fixed:        the sentences of the answer that the prompt of the wiki asks for
+                  (`citations.prompt_sentences`); they are not in `cited`.
     figures:      what C_FIGURES found; None when the path did not reach C_FIGURES.
+    cited:        the checkable sentences of the answer with their citation marks
+                  (Q_READ_MARKS, Q_KEEP_FIRST); empty when the turn goes without marks.
+    citations:    the state of each of those sentences (Q_CHECK_MARKS); None without
+                  marks and for a refusal.
     """
 
     raw: str
@@ -116,6 +125,9 @@ class AnswerChecks:
     tolerance: float = DEFAULT_NUMBER_TOLERANCE
     conversation: tuple = ()
     figures: FigureCheck | None = None
+    cited: tuple[CitedSentence, ...] = ()
+    fixed: tuple[str, ...] = ()
+    citations: citations.CitationReport | None = None
 
 
 class QuestionState(Protocol):
@@ -550,9 +562,9 @@ async def prompt(ctx: InCtx) -> PreRetrievalTurn:
     turn = ctx.state
     turn.resent = preretrieval.previous_blocks(turn.prior, turn.chosen_plan.blocks)
     turn.plan = preretrieval.with_previous(turn.chosen_plan, turn.resent)
-    turn.prompt = preretrieval.build_prompt(turn.plan.context, turn.synonyms, turn.asked, turn.language)
+    preretrieval.compose_prompt(turn)
     tracing.mark("Q_PROMPT", R, injected=bool(turn.plan.context), prompt_chars=len(turn.prompt),
-                 resent=preretrieval._hit_labels(turn.resent))
+                 resent=preretrieval._hit_labels(turn.resent), fragments=len(turn.fragments))
     return turn
 
 
@@ -578,6 +590,32 @@ async def refuse_nothing_found(ctx: InCtx) -> Refused:
 
 
 # ── The nodes of the answer, pre-retrieval mode ───────────────────────────────
+
+def _take_marks(checks: AnswerChecks, turn: PreRetrievalTurn) -> None:
+    """Take the citation marks out of `checks.raw` and give them to its sentences. The
+    numbers are the ones of `turn.fragments`, the fragments of the call that wrote the
+    answer (Q_READ_MARKS, and Q_KEEP_FIRST for the first answer)."""
+    checks.cited = checks.fixed = ()
+    if not turn.fragments:
+        return
+    checks.raw, groups = citations.read_marks(checks.raw, turn.fragments)
+    checks.cited = tuple(c for c in citations.cite_sentences(checks.raw, groups, len(turn.fragments))
+                         if not relevance.is_evidence_line(c.text))
+    fixed = citations.prompt_sentences(checks.cited, getattr(turn.config, "system_prompt", None) or "")
+    checks.cited = tuple(c for c in checks.cited if c not in fixed)
+    checks.fixed = tuple(c.text for c in fixed)
+
+
+async def read_marks(ctx: OutCtx) -> AnswerChecks:
+    """Take the citation marks out of the answer: the next steps read the clean text."""
+    checks, turn = ctx.state, pre_turn(ctx.state)
+    _take_marks(checks, turn)
+    tracing.mark("Q_READ_MARKS", R, enabled=bool(turn.fragments), fragments=len(turn.fragments),
+                 marked=sum(bool(c.numbers) for c in checks.cited),
+                 inherited=sum(bool(c.inherited) for c in checks.cited),
+                 invalid=sum(bool(c.invalid) for c in checks.cited), sentences=len(checks.cited))
+    return checks
+
 
 async def fragment_coverage(ctx: OutCtx) -> AnswerChecks:
     """Tier 2 (raw doc): verify the answer actually draws on the retrieved chunk."""
@@ -644,6 +682,7 @@ async def keep_first(ctx: OutCtx) -> AnswerChecks:
     turn.restore_round(first)
     checks.raw, checks.result = first.result.output, first.result
     checks.messages = first.result.all_messages()
+    _take_marks(checks, turn)
     if turn.on_first_kept:
         turn.on_first_kept(first.result, turn.passages())
     return checks
@@ -685,10 +724,14 @@ async def injected_reference(ctx: OutCtx) -> AnswerChecks:
     checks = ctx.state
     cited = checks.answer
     pages = injected_pages(preretrieval.context_passage(b) for b in pre_turn(checks).chosen_plan.blocks)
-    checks.answer = mark_injected(cited, pages, checks.language)
+    by_number = {f.number: f.page for f in pre_turn(checks).fragments}
+    named = [by_number[n] for c in checks.cited for n in c.numbers]
+    checks.answer = (mark_cited(cited, named, pages, checks.language) if named
+                     else mark_injected(cited, pages, checks.language))
     # Q_SHOWN records what Q_CITE_TOOLS and Q_CITE_PAGES added together.
     checks.citation_added = checks.answer != checks.tabled
-    tracing.mark("Q_CITE_PAGES", R, injected_marked=checks.answer != cited)
+    tracing.mark("Q_CITE_PAGES", R, injected_marked=checks.answer != cited,
+                 cited_pages=file_names(named))
     return checks
 
 
@@ -713,7 +756,11 @@ async def evidence_check(ctx) -> Any:
     """Q_EVIDENCE_QUOTE, a step of the model workflow: the sentence of the evidence line of
     the answer is in the injected context (`relevance.quote_found`)."""
     calls = ctx.state
-    quote = relevance.evidence_quote(calls.result.output)
+    output = calls.result.output
+    # A mark inside the quoted sentence is not part of the sentence of the context.
+    if calls.turn.fragments:
+        output = citations.read_marks(output)[0]
+    quote = relevance.evidence_quote(output)
     calls.passed = relevance.quote_found(quote, calls.turn.plan.context or "")
     calls.turn.relevance_failed = not calls.passed
     tracing.mark("Q_EVIDENCE_QUOTE", R, quote=quote, found=calls.passed)
@@ -733,6 +780,27 @@ async def judge_check(ctx) -> Any:
     calls.turn.relevance_failed = not calls.passed
     tracing.mark("Q_JUDGE_PAGES", R, verdict=verdict, passed=calls.passed)
     return calls
+
+
+async def check_marks(ctx: OutCtx) -> AnswerChecks:
+    """The state of each sentence by its marks, without the sentence verifier."""
+    checks, turn = ctx.state, pre_turn(ctx.state)
+    if turn.fragments:
+        table = advisory_table(checks.messages)
+        # The messages of the user only: a passage of an earlier answer that the code sent
+        # again is a numbered fragment.
+        authorised = [(o, t) for o, t in checks.conversation if o == figure_check.QUESTION]
+        authorised += [(p.page, p.text) for p in context_from_messages(checks.messages)]
+        authorised += [("table", table)] if table else []
+        checks.citations = replace(citations.check_citations(
+            citations.anchor(checks.cited, checks.answer), turn.fragments, authorised,
+            tools=has_grounding(checks.messages), tolerance=checks.tolerance), fixed=checks.fixed)
+    report = checks.citations
+    tracing.mark("Q_CHECK_MARKS", R, enabled=report is not None, **{
+        state: report.count(state) if report else 0
+        for state in (citations.VALID, citations.DOUBTFUL, citations.INHERITED,
+                      citations.UNCITED, citations.TOOL, citations.NOTICE)})
+    return checks
 
 
 async def figures(ctx: OutCtx) -> AnswerChecks:
@@ -861,6 +929,7 @@ CATALOG = {
     "Q_ROSTER_REFUSAL": roster_refusal,
     "Q_SYNONYMS": synonyms,
     "Q_PROMPT": prompt,
+    "Q_READ_MARKS": read_marks,
     "Q_IS_GROUNDED": fragment_coverage,
     "Q_SOURCE_WARNING": tier2_warning,
     "Q_TOOL_EVIDENCE": tool_evidence,
@@ -874,6 +943,7 @@ CATALOG = {
     "Q_RELEVANCE_WARNING": relevance_warning,
     "Q_EVIDENCE_QUOTE": evidence_check,
     "Q_JUDGE_PAGES": judge_check,
+    "Q_CHECK_MARKS": check_marks,
     "R_BLACKLIST": refuse_blacklist,
     "R_NOT_IN_ROSTER": refuse_not_in_roster,
     "R_NOTHING_FOUND": refuse_nothing_found,

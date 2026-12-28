@@ -229,6 +229,7 @@ refusal.
 flowchart TD
   wf_start@{ shape: sm-circ }
   wf_end@{ shape: fr-circ }
+  Q_READ_MARKS["Q_READ_MARKS · Citation marks taken out of the answer"]
   tier{"What was injected, and does the sentence verifier check the answer?"}
   Q_IS_GROUNDED["Q_IS_GROUNDED · Is the answer grounded in the fragments?"]
   Q_MODEL_REFUSED["Q_MODEL_REFUSED · Does the answer open with the fixed refusal sentence?"]
@@ -245,12 +246,14 @@ flowchart TD
   Q_CITE_TOOLS["Q_CITE_TOOLS · Citation of the tools and the injected data added"]
   Q_CITE_PAGES["Q_CITE_PAGES · Reference line of the injected pages added"]
   after_Q_CITE_PAGES{"Were fragments of the source documents injected?"}
-  C_FIGURES["C_FIGURES · Figure check: each figure of the prose is exact, rounded or without support"]
+  Q_CHECK_MARKS["Q_CHECK_MARKS · State of each sentence by its citation marks"]
   Q_RELEVANCE_WARNING["Q_RELEVANCE_WARNING · Warning appended: the check says that the wiki pages do not answer the question"]
   Q_SOURCE_WARNING["Q_SOURCE_WARNING · Warning appended: the answer comes from a source document"]
+  C_FIGURES["C_FIGURES · Figure check: each figure of the prose is exact, rounded or without support"]
   Q_SHOWN["Q_SHOWN · The answer is shown, with its citation"]
 
-  wf_start --> tier
+  wf_start --> Q_READ_MARKS
+  Q_READ_MARKS --> tier
   tier -->|"fragments of the source documents, without the sentence verifier"| Q_IS_GROUNDED
   tier -->|"fragments of the source documents, and the model refused"| Q_MODEL_REFUSED
   tier -->|"fragments of the source documents, with the sentence verifier later"| Q_MODEL_REFUSED
@@ -275,11 +278,12 @@ flowchart TD
   Q_OFFER_KEYS --> Q_CITE_TOOLS
   Q_CITE_TOOLS --> Q_CITE_PAGES
   Q_CITE_PAGES --> after_Q_CITE_PAGES
-  after_Q_CITE_PAGES -->|"no fragments of the source documents injected"| C_FIGURES
+  after_Q_CITE_PAGES -->|"no fragments of the source documents injected"| Q_CHECK_MARKS
   after_Q_CITE_PAGES -->|"the check said that the wiki pages do not answer the question"| Q_RELEVANCE_WARNING
   after_Q_CITE_PAGES -->|"fragments of the source documents injected"| Q_SOURCE_WARNING
-  Q_RELEVANCE_WARNING --> C_FIGURES
-  Q_SOURCE_WARNING --> C_FIGURES
+  Q_RELEVANCE_WARNING --> Q_CHECK_MARKS
+  Q_SOURCE_WARNING --> Q_CHECK_MARKS
+  Q_CHECK_MARKS --> C_FIGURES
   C_FIGURES --> Q_SHOWN
   Q_SHOWN --> wf_end
 ```

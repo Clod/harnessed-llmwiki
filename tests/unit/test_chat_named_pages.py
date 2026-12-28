@@ -6,6 +6,7 @@ chunks of «FCI Money Market» were 7th and 8th.
 """
 
 import asyncio
+import re
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
@@ -62,7 +63,8 @@ def test_a_page_named_by_its_alias_comes_first_and_whole(demo):
     assert blocks.count("[/wiki/concepts/fci-money-market.md]") == 1
     # The whole page: the topics of the front-matter are dropped, the body is in.
     page = (demo / "wiki" / "concepts" / "fci-money-market.md").read_text(encoding="utf-8")
-    assert preretrieval._page_text(page) in prompt
+    unnumbered = re.sub(r"^\[P\d+\]\n", "", prompt, flags=re.M)   # the lines of the citation marks
+    assert preretrieval._page_text(page) in unnumbered
 
 
 def test_a_page_named_by_a_generated_alias_comes_first(demo):

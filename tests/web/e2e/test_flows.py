@@ -548,13 +548,15 @@ def test_the_unsupported_sentence_is_highlighted_with_its_tooltip_and_a_summary(
         goto(page, live, f"pages/{CONCEPT}")
         page.locator("#verify-box").check()
         ask(page, "¿Qué es un plazo fijo UVA?")
-        mark = page.locator("#messages .a mark.unsupported")
+        # The citation marks are on by default, and this answer has no mark.
+        mark = page.locator("#messages .a mark.no-support")
         expect(mark).to_have_count(1)
         expect(mark).to_contain_text("dragones")
-        expect(page.locator("#messages .verify-note")).to_have_text("1 de 2 oraciones sin respaldo")
+        expect(page.locator("#messages .verify-note").first).to_have_text(
+            "0 de 2 oraciones sin confirmar; 1 sin soporte")
         mark.hover()
         expect(page.locator("#tip")).to_have_text(
-            "Ninguna de las páginas que leyó el modelo respalda esta oración")
+            "Sin soporte: no tiene cita válida, y el verificador no encontró un texto que lo diga")
 
 
 def test_verify_the_draft_marks_the_sentence_no_passage_of_the_conversation_supports(page, tmp_path, drafts):

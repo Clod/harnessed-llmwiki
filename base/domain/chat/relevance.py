@@ -64,6 +64,11 @@ def evidence_quote(answer: str) -> str | None:
     return None if not quote or quote in _NO_QUOTE else quote
 
 
+def is_evidence_line(text: str) -> bool:
+    """True if `text` is the evidence line that the prompt asked for."""
+    return _EVIDENCE_LINE.match(text) is not None
+
+
 def quote_found(quote: str | None, context: str) -> bool:
     """Whether `quote` is in `context`, ignoring case, spaces, quotes and markdown marks;
     a quote shorter than `MIN_QUOTE_WORDS` words does not count."""

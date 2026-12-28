@@ -157,6 +157,46 @@ Tests: `tests/unit/test_retrieval.py`, `tests/unit/test_vector_store.py`,
 
 ---
 
+## 1d. Citation marks live between the prompt and the output workflow
+
+A user reads «Tiene un plazo mínimo de 180 días.¹», with a number that links to the page. The
+model wrote «Tiene un plazo mínimo de 180 días. [P3]».
+
+**Contract.** In the pre-retrieval mode, with `[pre_retrieval] citation_marks` (on by default),
+`preretrieval.compose_prompt` writes a line `[Pn]` before each fragment of the injected context
+and appends `prompts/citation_marks.<lang>.md` to the prompt
+(`citations.number_blocks`). `compose_prompt` builds the prompt of Q_PROMPT and of the retry
+Q_RETRY_SOURCES.
+
+- **The numbers exist only in the prompt.** `plan.blocks`, `plan.context` and the
+  `ContextPassage` objects have no numbers. The figure check, the judge, the evidence quote,
+  the resent passages and the audit page read them. Without the lines `[Pn]`, the text of the
+  prompt is the text of the context, character by character.
+- **The model receives** the numbered context, the question and the instruction. With the switch
+  off, the prompt has no byte more than before. A context that already holds a text such as
+  `[P3]` goes without marks.
+- **The marks do not reach the history or the saved pages.** Q_READ_MARKS, the first step of the
+  output workflow, takes them out before any check. `Message.content`, the draft of a saved page
+  and `raw_answer` (the button «Model answer») hold the clean text.
+- **The numbers of an answer belong to the call that wrote it.** `FirstRound` keeps the fragments
+  of the first call, so Q_KEEP_FIRST reads the first answer with them.
+- **Every test of the text reads it clean.** `evidence_check` and Q_RETRY_SOURCES call
+  `citations.read_marks` before they look for the quoted sentence or the refusal sentence.
+- **The result travels beside the text:** `ChatResult.citations` (a `CitationReport`), and
+  `Message.citations` in the web interface, which shows the numbers again after a reload. It is
+  None for a refusal, without marks, and in the agent and streaming modes.
+- **The reference line.** When a mark names a fragment, `mark_cited` adds `Referencia según las
+  citas del modelo: <pages>.` After the sentence verifier, `resolve_cited` replaces it with
+  `Referencia según las citas comprobadas: <pages of the supported sentences, or ninguna>.`
+  `graders._line_refs` reads the first form and not the second.
+
+A valid citation does not prove that the fragment says the same as the sentence.
+
+Tests: `tests/unit/test_citations.py`, `tests/unit/test_citation_prompt.py`,
+`tests/unit/test_citation_output.py`, `tests/web/test_citation_screens.py`.
+
+---
+
 ## 2. The citation format is `Referencia:` / `Fuente:` lines, not parentheses
 
 **Contract.** The canonical citation an answer carries is a **trailing line**:

@@ -76,6 +76,9 @@ def test_a_dollar_sign_before_and_a_percent_sign_after_belong_to_the_figure():
     "en https://example.com/a/123.456 y más",   # URL
     "ver [la tabla](tabla-2025-11.md)",         # link target
     "en 2026",                                  # a year alone
+    "la edición 2020 gives",                    # the first letter of a word is not a unit
+    "la guía 2025 menciona el sodio",
+    "en 2020, 5 bancos",
     "las 3 opciones",                           # a count
     "2 bancos",
 ])
@@ -90,6 +93,11 @@ def test_what_is_not_a_figure(answer):
     ("5 dólares", "5"),                         # a count with a currency word
     ("100 USD", "100"),
     ("2026 pesos", "2026"),                     # a year with a unit
+    ("2000 mg diarios", "2000"),                # a quantity in the range of the years
+    ("2000 MG.", "2000"),
+    ("unas 1950 kcal", "1950"),
+    ("2000 días", "2000"),
+    ("2000 m² de campo", "2000"),
     ("0%", "0%"),
 ])
 def test_what_is_a_figure(answer, text):
@@ -146,6 +154,12 @@ def test_a_date_in_a_source_gives_no_authorised_value():
 
 def test_a_year_alone_in_a_source_is_read_like_any_number():
     assert Decimal(2024) in values(("p", "la ley de 2024"))
+
+
+def test_a_quantity_in_the_range_of_the_years_is_compared_with_the_source():
+    source = [("/wiki/concepts/vitamina-c.md", "Los fumadores requieren 35 mg adicionales por día.")]
+    report = check_figures("Un fumador tiene que sumar 2000 mg diarios.", source)
+    assert [f.figure.text for f in report.unsupported()] == ["2000"]
 
 
 # ── classifying ──────────────────────────────────────────────────────────────
