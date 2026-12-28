@@ -29,6 +29,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Fixed
 
+- **The note above the table of alternatives denied the figure check.** The answer said "the code
+  did not check them" about the figures the model wrote, and the same turn compared those
+  figures and marked in red the ones without support. The note now says that the code compared
+  them with the data consulted, in both languages.
+
 - **A quantity taken as a year.** The page says that a smoker needs 35 mg more of vitamin C, and
   the answer said "2000 mg": no figure was marked in red. The figure check took every integer
   from 1900 to 2100 without `%` or a currency as a year, and a year is not checked. Now a number

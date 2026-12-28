@@ -257,12 +257,21 @@ def test_an_answer_with_the_table_note_marks_no_figure_of_the_note_nor_of_the_ta
     result = run(chat.chat_turn_with_context(
         wiki, agents("La TEA del plazo fijo es 12.34% y la ganancia ronda $9,500.", run_messages, "es"),
         [msg("user", "¿Cuánto rinde el plazo fijo?")], mode=chat.AGENT))
-    unchecked, computed = TABLE_NOTE["es"]
-    note_at, table_at = result.answer.index(f"{unchecked} {computed}"), result.answer.index(ADVISORY.strip())
+    written, computed = TABLE_NOTE["es"]
+    note_at, table_at = result.answer.index(f"{written} {computed}"), result.answer.index(ADVISORY.strip())
     assert result.answer.index("La TEA") < note_at < table_at         # prose, note, table
     assert result.figures.unsupported() == ()
     assert all(f.figure.end <= note_at for f in result.figures.findings)  # only the prose is checked
     assert {f.figure.text for f in result.figures.findings} == {"12.34%", "$9,500"}
+
+
+def test_the_note_says_that_the_code_compared_the_figures_and_the_wrong_one_is_marked(wiki):
+    run_messages = returns(("query_dataset", DATASET), ("estimar_alternativas", ADVISORY))
+    result = run(chat.chat_turn_with_context(
+        wiki, agents("Ganarías $123.456 con el plazo fijo.", run_messages, "es"),
+        [msg("user", "¿Cuánto rinde el plazo fijo?")], mode=chat.AGENT))
+    assert "el código las comparó con los datos consultados." in result.answer
+    assert [f.figure.text for f in result.figures.unsupported()] == ["$123.456"]
 
 
 def test_the_figures_of_the_table_note_are_not_checked(monkeypatch):

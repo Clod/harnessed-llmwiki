@@ -76,9 +76,10 @@ datasets/legumes.md (as of 2018-04-01); datasets/dairy.md (as of
 2018-04-01)».](images/06_2-tool-answer.png)
 
 Between the sentences and the table, a note says who wrote each part: «The
-figures in the text above were written by the model, and the code did not check
-them. The figures in the table below were computed by the code from the data
-the table cites.»
+figures in the text above were written by the model, and the code compared them
+with the data consulted. The figures in the table below were computed by the
+code from the data the table cites.» The screenshot is older than this text of
+the note.
 
 ## Example
 

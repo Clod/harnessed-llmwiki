@@ -482,8 +482,9 @@ the code writes a note on who wrote each figure:
 
 > Las cifras del texto anterior las escribió el modelo, y el código no las verificó. Las cifras de la tabla siguiente las calculó el código con los datos de su columna «fuente».
 
-The note is older than the figure check: `C_FIGURES` checked the two figures of
-the prose of this answer, and found both. The table ends with the instruments whose
+This run is older than the present text of the note, which says «y el código las comparó
+con los datos consultados» (*and the code compared them with the data consulted*):
+`C_FIGURES` checked the two figures of the prose of this answer, and found both. The table ends with the instruments whose
 gain the code does not estimate, under **Renta variable** (*variable income*):
 shares depend on the market price.
 
