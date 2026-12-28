@@ -13,8 +13,9 @@ from fastapi.templating import Jinja2Templates
 from sse_starlette.sse import EventSourceResponse
 
 from domain import tracing
-from domain.chat.config import DEFAULT_VERIFY_THRESHOLD, load_config
-from domain.chat.postprocess import injected_pages, resolve_injected
+from domain.chat import citations
+from domain.chat.config import DEFAULT_NUMBER_TOLERANCE, DEFAULT_VERIFY_THRESHOLD, load_config
+from domain.chat.postprocess import injected_pages, resolve_cited, resolve_injected
 from domain.chat.relevance import choice as relevance_choice
 from domain.datasets.frontmatter import split_frontmatter
 from domain.verify import verify_answer
@@ -24,7 +25,10 @@ from services.wiki import list_pages, source_names
 from web.deps import BUSY, MODE_LABELS, described_marks, get_state, get_templates, index_groups
 from web.i18n import N_, _, format_number, ngettext
 from web.render import (
+    NO_SUPPORT_CLASS,
     SENTENCE_CLASS,
+    UNCONFIRMED_CLASS,
+    citation_chips,
     data_tables_html,
     figure_marks,
     page_url,
@@ -105,6 +109,44 @@ def _summary(unsupported: int, checked: int, described: int = 0) -> str:
                                 "%(described)s supported by image descriptions",
                                 described, described=described)
     return _verify_note(text)
+
+
+def _verified_summary(checked: int, unconfirmed: int, unsupported: int, corrected: int,
+                      described: int = 0) -> str:
+    """The line under a verified answer with citation marks: the two kinds of sentences
+    without support are counted apart."""
+    text = ngettext("%(unconfirmed)s of %(checked)s sentence unconfirmed",
+                    "%(unconfirmed)s of %(checked)s sentences unconfirmed",
+                    checked, unconfirmed=unconfirmed, checked=checked)
+    text += "; " + _("%(n)s without support", n=unsupported)
+    if corrected:
+        text += "; " + ngettext("%(n)s corrected citation", "%(n)s corrected citations", corrected)
+    if described:
+        text += "; " + ngettext("%(described)s supported by an image description",
+                                "%(described)s supported by image descriptions",
+                                described, described=described)
+    return _verify_note(text)
+
+
+def _citation_summary(report) -> str:
+    """The line under an answer with citation marks that the sentence verifier did not
+    check; empty when no citation is doubtful and no sentence lacks one. A sentence that
+    comes from a tool and a notice of the model are not counted."""
+    if report is None:
+        return ""
+    doubtful, uncited = report.count(citations.DOUBTFUL), report.count(citations.UNCITED)
+    if not doubtful and not uncited:
+        return ""
+    total = len(report.citations) - report.count(citations.TOOL) - report.count(citations.NOTICE)
+    valid = report.count(citations.VALID)
+    parts = [ngettext("%(valid)s of %(total)s sentence with a valid citation",
+                      "%(valid)s of %(total)s sentences with a valid citation",
+                      total, valid=valid, total=total)]
+    if doubtful:
+        parts.append(ngettext("%(n)s doubtful citation", "%(n)s doubtful citations", doubtful))
+    if uncited:
+        parts.append(_("%(n)s without citation", n=uncited))
+    return _verify_note("; ".join(parts))
 
 
 def _figure_summary(report) -> str:
@@ -193,7 +235,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
         result = None
         raw_answer, path = None, ()
         input_tokens = output_tokens = 0
-        figures = retrieved = None
+        figures = retrieved = cited = None
         # The embedding model is loaded only for a turn that searches by vectors.
         embedder = state.get_embedder() if turn.search != LEXICAL else None
         try:
@@ -227,6 +269,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                 full, context, figures = answered.answer, answered.context, answered.figures
                 raw_answer, path, retrieved = answered.raw_answer, answered.path, answered.retrieved
                 input_tokens, output_tokens = answered.input_tokens, answered.output_tokens
+                cited = answered.citations
                 result = answered if turn.verify else None
         except Exception as exc:  # noqa: BLE001 — the user sees why there is no answer
             conversation.pop()
@@ -236,50 +279,85 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
             yield {"event": "done", "data": ""}
             return
         answer = Message("assistant", full, turn.mode, tuple(context), raw_answer, tuple(path),
-                         input_tokens, output_tokens, figures, retrieved=retrieved)
+                         input_tokens, output_tokens, figures, retrieved=retrieved, citations=cited)
         conversation.append(answer)
         sources = source_names(entry.wiki)
         red_marks = figure_marks(figures)
-        rendered = render_marked(wiki_id, full, red_marks, pages, sources)
+        rendered = render_marked(wiki_id, full, red_marks, pages, sources,
+                                 chips=citation_chips(wiki_id, cited, pages))
+        citation_note = _citation_summary(cited)
         figure_note = _figure_summary(figures)
         meta = answer_meta(templates, wiki_id, answer, conversation_tokens(conversation))
         buttons = audit_buttons(templates, wiki_id, turn.conversation_id, conversation)
         pending = _verify_note(_("Verifying the sentences…")) if result is not None else ""
         tables = _retrieved(wiki_id, answer) + _data_tables(turn.mode, context)
         yield {"event": "chunk",
-               "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML">{rendered}{figure_note}{pending}{tables}</div>'
+               "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML">{rendered}{citation_note}{figure_note}{pending}{tables}</div>'
                        f'<div id="meta-{turn_id}" hx-swap-oob="innerHTML">{meta}</div>{buttons}'}
         if result is not None:
             try:
                 threshold = getattr(agents.config, "verify_threshold", DEFAULT_VERIFY_THRESHOLD)
+                # With citation marks, each sentence is compared first with what it cites.
+                marked_by = {} if cited is None else {"cited": cited.cited, "fragments": cited.fragments}
                 report = await asyncio.to_thread(
                     verify_answer, full, list(result.context), state.get_verifier(),
-                    threshold=threshold, generated=result.generated)
+                    threshold=threshold, generated=(*result.generated, *(cited.fixed if cited else ())), **marked_by)
+                checked = None if cited is None else citations.with_verification(
+                    cited, report.sentences,
+                    getattr(agents.config, "number_tolerance", DEFAULT_NUMBER_TOLERANCE))
                 # The injected pages are split into apparently used and apparently not
                 # used: the split replaces the undetermined reference, or goes below the
                 # reference line the model wrote, which is labelled as the model's.
                 injected = injected_pages(result.context)
                 used = {s.page.rsplit("/", 1)[-1] for s in report.sentences if s.supported and s.page}
-                text, edits = resolve_injected(full, injected, used, entry.wiki.language, threshold)
+                # With marks, the reference line of the cited pages keeps only the pages of
+                # the sentences that the verifier supports.
+                text, edits = full, []
+                if checked is not None:
+                    supported = replace(checked, citations=tuple(
+                        c for c in checked.citations if c.state == citations.SUPPORTED))
+                    text, edits = resolve_cited(full, supported.pages(), entry.wiki.language)
+                reference = "cited" if edits else None
+                if not edits:
+                    text, edits = resolve_injected(full, injected, used, entry.wiki.language, threshold)
+                corrections = 0 if checked is None else sum(c.corrected for c in checked.citations)
                 node = _verification_node(
                     entry.wiki.path, checked=report.checked, unsupported=report.unsupported,
                     described=report.described, used=[p for p in injected if p in used],
                     not_used=[p for p in injected if p not in used],
-                    reference=_REFERENCE.get(len(edits), "unchanged"))
+                    reference=reference or _REFERENCE.get(len(edits), "unchanged"),
+                    **({} if checked is None else {"corrected": corrections}))
 
                 def shifted(offset: int) -> int:
                     return offset + sum(change for at, change in edits if at <= offset)
 
-                sentence_marks = [(shifted(s.start), shifted(s.end), SENTENCE_CLASS, None)
+                # A sentence without support that has no citation state keeps the yellow
+                # mark and the tooltip of a turn without marks.
+                classes = {} if checked is None else {
+                    (c.start, c.end): {citations.UNCONFIRMED: UNCONFIRMED_CLASS,
+                                       citations.UNSUPPORTED: NO_SUPPORT_CLASS}.get(c.state, SENTENCE_CLASS)
+                    for c in checked.citations}
+                sentence_marks = [(shifted(s.start), shifted(s.end),
+                                   classes.get((s.start, s.end), SENTENCE_CLASS), None)
                                   for s in report.unsupported_sentences()]
+                if checked is not None:
+                    checked = replace(checked, citations=tuple(
+                        replace(c, start=shifted(c.start), end=shifted(c.end)) for c in checked.citations))
                 marks = sentence_marks + [(shifted(a), shifted(b), css, title) for a, b, css, title in red_marks]
                 described = [(shifted(a), shifted(b), support)
                              for a, b, support in described_marks(entry.wiki, wiki_id, report)]
-                summary = _summary(report.unsupported, report.checked, report.described)
+                if checked is None:
+                    summary = _summary(report.unsupported, report.checked, report.described)
+                else:
+                    orange = sum(css == NO_SUPPORT_CLASS for _a, _b, css, _title in sentence_marks)
+                    summary = _verified_summary(report.checked, report.unsupported - orange, orange,
+                                                corrections, report.described)
                 conversation[-1] = replace(
                     answer, content=text, figures=_shifted(figures, shifted), path=(*answer.path, node),
-                    verification=Verification(tuple(sentence_marks), tuple(described), summary))
-                marked = render_marked(wiki_id, text, marks, pages, sources, described=described)
+                    verification=Verification(tuple(sentence_marks), tuple(described), summary),
+                    citations=checked)
+                marked = render_marked(wiki_id, text, marks, pages, sources, described=described,
+                                       chips=citation_chips(wiki_id, checked, pages))
                 body = marked + summary + figure_note + tables
             except Exception:  # noqa: BLE001 — the answer stays as it is
                 # A Tier-2 answer that skipped Q_IS_GROUNDED was compared with nothing.
@@ -290,7 +368,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                 conversation[-1] = replace(
                     answer, path=(*answer.path, _verification_node(entry.wiki.path, failed=True)),
                     verification=Verification(note=failure, failed=True))
-                body = rendered + figure_note + failure + tables
+                body = rendered + citation_note + figure_note + failure + tables
             yield {"event": "verification",
                    "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML">{body}</div>'}
         yield {"event": "done", "data": ""}
@@ -299,16 +377,20 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
 
 
 def _answer_html(wiki_id: str, message: Message, pages, sources) -> str:
-    """An answer of the thread as the stream left it: the figure marks and, when the
-    sentence verification ran, its sentence marks and its line."""
+    """An answer of the thread as the stream left it: the figure marks, the citation
+    numbers and, when the sentence verification ran, its sentence marks and its line."""
     figure_note = _figure_summary(message.figures)
     tables = _retrieved(wiki_id, message) + _data_tables(message.mode, message.context)
     v = message.verification
+    chips = citation_chips(wiki_id, message.citations, pages)
     if v is None or v.failed:
-        rendered = render_marked(wiki_id, message.content, figure_marks(message.figures), pages, sources)
-        return rendered + figure_note + (v.note if v else "") + tables
+        rendered = render_marked(wiki_id, message.content, figure_marks(message.figures), pages, sources,
+                                 chips=chips)
+        note = _citation_summary(message.citations)
+        return rendered + note + figure_note + (v.note if v else "") + tables
     marks = list(v.marks) + figure_marks(message.figures)
-    marked = render_marked(wiki_id, message.content, marks, pages, sources, described=list(v.described))
+    marked = render_marked(wiki_id, message.content, marks, pages, sources, described=list(v.described),
+                           chips=chips)
     return marked + v.note + figure_note + tables
 
 

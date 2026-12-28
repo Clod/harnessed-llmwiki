@@ -21,8 +21,12 @@ _CITATION = re.compile(r"\((?P<ref>wiki/[^)]*\.md|[^)]*\.pdf[^)]*)\)", re.IGNORE
 # (ensure_citation writes exactly these), so the grader must recognise them
 # alongside the inline parenthesized "(…​.md)" form — otherwise a correctly cited
 # answer reads as uncited.
+# `marks` is the line the code builds from the citation marks (`postprocess.mark_cited`),
+# which closes with a full stop. It is named in full: a generic «según …» would read the
+# note of the sentence verifier as a list of pages.
 _CITATION_LINE = re.compile(
-    r"(?:Referencia|Fuente|Reference|Source)s?\s*:\s*(?P<ref>\S.*\S|\S)", re.IGNORECASE
+    r"(?:(?P<marks>Referencia según las citas del modelo|Reference according to the model's citations)"
+    r"|(?:Referencia|Fuente|Reference|Source)s?)\s*:\s*(?P<ref>\S.*\S|\S)", re.IGNORECASE
 )
 
 
@@ -56,7 +60,8 @@ def _line_refs(answer: str) -> list[str]:
     'Reference:'/'Source:' (comma-split, trimmed)."""
     refs: list[str] = []
     for m in _CITATION_LINE.finditer(answer or ""):
-        for part in m.group("ref").split(","):
+        ref = m.group("ref").rstrip(".") if m.group("marks") else m.group("ref")
+        for part in ref.split(","):
             part = part.strip()
             if part:
                 refs.append(part)

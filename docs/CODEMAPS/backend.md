@@ -49,7 +49,9 @@ preretrieval.py  pre_retrieval_answer: plans the context of a turn, Tier 1 and T
 scope.py, vocabulary.py, intent.py   the coverage roster, the aliases, the intent lists
 condense.py      rewrites a follow-up question with the model
 relevance.py     the evidence-quote and judge checks of the injected pages
-postprocess.py   the advisory table, the citation, the injected-page note
+citations.py     citation marks of the pre-retrieval mode: numbers the fragments, reads the marks,
+                 gives each sentence a state; pure, no model call
+postprocess.py   the advisory table, the citation, the injected-page note, the line of the cited pages
 figure_check.py  the figure check of the prose (C_FIGURES)
 refusal.py       the refusals, each with its cause and suggested pages
 history.py       the history a turn sends: refused turns marked, fixed sentence cut, tables dropped

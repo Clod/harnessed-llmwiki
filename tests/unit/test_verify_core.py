@@ -1,7 +1,14 @@
+import random
+from pathlib import Path
+
 import pytest
 
 from domain.chat import refusal
+from domain.chat.citations import cite_sentences, number_blocks, read_marks
+from domain.chat.preretrieval import _page_text, context_passage
 from domain.verify import ContextPassage, FakeVerifier, verify_answer
+from domain.verify.checkable import is_lead_in
+from domain.verify.sentences import split_sentences
 from domain.verify.verifier import Verifier
 
 PAGE = ContextPassage(
@@ -52,6 +59,12 @@ def test_questions_and_fragments_with_no_content_are_skipped():
     assert [s.text for s in report.sentences] == ["Plazo mínimo de 180 días."]
 
 
+def test_the_name_of_a_document_after_a_sentence_is_not_checked():
+    answer = "El hierro ayuda al crecimiento del cuerpo. (04 Bonos CER y UVA.docx; wiki/concepts/hierro.md)"
+    report = verify_answer(answer, [ContextPassage("a.md", "Nada.")], FakeVerifier(score=lambda p, s: 0.0))
+    assert [s.text for s in report.sentences] == ["El hierro ayuda al crecimiento del cuerpo."]
+
+
 def test_the_tier_2_warning_and_the_key_offer_line_are_skipped():
     answer = ("El plazo mínimo es de 180 días.\n\n"
               "Datos disponibles en `plazo_fijo` (banco): Galicia, Nación.\n\n"
@@ -100,3 +113,103 @@ def test_availability_probes_do_not_import_the_heavy_packages():
 
     assert isinstance(nli.is_installed(), bool)
     assert nli.model_is_cached("no-such/model-for-the-test") is False
+
+
+# --- citation marks ----------------------------------------------------------
+
+def _numbered(*blocks):
+    """The context passages of `blocks`, and their numbered fragments."""
+    _text, fragments = number_blocks(blocks, lambda block: context_passage(block).page)
+    return [context_passage(block) for block in blocks], fragments
+
+
+def _marked(raw, fragments):
+    clean, groups = read_marks(raw, fragments)
+    return clean, cite_sentences(clean, groups, len(fragments))
+
+
+TERMS = (
+    "[uva.md]\nEl plazo fijo UVA tiene un plazo mínimo de 180 días.",
+    "[tradicional.md]\nEl plazo fijo tradicional tiene un plazo mínimo de 30 días.",
+)
+
+
+def test_without_marks_the_report_is_the_one_of_before():
+    pages = [ContextPassage(f"p{i}", f"texto {i} sobre plazos y días") for i in range(20)]
+    pages[7] = ContextPassage("p7", "El plazo mínimo es de 180 días.")
+    answer = "El plazo mínimo es de 180 días. Actores que intervienen en esto:"
+    verifier = FakeVerifier()
+    report = verify_answer(answer, pages, verifier, threshold=0.6)
+    # A lead-in is checked without marks, as before.
+    assert (report.checked, report.supported, report.pairs, report.pairs_possible) == (2, 1, 12, 40)
+    assert len(verifier.calls) == 1 and len(verifier.calls[0]) == 12
+    first, second = report.sentences
+    assert (first.supported, first.probability, first.page) == (True, 1.0, "p7")
+    assert not second.supported
+    assert all(s.citation == () and s.corrected is False for s in report.sentences)
+
+
+def test_a_right_mark_supports_the_sentence_with_the_cited_fragment_only():
+    context, fragments = _numbered(*TERMS)
+    clean, cited = _marked("El plazo fijo UVA tiene un plazo mínimo de 180 días. [P1]", fragments)
+    verifier = FakeVerifier()
+    [result] = verify_answer(clean, context, verifier, cited=cited, fragments=fragments).sentences
+    assert (result.supported, result.citation, result.corrected) == (True, (1,), False)
+    assert [pair for call in verifier.calls for pair in call] == [(fragments[0].premise, clean)]
+
+
+def test_a_wrong_mark_is_corrected_to_the_fragment_that_supports():
+    context, fragments = _numbered(*TERMS)
+    clean, cited = _marked("El plazo fijo UVA tiene un plazo mínimo de 180 días. [P2]", fragments)
+    [result] = verify_answer(clean, context, FakeVerifier(), threshold=0.9,
+                             cited=cited, fragments=fragments).sentences
+    assert (result.supported, result.citation, result.corrected) == (True, (1,), True)
+    assert result.page == "uva.md"
+
+
+def test_no_sentence_loses_its_support_because_of_its_marks():
+    wiki = Path(__file__).resolve().parents[2] / "examples" / "finanzas-argentinas"
+    blocks = [f"[/{path.relative_to(wiki).as_posix()}]\n{_page_text(path.read_text(encoding='utf-8'))}"
+              for path in sorted((wiki / "wiki").rglob("*.md"))]
+    context, fragments = _numbered(*blocks)
+    rng = random.Random(7)
+    lines = []
+    for fragment in fragments:
+        for sentence in split_sentences(fragment.text)[:3]:
+            kind = rng.randrange(4)
+            mark = ("" if kind == 3 else
+                    f" [P{(fragment.number, rng.randint(1, len(fragments)), len(fragments) + 5)[kind]}]")
+            lines.append(sentence.text + mark)
+    clean, cited = _marked("\n\n".join(lines), fragments)
+    plain = verify_answer(clean, context, FakeVerifier())
+    marked = verify_answer(clean, context, FakeVerifier(), cited=cited, fragments=fragments)
+    by_span = {(r.start, r.end): r for r in marked.sentences}
+    assert plain.checked > 100 and plain.supported > 0 and any(c.numbers for c in cited)
+    for before in plain.sentences:
+        after = by_span.get((before.start, before.end))
+        if after is None:
+            assert is_lead_in(before.text), before.text
+        elif before.supported:
+            assert after.supported, before.text
+
+
+def test_two_fragments_that_support_only_together_are_both_cited():
+    context, fragments = _numbered("[a.md]\nDato ALFA del fondo.", "[b.md]\nDato BETA del fondo.")
+    clean, cited = _marked("El fondo combina los dos datos. [P1][P2]", fragments)
+    verifier = FakeVerifier(lambda passage, sentence: float("ALFA" in passage and "BETA" in passage))
+    [result] = verify_answer(clean, context, verifier, cited=cited, fragments=fragments).sentences
+    assert (result.supported, result.citation, result.corrected) == (True, (1, 2), False)
+
+
+def test_a_cited_image_description_does_not_take_the_place_of_the_text():
+    image = "<!-- image-description: f.png -->\n> IMAGEN: el plazo es de 180 días.\n<!-- /image-description -->"
+    context, fragments = _numbered(f"[x.pdf]\n{image}", "[y.md]\nTEXTO: el plazo es de 180 días.")
+    assert [f.page for f in fragments] == ["x.pdf", "y.md"]
+    clean, cited = _marked("El plazo es de 180 días. [P1]", fragments)
+    # The description scores higher than the text, and the text reaches the threshold.
+    verifier = FakeVerifier(lambda passage, sentence: 0.95 if "IMAGEN" in passage else 0.8)
+    [result] = verify_answer(clean, context, verifier, threshold=0.6,
+                             cited=cited, fragments=fragments).sentences
+    assert (result.supported, result.probability, result.page) == (True, 0.8, "y.md")
+    assert (result.citation, result.corrected) == ((2,), True)
+    assert any("TEXTO" in passage for passage, _sentence in verifier.calls[1])

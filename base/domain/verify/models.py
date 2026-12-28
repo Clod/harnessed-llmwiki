@@ -51,6 +51,30 @@ class Sentence:
 
 
 @dataclass(frozen=True)
+class Fragment:
+    """A numbered piece of an injected block (`domain/chat/citations.py`). `premise` is `text` with the heading it
+    is under, when the text does not start with one."""
+
+    number: int
+    page: str
+    text: str
+    premise: str
+
+
+@dataclass(frozen=True)
+class CitedSentence:
+    """A checkable sentence of the answer and the fragments its marks name."""
+
+    start: int
+    end: int
+    text: str
+    numbers: tuple[int, ...] = ()     # marks that name a fragment that exists
+    invalid: tuple[int, ...] = ()     # marks that name none
+    inherited: tuple[int, ...] = ()   # no mark of its own: the next mark of its paragraph
+    notice: bool = False              # its only mark is `[P0]`: it says what the context lacks
+
+
+@dataclass(frozen=True)
 class Passage:
     """A bounded piece of a context page, the premise of one NLI pair."""
 
@@ -71,6 +95,10 @@ class SentenceResult:
     probability: float
     page: str | None
     passage: str | None
+    # The numbers of the fragments that support it, and whether they are not the ones the
+    # model wrote. Empty without citation marks, and for a sentence without support.
+    citation: tuple[int, ...] = ()
+    corrected: bool = False
 
     @property
     def image(self) -> str | None:

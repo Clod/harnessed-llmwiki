@@ -33,7 +33,7 @@ no running server.
 | Package | What it does |
 |---|---|
 | `ingestion/` | a document becomes fragments, wiki pages and generated aliases, with images, OCR and tables |
-| `chat/` | the three chat modes, the question checks, the answer checks, the prompts |
+| `chat/` | the three chat modes, the question checks, the answer checks, the citation marks (`citations.py`), the prompts |
 | `chat/workflow/` | the input, model and output workflows of a turn, as `pydantic-graph` graphs |
 | `datasets/` | reads the markdown tables of `datasets/` at question time |
 | `extensions/` | domain extensions that a wiki enables in `[domains] enabled` and whose data tables meet their requirements (`finance_argentina/`, `nutrition/`) |
@@ -74,7 +74,7 @@ undone, and the source is marked `failed`.
 | Mode | Who chooses the context | Checks |
 |---|---|---|
 | agent | the model, with tools | output workflow of the agent (`T_*`), figure check |
-| pre-retrieval | the code: input workflow (`Q_*`, `C_*`), then the model, then the output workflow | blacklist, coverage roster, evidence of the context, figure check |
+| pre-retrieval | the code: input workflow (`Q_*`, `C_*`), then the model, then the output workflow | blacklist, coverage roster, evidence of the context, citation marks by sentence, figure check |
 | streaming | the model, with tools, and the answer appears as the model writes it | none |
 
 ## Principles
@@ -82,7 +82,9 @@ undone, and the source is marked `failed`.
 - **The sources are the truth.** `wiki/` and `index.db` are derived.
   `reindex_from_disk` rebuilds the index with no model call.
 - **The code checks, the model writes.** Code decides the coverage of a question
-  before the model call. Code adds the citations and checks the figures after it.
+  before the model call. Code adds the citations and checks the figures after it. In the
+  pre-retrieval mode, the model also says which fragment each sentence comes from
+  (`chat/citations.py`), and the code checks that fragment.
 - **Mark, do not block.** An unsupported sentence or figure is marked. A refusal
   happens in a few cases, and each refusal states its cause.
 - **Lenient to search, strict to refuse.** How strict a check is depends on what a mistake

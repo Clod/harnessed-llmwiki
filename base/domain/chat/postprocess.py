@@ -428,6 +428,44 @@ def resolve_injected(
     return text, [(label_at, len(label)), (line_end, len(below))]
 
 
+# The reference line the code builds from the citation marks, before and after the sentence
+# verifier. Both match `checkable._CITATION_LINE`, so no check reads them as prose, and
+# neither matches `_MODEL_REFERENCE`.
+_CITED_LINE = {
+    "es": ("Referencia según las citas del modelo", "Referencia según las citas comprobadas", "ninguna"),
+    "en": ("Reference according to the model's citations", "Reference according to the checked citations", "none"),
+}
+
+
+def file_names(pages: Iterable[str]) -> list[str]:
+    """The file names of `pages`, without the datasets, which `ensure_citation` cites."""
+    return _dedupe([p.rsplit("/", 1)[-1] for p in pages if not p.startswith("datasets/")])
+
+
+def mark_cited(answer: str, cited: Iterable[str], injected: list[str], language: str | None) -> str:
+    """`answer` with the reference line of the pages its marks cite. A reference line that
+    the model wrote is labelled as the model's, as `mark_injected` does."""
+    lang = _lang(language)
+    line = _model_reference_line(answer, injected)
+    if line is not None:
+        answer = answer[:line[0]] + _MODEL_LABEL[lang] + answer[line[0]:]
+    names = file_names(cited)
+    return f"{answer.rstrip()}\n\n{_CITED_LINE[lang][0]}: {', '.join(names)}." if names else answer
+
+
+def resolve_cited(answer: str, cited: Iterable[str], language: str | None) -> tuple[str, list[tuple[int, int]]]:
+    """`answer` with the line of `mark_cited` replaced by the pages of the supported
+    sentences, and its edits, as `resolve_injected` returns them."""
+    before, after, none = _CITED_LINE[_lang(language)]
+    at = answer.rfind(f"{before}: ")
+    if at < 0:
+        return answer, []
+    end = answer.find("\n", at)
+    end = len(answer) if end < 0 else end
+    line = f"{after}: {', '.join(file_names(cited)) or none}."
+    return answer[:at] + line + answer[end:], [(at, len(line) - (end - at))]
+
+
 _CITATION_MARKERS = (".md", ".docx", ".doc", ".pdf", ".txt", ".csv")
 
 

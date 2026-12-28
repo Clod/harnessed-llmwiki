@@ -30,7 +30,7 @@ starts a new conversation.
 
 | Mode | Who searches the wiki | What the code checks |
 |---|---|---|
-| **Pre-retrieval** | the code searches the database of the wiki before it calls the model, and hands the texts it found to the model | the answer comes from the texts handed over |
+| **Pre-retrieval** | the code searches the database of the wiki before it calls the model, and hands the texts it found to the model | the answer comes from the texts handed over, and the citation of each sentence |
 | **Agent with evidence check** | the model searches the wiki with tools, and decides what to read | at least one tool returned evidence; otherwise the model is asked once more, and then the answer carries a warning |
 | **No verification** | the model searches the wiki with tools | nothing: the answer appears as the model writes it |
 
@@ -122,10 +122,33 @@ wiki/concepts/calcium.md.](images/02_1-answer.png)
   But if the second answer is a refusal and the first one did not open with that
   sentence, the first one is shown. In the next questions, the model reads the
   earlier answers again without that sentence; the screen does not change.
-- **Unsupported sentences.** With **Verify the sentences** ticked, the local
-  verifier compares each sentence of the answer with the passages the model
-  read. A sentence that no passage supports appears with a yellow background.
-  A line such as «2 of 5 sentences without support» follows the answer.
+- **Citation number.** In the Pre-retrieval mode, the model writes the number
+  of the fragment it used, and the code checks that it exists and that it holds
+  the figures. A fragment is a numbered piece of the text that the code hands to
+  the model. The code takes the number of the model out of the answer, and shows
+  after the sentence a number of its own: 1, 2, 3, in the order in which the
+  answer uses the fragments. The number links to the page or the document, and
+  its tooltip shows the sentence of the fragment most like the sentence of the
+  answer. A fragment of a data table has no link. The table after this list says
+  what can appear after a sentence.
+- **The line «Reference according to the model's citations»** names the pages of
+  the cited fragments. With **Verify the sentences** ticked, the line says
+  «Reference according to the checked citations», and names only the pages of
+  the supported sentences, or «none».
+- **Colors of the sentences.** With **Verify the sentences** ticked, the local
+  verifier compares each sentence with the cited fragment. If that fragment is
+  not enough, it compares the sentence with the other passages the model read.
+  When another fragment supports the sentence, the number becomes the number of
+  that fragment. A supported sentence has no color. The others have one of two:
+  - **Yellow, «not confirmed».** The sentence has a possible origin, almost
+    always a valid citation, and the verifier does not confirm it. The verifier
+    can be wrong: read the fragment.
+  - **Orange, «no support»**, with a double underline. The sentence has no valid
+    citation, and the verifier found no text that supports it.
+
+  A line such as «1 of 3 sentences unconfirmed; 1 without support» follows the
+  answer. In the mode Agent with evidence check, a sentence without support is
+  yellow, and the line says «2 of 5 sentences without support».
 - **Unsupported figures.** In the modes Pre-retrieval and Agent with evidence
   check, a figure of the answer that no passage, table or question supports
   appears with a red background. Its
@@ -153,8 +176,37 @@ wiki/concepts/calcium.md.](images/02_1-answer.png)
   field, open the audit page of the last answer in a new tab ([chapter
   11](11_tracing.md)).
 
-The marks do not change the stored answer: reloading the page shows the answer
-without them.
+The screen keeps the citation numbers and the colors when the page is reloaded.
+The history that the model receives and the saved pages do not have the citation
+numbers.
+
+| After the sentence | What it means |
+|---|---|
+| `1` | valid citation: the fragment exists and holds the figures of the sentence |
+| `1?` | doubtful citation: the cited fragment does not hold a figure of the sentence. With the verifier, also a sentence that the verifier does not support |
+| `?` | the model cited a fragment that does not exist |
+| `no citation` | the model did not say where the sentence comes from |
+| `notice`, in gray | a notice of the model that the code cannot check: the model says that the texts lack a datum |
+| nothing | the sentence takes the origin of another sentence of its paragraph, or it can come from a tool. A title has nothing either |
+
+With the verifier, a sentence without a number of the model that a fragment
+supports gets the number of that fragment.
+
+Without the verifier, a line such as «3 of 5 sentences with a valid citation; 1
+doubtful citation; 1 without citation» follows the answer when there is a
+doubtful citation or a sentence without one. To turn the citation numbers off,
+write `[pre_retrieval] citation_marks = false` in the file `wiki_config.toml` of
+the wiki ([chapter 10](10_settings.md)).
+
+![An answer of four sentences: the first with the number 1, the second with a
+yellow background and «1?», the third with an orange background, a double
+underline and «no citation», and the fourth with «notice» in gray. Below, the
+line «1 of 3 sentences unconfirmed; 1 without
+support».](images/02_2-citations.png)
+
+The answer in this screenshot is written by hand, and the verifier is
+simulated. The screenshot shows each case, and it is not the answer of a model.
+
 
 ## Save a conversation as a page
 
@@ -181,9 +233,10 @@ answer reads «Pre-retrieval · turn: 7,121 tokens».
 
 ## What the chat does not do
 
-- **Prove an answer right.** For the local verifier, a sentence without a mark
-  is supported by a passage. The verifier is a model, and it can be wrong. A
-  sentence with a mark can still be true.
+- **Prove an answer right.** A valid citation does not prove that the fragment
+  says the same, and «no support» does not prove that the sentence is false. The
+  local verifier is a model, and it can be wrong when it supports a sentence and
+  when it does not confirm one.
 - **Check anything in the mode No verification.** **Verify the sentences** is
   disabled there, the figures get no mark, and no block of fragments or of data
   rows follows the answer.

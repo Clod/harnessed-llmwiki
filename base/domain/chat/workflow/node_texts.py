@@ -57,6 +57,8 @@ NODE_TEXTS: dict[str, str] = {
     "Q_AGENT_TOOLS": N_("No page given: the dataset named by the question, and the data tools"),
     "Q_AGENT_FRAGMENTS": N_("Source fragments given to the model"),
     "Q_RETRY_SOURCES": N_("The answer has the fixed refusal sentence: search the source documents and ask again"),
+    "Q_READ_MARKS": N_("Citation marks taken out of the answer"),
+    "Q_CHECK_MARKS": N_("State of each sentence by its citation marks"),
     "Q_EVIDENCE_QUOTE": N_("Is the sentence that the answer quotes in the wiki pages?"),
     "Q_JUDGE_PAGES": N_("A separate call to the model: do the wiki pages answer the question?"),
     "Q_RELEVANCE_WARNING": N_("Warning appended: the check says that the wiki pages do not answer the question"),

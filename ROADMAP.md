@@ -43,20 +43,21 @@ opened, before a scan, before a rebuild of the index), and leaves no link to
 anything deleted.
 
 **Citation is guaranteed on one path and merely requested on the other.**
-`postprocess.ensure_citation` appends attribution the answer is missing by
-reading which tools the run actually used. With pre-retrieval enabled the model
-is given no wiki tools at all — the passages arrive in the prompt — so for the
-curated and raw-source tiers it finds no tool returns and does nothing. What
-makes those answers cite is the injected prompt asking them to, plus whatever
-attribution the passages happen to carry inline. Dataset answers are unaffected,
-because `query_dataset` *is* a tool and its returns are visible.
+Built. In the pre-retrieval mode the passages arrive in the prompt, so
+`postprocess.ensure_citation` finds no tool return for them. With
+`[pre_retrieval] citation_marks`, on by default, the code numbers the fragments of
+the injected context and asks the model to end each sentence with the number of
+its fragment (`base/domain/chat/citations.py`). The code takes the marks out of
+the answer, checks each one (node `Q_CHECK_MARKS`) and builds the reference line
+from the cited pages (node `Q_CITE_PAGES`).
 
-The project states the principle it is departing from, in
-`guardrail.enforce_grounding`'s own docstring: a system prompt "can ASK the
-model to answer only from the wiki, but it cannot GUARANTEE it." The same
-reasoning applies to asking it to cite. Deciding this means choosing what a
-guaranteed citation would name — the passages injected, or only those the answer
-demonstrably used — which is the same open question as the fit check below.
+The limit: the code builds the line from what the model declares. A mark is not a
+proof. The line can name a page that the sentence does not come from, and it
+leaves out a page that the model used and did not mark. Without the sentence
+verifier, the code checks only that the cited fragment exists and holds the
+figures of the sentence. With the verifier, the line names the pages of the
+supported sentences. An answer with no valid mark keeps the line that lists the
+pages received and says that the code cannot determine which ones it used.
 
 **A number invented in the model's own prose is marked, not blocked.**
 Built. The project's rule is that the model explains figures and never arrives at

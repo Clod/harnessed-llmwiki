@@ -27,7 +27,7 @@ from typing import Any
 
 from pydantic_graph import GraphBuilder, StepContext
 
-from domain.chat import preretrieval, relevance
+from domain.chat import citations, preretrieval, relevance
 from domain.chat.refusal import is_refusal, names_refusal
 from domain.chat.workflow.catalog import N_, register, trace_decisions
 from domain.chat.workflow.input_checks import AGENT_CALL_NODES, AGENT_LABELS
@@ -87,7 +87,10 @@ async def _retry(ctx: Ctx) -> ModelCalls:
     output = calls.result.output
     first = calls.turn.keep_round(calls.result)
     calls.found = preretrieval.search_sources_for_retry(calls.turn, output, calls.on_context)
-    if calls.found and not is_refusal(output):
+    # «…de la wiki [P1].» opens with the sentence: the test reads the text without marks,
+    # as Q_MODEL_REFUSED does.
+    clean = citations.read_marks(output, first.fragments)[0] if first.fragments else output
+    if calls.found and not is_refusal(clean):
         calls.turn.first_round = first
     return calls
 

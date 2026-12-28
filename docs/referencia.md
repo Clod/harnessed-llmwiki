@@ -209,7 +209,36 @@ Es una concesión, no una mejora. Ganás la garantía de que hubo recuperación 
 
 `[pre_retrieval] min_coverage` (por defecto `0.2`) es un valor de partida, no uno medido. Cuando Recuperación previa responde a partir de los documentos originales, el código cuenta la fracción de las palabras de contenido de la respuesta que contienen los fragmentos de los documentos. Una respuesta por debajo del umbral se reemplaza por una negativa. El verificador de oraciones, cuando está instalado y activado, reemplaza esta comprobación. El valor correcto depende de los documentos y de las preguntas de cada wiki: medilo en las tuyas. Un valor más alto rechaza más respuestas; uno más bajo deja pasar más respuestas que los fragmentos no respaldan.
 
-El verificador de oraciones (`base/domain/verify/`) usa un modelo de inferencia en lenguaje natural, que da la probabilidad de que un pasaje implique una oración. El modelo es `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), construido sobre mDeBERTa, el modelo multilingüe de DeBERTaV3 (He et al., 2023). Para cada oración de una respuesta o de una página, el verificador se queda con el pasaje de probabilidad más alta (`base/domain/verify/core.py`). La interfaz marca una oración como no respaldada cuando esa probabilidad es menor que `[verify] threshold` (por defecto `0.5`). Ese valor por defecto es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones.
+El verificador de oraciones (`base/domain/verify/`) usa un modelo de inferencia en lenguaje natural, que da la probabilidad de que un pasaje implique una oración. El modelo es `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), construido sobre mDeBERTa, el modelo multilingüe de DeBERTaV3 (He et al., 2023). Para cada oración de una respuesta o de una página, el verificador se queda con el pasaje de probabilidad más alta (`base/domain/verify/core.py`). Una respuesta con números de cita se verifica en dos rondas. La primera ronda compara cada oración con los fragmentos que cita. La segunda ronda compara cada oración que la primera no respaldó con los pasajes más parecidos a la oración. La interfaz marca una oración como no respaldada cuando la probabilidad más alta es menor que `[verify] threshold` (por defecto `0.5`). Ese valor por defecto es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones.
+
+### Citas por oración
+
+En el modo Recuperación previa, el modelo escribe el número del fragmento que usó, y el código comprueba que existe y que contiene las cifras. Una respuesta que da el plazo mínimo de un plazo fijo como plazo de otro pasa una comprobación que busca la cifra en todos los textos que recibió el modelo. La comprobación de la cita busca la cifra en el fragmento citado. Los modos Agente y Sin verificación no tienen números de cita.
+
+Un *fragmento* es un trozo numerado del texto inyectado, de 600 caracteres como máximo, cortado solo en líneas en blanco. Un párrafo, una tabla y una lista nunca se parten. El código escribe una línea `[P1]`, `[P2]`… antes de cada fragmento, solo en el prompt, y agrega la instrucción de `prompts/citation_marks.<lang>.md`. El modelo termina cada oración con el número de su fragmento (una *marca de cita*). El código quita las marcas de la respuesta antes de cualquier comprobación, y muestra después de la oración un número, que enlaza a la página o al documento (`base/domain/chat/citations.py`).
+
+| Estado | Cuándo | Qué ve el usuario |
+| --- | --- | --- |
+| `valid` | Los fragmentos citados existen y contienen todas las cifras de la oración | `1` |
+| `doubtful` | A los fragmentos citados les falta una cifra, o el fragmento citado no existe | `1?`, o `?` sin fragmento |
+| `uncited` | Sin marca, y sin una marca del párrafo que sirva | `sin cita` |
+| `inherited` | Sin marca propia; toma la marca de una oración posterior de su párrafo | nada |
+| `tool` | Sin marca, y una herramienta de datos devolvió evidencia en el turno | nada |
+| `notice` | La única marca es `[P0]`: el modelo dice que los textos no traen un dato | `aviso`, en gris |
+| `supported` | Con el verificador de oraciones: respaldada, y el texto que la respalda contiene las cifras | `1` |
+| `unconfirmed` | Con el verificador: ningún texto respalda la oración, que era `valid`, `inherited` o `tool` | amarillo, «no confirmada» |
+| `unsupported` | Con el verificador: ningún texto respalda la oración, que era `doubtful` o `uncited` | naranja con subrayado doble, «sin soporte» |
+
+Una cifra también vale si la escribió el usuario, o si está en la tabla de alternativas o en el resultado de una herramienta. Una cifra que solo está en otro fragmento no vale. Un aviso con una cifra que ninguno de esos textos contiene es `uncited`. Una cifra sin respaldo se marca en rojo, como antes. Un título no tiene estado. Tampoco lo tiene una oración sin marca y sin cifras que figura palabra por palabra en el prompt del sistema de la wiki, como un aviso de salud al final.
+
+Una cita válida no prueba que el fragmento diga lo mismo, y «sin soporte» no prueba que la oración sea falsa. Los colores necesitan el verificador de oraciones. El verificador puede corregir una cita: cuando otro fragmento respalda la oración, el número pasa a ser el de ese fragmento. Una oración sin marca que un fragmento respalda recibe el número de ese fragmento.
+
+Un contexto que ya trae un texto como `[P3]` va sin marcas de cita. Las marcas están encendidas por defecto. Para apagarlas:
+
+```toml
+[pre_retrieval]
+citation_marks = false
+```
 
 ### Idioma de contenido de la wiki
 

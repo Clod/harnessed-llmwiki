@@ -53,6 +53,9 @@ DEFAULT_NUMBER_TOLERANCE = 0.05
 DEFAULT_WIKI_FRAGMENTS = 6
 DEFAULT_SOURCE_FRAGMENTS = 4
 MAX_FRAGMENTS = 20
+# Citation marks in the pre-retrieval mode (`[pre_retrieval] citation_marks`). The code that
+# reads the switch uses this value for a configuration that does not set it.
+DEFAULT_CITATION_MARKS = True
 
 
 # ── DEFAULT SYSTEM PROMPT (THE AI'S CONSTITUTION) ─────────────────────────────
@@ -108,6 +111,11 @@ class WikiAssistantConfig:
     # the coverage gate and the search run on the rewrite
     # (`[pre_retrieval] condense_question`). On by default.
     condense_question: bool = True
+    # Citation marks in the pre-retrieval mode (`[pre_retrieval] citation_marks`): the
+    # fragments of the context are numbered in the prompt, and the model is asked to end
+    # each sentence with the number of its fragment (`domain/chat/citations.py`). On by default;
+    # `citation_marks = false` turns the marks off.
+    citation_marks: bool = DEFAULT_CITATION_MARKS
     # The most fragments the model receives in the pre-retrieval mode, from the wiki pages
     # and from the source documents (`[pre_retrieval] wiki_fragments`, `source_fragments`).
     wiki_fragments: int = DEFAULT_WIKI_FRAGMENTS
@@ -236,6 +244,7 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
     condense_question = bool(data.get("pre_retrieval", {}).get("condense_question", True))
 
     pre_retrieval = data.get("pre_retrieval", {})
+    citation_marks = bool(pre_retrieval.get("citation_marks", DEFAULT_CITATION_MARKS))
     wiki_fragments = _fragments(pre_retrieval.get("wiki_fragments"), DEFAULT_WIKI_FRAGMENTS)
     source_fragments = _fragments(pre_retrieval.get("source_fragments"), DEFAULT_SOURCE_FRAGMENTS)
 
@@ -260,6 +269,7 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
         false_synonyms=false_synonyms,
         min_coverage=min_coverage,
         condense_question=condense_question,
+        citation_marks=citation_marks,
         wiki_fragments=wiki_fragments,
         source_fragments=source_fragments,
         verify_threshold=verify_threshold,

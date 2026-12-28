@@ -58,6 +58,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `Q_ROSTER_REFUSAL` | yes | no | no | no | no |
 | `Q_SYNONYMS` | yes | no | no | no | no |
 | `Q_PROMPT` | yes | no | no | no | no |
+| `Q_READ_MARKS` | no | no | yes | no | no |
 | `Q_IS_GROUNDED` | no | no | yes | no | no |
 | `Q_SOURCE_WARNING` | no | no | yes | no | no |
 | `Q_TOOL_EVIDENCE` | no | no | yes | no | no |
@@ -71,6 +72,7 @@ mode has no workflows: it records C_COUNT_HISTORY, C_WHICH_MODE, F_AGENT and F_C
 | `Q_RELEVANCE_WARNING` | no | no | yes | no | no |
 | `Q_EVIDENCE_QUOTE` | no | yes | no | no | no |
 | `Q_JUDGE_PAGES` | no | yes | no | no | no |
+| `Q_CHECK_MARKS` | no | no | yes | no | no |
 | `R_BLACKLIST` | yes | no | no | yes | no |
 | `R_NOT_IN_ROSTER` | yes | no | no | no | no |
 | `R_NOTHING_FOUND` | yes | no | no | no | no |

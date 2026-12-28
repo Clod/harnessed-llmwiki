@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import markdown
 import nh3
 
+from domain.chat import citations
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.ingestion.images import IMAGE_TARGET_RE
 from domain.tools.retrieval import Report
@@ -272,18 +273,34 @@ def _cells(text: str, start: int, end: int) -> list[tuple[int, int]]:
 SENTENCE_CLASS, FIGURE_CLASS = "unsupported", "unsupported-figure"
 # Not the characters of `_DESCRIBED_OPEN` and `_DESCRIBED_CLOSE`.
 _FIG_OPEN, _FIG_CLOSE = "\ue006", "\ue007"
+# With citation marks, a sentence without support is one of two (`domain/chat/citations.py`):
+# yellow when its citation passed the checks and only the verifier disagrees, orange when
+# nothing speaks for it. Class -> its opening character and its tooltip.
+UNCONFIRMED_CLASS, NO_SUPPORT_CLASS = "unconfirmed", "no-support"
+UNCONFIRMED_TIP = N_("The verifier did not confirm this sentence. It can be wrong: read the cited fragment")
+NO_SUPPORT_TIP = N_("Without support: no valid citation, and the verifier found no text that says it")
+_SENTENCE_MARKS = {
+    SENTENCE_CLASS: (_MARK_OPEN, UNSUPPORTED_TIP),
+    UNCONFIRMED_CLASS: ("\ue009", UNCONFIRMED_TIP),
+    NO_SUPPORT_CLASS: ("\ue00a", NO_SUPPORT_TIP),
+}
+# The number of a citation (`citation_chips`): this character and one that indexes its HTML.
+_CHIP = "\ue008"
+_CHIP_BASE = 0xF000
 _FIG_TIP_BASE = 0xE200      # a figure mark opens with _FIG_OPEN and one character that indexes its title
 _FIG_TIP_RANGE = "\ue200-\uf8ff"
 
 # Marks at the same offset are inserted in this order, so the HTML nests well: the closing
-# mark of the figure, the closing mark of the sentence, the opening mark of the sentence
-# (the outer one), the opening mark of the figure (the inner one).
-_ORDER = {"figure-close": 0, "sentence-close": 1, "sentence-open": 2, "figure-open": 3}
+# mark of the figure, the closing mark of the sentence, the citation numbers of the sentence
+# (outside its mark), the opening mark of the sentence (the outer one), the opening mark of
+# the figure (the inner one).
+_ORDER = {"figure-close": 0, "sentence-close": 1, "chip": 2, "sentence-open": 3, "figure-open": 4}
 
 
 def render_marked(wiki_id: str, text: str, marks: Iterable[tuple[int, int, str, str | None]],
                   pages: Collection[str], sources: Collection[str] = frozenset(),
-                  described: Iterable[tuple[int, int, ImageSupport]] = ()) -> str:
+                  described: Iterable[tuple[int, int, ImageSupport]] = (),
+                  chips: Iterable[tuple[int, int, str]] = ()) -> str:
     """`render_markdown` of a chat answer with marks over ranges of `text`.
 
     `marks` holds `(start, end, css_class, title)` with offsets in `text`. The class
@@ -294,12 +311,25 @@ def render_marked(wiki_id: str, text: str, marks: Iterable[tuple[int, int, str, 
     underline `<span class="described">` with a link to the image. A figure mark inside a
     sentence mark nests inside it; a figure that crosses the border of a sentence mark is
     left unmarked, so the HTML stays well nested. The text itself is not changed.
+
+    The classes `unconfirmed` and `no-support` mark a sentence as `unsupported` does, each
+    with its colour and fixed tooltip. `chips` holds `(start, end, html)`: `html`, the
+    citation numbers of the sentence `text[start:end]` (`citation_chips`), goes after the
+    sentence, and in a table row at the end of its last cell. The HTML of a chip is added
+    after the sanitizer: the caller escapes what it holds.
     """
-    sentences = [(a, b) for start, end, css, _title in marks if css == SENTENCE_CLASS
-                 for a, b in _cells(text, start, end)]
+    opened = [(a, b, _SENTENCE_MARKS[css][0]) for start, end, css, _title in marks if css in _SENTENCE_MARKS
+              for a, b in _cells(text, start, end)]
+    sentences = [(a, b) for a, b, _opening in opened]
     inserts: list[tuple[int, int, str]] = []
-    for a, b in sentences:
-        inserts += [(a, _ORDER["sentence-open"], _MARK_OPEN), (b, _ORDER["sentence-close"], _MARK_CLOSE)]
+    for a, b, opening in opened:
+        inserts += [(a, _ORDER["sentence-open"], opening), (b, _ORDER["sentence-close"], _MARK_CLOSE)]
+    numbers: list[str] = []
+    for start, end, chip in chips:
+        cells = _cells(text, start, end)
+        if cells:
+            inserts.append((cells[-1][1], _ORDER["chip"], _CHIP + chr(_CHIP_BASE + len(numbers))))
+            numbers.append(chip)
     supports: list[ImageSupport] = []
     for start, end, support in described:
         if support not in supports:
@@ -329,8 +359,103 @@ def render_marked(wiki_id: str, text: str, marks: Iterable[tuple[int, int, str, 
         lambda m: f'<mark class="{FIGURE_CLASS}" title="{html.escape(tips[ord(m.group(1)) - _FIG_TIP_BASE])}">',
         rendered)
     rendered = rendered.replace(_FIG_CLOSE, "</mark>")
-    rendered = rendered.replace(_MARK_OPEN, f'<mark class="{SENTENCE_CLASS}" title="{html.escape(_(UNSUPPORTED_TIP))}">')
-    return _described_tags(rendered.replace(_MARK_CLOSE, "</mark>"), supports)
+    for css, (opening, tip) in _SENTENCE_MARKS.items():
+        rendered = rendered.replace(opening, f'<mark class="{css}" title="{html.escape(_(tip))}">')
+    rendered = _described_tags(rendered.replace(_MARK_CLOSE, "</mark>"), supports)
+    if not numbers:
+        return rendered
+    # Last, in one pass: a tooltip holds text of a document, which can have private-use
+    # characters of its own (the bullets of a PDF), and no replacement must reach it.
+    return re.sub(f"{_CHIP}(.)", lambda m: numbers[ord(m.group(1)) - _CHIP_BASE], rendered)
+
+
+# ── The citation numbers (`[pre_retrieval] citation_marks`) ──────────────────
+
+VALID_TIP = N_("Valid citation: the fragment exists and holds the figures. It does not prove that it says the same")
+MISSING_TIP = N_("Doubtful citation: the cited fragment does not hold %(figures)s")
+UNKNOWN_TIP = N_("Doubtful citation: the model cited a fragment that does not exist")
+UNCITED_TIP = N_("No citation: the model did not say where this sentence comes from")
+NOTICE_TIP = N_("Notice from the model: it says that the texts do not hold this. The code cannot check it")
+SUPPORTED_TIP = N_("Supported: the verifier judges that the fragment says the same")
+CORRECTED_TIP = N_("Supported by this fragment; the model had cited another one")
+UNCONFIRMED_CITE_TIP = N_("The verifier does not confirm that the fragment says this")
+UNSUPPORTED_CITE_TIP = N_("The cited fragment lacks %(figures)s, and no other text supports the sentence")
+UNSUPPORTED_UNCITED_TIP = N_("No citation, and no text the model received supports it")
+UNSUPPORTED_UNKNOWN_TIP = N_("The model cited a fragment that does not exist, and no text it received supports the sentence")
+TIP_FRAGMENT_CHARS = 200
+
+
+def _citation_tip(citation: citations.Citation) -> str:
+    """The text of the tooltip of a citation, before the text of the fragment."""
+    figures = ", ".join(citation.missing)
+    if citation.state == citations.DOUBTFUL:
+        return _(MISSING_TIP, figures=figures) if citation.missing else _(UNKNOWN_TIP)
+    if citation.state == citations.SUPPORTED:
+        return _(CORRECTED_TIP if citation.corrected else SUPPORTED_TIP)
+    if citation.state == citations.UNSUPPORTED:
+        if not citation.numbers:
+            return _(UNSUPPORTED_UNKNOWN_TIP if citation.invalid else UNSUPPORTED_UNCITED_TIP)
+        return _(UNSUPPORTED_CITE_TIP, figures=figures)
+    return _({citations.VALID: VALID_TIP, citations.UNCITED: UNCITED_TIP, citations.NOTICE: NOTICE_TIP,
+              citations.UNCONFIRMED: UNCONFIRMED_CITE_TIP}[citation.state])
+
+
+def _chip(label: str, tip: str, doubtful: bool = False, href: str = "", new_tab: bool = False) -> str:
+    title = f'title="{html.escape(tip, quote=True)}"'
+    target = ' target="_blank" rel="noopener"' if new_tab else ""
+    inner = (f'<a href="{html.escape(href, quote=True)}"{target} {title}>{html.escape(label)}</a>' if href
+             else f"<span {title}>{html.escape(label)}</span>")
+    return f'<sup class="cite{" doubtful" if doubtful else ""}">{inner}</sup>'
+
+
+def _fragment_link(wiki_id: str, page: str, pages: Collection[str]) -> tuple[str, bool]:
+    """`(url, opens in a new tab)` of the page of a fragment; the url is empty for a
+    dataset and for a wiki page that no longer exists."""
+    path = page.lstrip("/")
+    if path.startswith("wiki/"):
+        name = path.removeprefix("wiki/").removesuffix(".md")
+        return (page_url(wiki_id, name), False) if name in pages else ("", False)
+    if not path or path.startswith("datasets/"):
+        return "", False
+    return source_url(wiki_id, path.rsplit("/", 1)[-1]), True
+
+
+def citation_chips(wiki_id: str, report: citations.CitationReport | None,
+                   pages: Collection[str]) -> list[tuple[int, int, str]]:
+    """The citation numbers of the sentences of `report` (None: no number), as
+    `(start, end, html)` for `render_marked`. The reader sees the fragments numbered by
+    order of appearance in the answer (1, 2, 3…), not by their numbers in the prompt. A
+    sentence whose state comes from another fragment of its paragraph (`inherited`) or
+    from a tool shows nothing."""
+    if report is None:
+        return []
+    fragments = {f.number: f for f in report.fragments}
+    # `check_citations` gives one verdict per marked sentence, in order. The verdicts have the
+    # offsets of the answer, which change with its reference line; the sentences, their text.
+    texts = [c.text for c in report.cited] if len(report.cited) == len(report.citations) else []
+    shown: dict[int, int] = {}
+    chips = []
+    for at, c in enumerate(report.citations):
+        parts = []
+        doubtful = c.state in (citations.DOUBTFUL, citations.UNCONFIRMED, citations.UNSUPPORTED)
+        for number in c.numbers:
+            fragment = fragments[number]
+            label = f"{shown.setdefault(number, len(shown) + 1)}{'?' if doubtful else ''}"
+            tip = f"{_citation_tip(c)}: {citations.excerpt(fragment.text, texts[at] if texts else '', TIP_FRAGMENT_CHARS)}"
+            href, new_tab = _fragment_link(wiki_id, fragment.page, pages)
+            parts.append(_chip(label, tip, doubtful, href, new_tab))
+        if not c.numbers:
+            # The model did write a mark, of a fragment that does not exist: not "no citation".
+            unknown = c.state == citations.UNSUPPORTED and bool(c.invalid)
+            if c.state == citations.DOUBTFUL or unknown:
+                parts.append(_chip("?", _citation_tip(c), True))
+            elif c.state in (citations.UNCITED, citations.UNSUPPORTED):
+                parts.append(_chip(_("no citation"), _citation_tip(c)))
+            elif c.state == citations.NOTICE:
+                parts.append(_chip(_("notice"), _citation_tip(c)))
+        if parts:
+            chips.append((c.start, c.end, "".join(parts)))
+    return chips
 
 
 def render_verified(wiki_id: str, text: str, unsupported: Iterable[tuple[int, int]], pages: Collection[str],

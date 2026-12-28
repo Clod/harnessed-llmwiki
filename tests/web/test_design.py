@@ -48,7 +48,7 @@ PAIRS = [
     ("color-danger", "color-bg"), ("color-danger", "color-surface"), ("color-danger", "color-attention"),
     ("color-on-danger", "color-danger"),
     ("color-text", "color-flag-soft"), ("color-flag", "color-surface"),
-    ("color-text", "color-figure-flag-soft"),
+    ("color-text", "color-figure-flag-soft"), ("color-text", "color-no-support-soft"),
     ("color-bg", "color-text"),   # the tooltip
 ]
 
@@ -61,6 +61,11 @@ def test_every_text_pair_meets_wcag_aa(foreground, background):
 def test_the_underline_of_an_unsupported_sentence_meets_the_non_text_contrast_of_3_to_1():
     assert contrast("color-flag", "color-flag-soft") >= 3
     assert contrast("color-flag", "color-bg") >= 3
+
+
+def test_the_underline_of_a_sentence_with_no_support_meets_the_non_text_contrast_of_3_to_1():
+    assert contrast("color-no-support", "color-no-support-soft") >= 3
+    assert contrast("color-no-support", "color-bg") >= 3
 
 
 def test_the_underline_of_an_unsupported_figure_meets_the_non_text_contrast_of_3_to_1():

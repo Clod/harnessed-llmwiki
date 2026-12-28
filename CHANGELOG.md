@@ -11,7 +11,33 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Added
+
+- **Each sentence says which fragment it comes from.** A user asked about two kinds of fixed
+  term deposit, and the answer gave the minimum term of one as the term of the other. No
+  figure was marked, because the figure was in one of the pages that the model received. The
+  line under the answer named every page received, and said that the used pages could not be
+  determined. Now, in the pre-retrieval mode, the model ends each sentence with the number of
+  its fragment, and the code removes the number from the text and checks it. The answer shows
+  a small number that links to the page or the document, or "no citation", and the reference
+  line names the cited pages. A cited fragment that does not hold the figures of the sentence
+  shows "?". A sentence in which the model says that the texts lack a datum shows "notice".
+  With the sentence verifier, a sentence that it does not confirm is yellow, and a
+  sentence that also has no valid citation is orange. A valid citation does not prove that the
+  fragment says the same. On by default: to turn it off, write
+  `[pre_retrieval] citation_marks = false` in `wiki_config.toml`.
+
 ### Fixed
+
+- **A quantity taken as a year.** The page says that a smoker needs 35 mg more of vitamin C, and
+  the answer said "2000 mg": no figure was marked in red. The figure check took every integer
+  from 1900 to 2100 without `%` or a currency as a year, and a year is not checked. Now a number
+  that a unit of measure follows (`mg`, `kcal`, `km`, `days`…) is a quantity and is checked.
+
+- **The name of a document marked as a sentence without support.** The answer said "… under 6
+  years of age. (ods-iron.md)", and the sentence verifier marked "(ods-iron.md)" in yellow. The
+  splitter gives a text after a full stop as a sentence of its own. Names of documents alone in
+  parentheses or brackets are no longer checked: they state nothing.
 
 - **A refusal of the model that did not search the source documents.** A user asked for a
   datum that only a source document holds. The model said with its fixed sentence that the

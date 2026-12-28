@@ -29,11 +29,17 @@ from pydantic_ai.messages import (
 )
 
 from domain import tracing
-from domain.chat import figure_check, relevance
+from domain.chat import citations, figure_check, relevance
 from domain.chat.agent import create_agent
+from domain.chat.citations import CitationReport
 from domain.chat.condense import prompt as condense_user_prompt
 from domain.chat.condense import system_prompt as condense_prompt
-from domain.chat.config import DEFAULT_NUMBER_TOLERANCE, WikiAssistantConfig, load_config
+from domain.chat.config import (
+    DEFAULT_CITATION_MARKS,
+    DEFAULT_NUMBER_TOLERANCE,
+    WikiAssistantConfig,
+    load_config,
+)
 from domain.chat.guardrail import has_grounding, strip_refused_exchanges
 
 # `model_history` is imported here under the same name: callers use `chat.model_history`.
@@ -197,6 +203,9 @@ class ChatResult:
     # What the searches of the turn gave the model (`domain/tools/retrieval.py`). None in the
     # streaming mode, which shows nothing about the answer, and for a refusal with no search.
     retrieved: retrieval.Report | None = None
+    # The state of each sentence by its citation marks (`[pre_retrieval] citation_marks`);
+    # None without marks, for a refusal, and in the agent and streaming modes.
+    citations: CitationReport | None = None
 
 
 # ── figure check ─────────────────────────────────────────────────────────────
@@ -358,6 +367,7 @@ async def chat_turn_with_context(
               tracing.root("turn", wiki.path, **attributes) as root):
             # The input workflow records C_COUNT_HISTORY, C_WHICH_MODE, C_MARK_REFUSED, C_DROP_TABLES, C_TRIM_TURNS and C_ORIGIN_LINES.
             checked: list[figure_check.FigureCheck] = []
+            marked: list[CitationReport] = []
             answer = await pre_retrieval_answer(
                 question, config=agents.config, db_path=wiki.db_path, workspace=wiki.path,
                 prior=prior, language=language, run_agent=run_agent, open_page=open_page,
@@ -365,11 +375,17 @@ async def chat_turn_with_context(
                 conversation=figure_check.conversation_sources(messages), on_figures=checked.append,
                 sentence_verifier=sentence_verifier,
                 relevance=relevance_check, judge=_judge(agents, language, tokens),
-                on_first_kept=first_kept,
+                on_first_kept=first_kept, on_citations=marked.append,
             )
             run_messages = ran[-1] if ran else []
             table = advisory_table(run_messages)
+            cited = marked[-1] if marked else None
             raw_answer = _raw_answer(outputs[-1], answer) if outputs else None
+            if raw_answer and getattr(agents.config, "citation_marks", DEFAULT_CITATION_MARKS):
+                # The answer holds the text without its marks. A turn that went without
+                # marks holds the text as written, and `raw_answer` is None already.
+                clean = citations.read_marks(outputs[-1], cited.fragments if cited else ())[0]
+                raw_answer = _raw_answer(clean, answer)
             # A search whose fragments did not reach the model is left out.
             report = session.report(passage.page for passage in injected)
             _mark_meaning_warning(session, report)
@@ -377,7 +393,7 @@ async def chat_turn_with_context(
                 answer, (*injected, *context_from_messages(run_messages)), (table,) if table else (),
                 raw_answer=raw_answer, path=tuple(path),
                 input_tokens=tokens.input, output_tokens=tokens.output,
-                retrieved=report,
+                retrieved=report, citations=cited,
             )
             # C_FIGURES ran in the output workflow; a refusal did not reach it.
             result = _with_figures(result, checked[-1] if checked else None, in_answer=True)

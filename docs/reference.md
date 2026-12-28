@@ -208,7 +208,36 @@ It is a trade, not an upgrade. You gain a guarantee that retrieval happened and 
 
 `[pre_retrieval] min_coverage` (default `0.2`) is a starting value, not a measured one. When Pre-retrieval answers from the original documents, the code counts the fraction of the content words of the answer that the document fragments contain. An answer below the threshold is replaced by a refusal. The sentence verifier, when installed and enabled, replaces this check. The right value depends on the documents and on the questions of each wiki: measure it on yours. A higher value refuses more answers; a lower one lets through more answers the fragments do not support.
 
-The sentence verifier (`base/domain/verify/`) uses a natural language inference model, which gives the probability that a passage entails a sentence. The model is `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), built on mDeBERTa, the multilingual model of DeBERTaV3 (He et al., 2023). For each sentence of an answer or a page, the verifier keeps the passage with the highest probability (`base/domain/verify/core.py`). The interface marks a sentence as unsupported when that probability is below `[verify] threshold` (default `0.5`). That default is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences.
+The sentence verifier (`base/domain/verify/`) uses a natural language inference model, which gives the probability that a passage entails a sentence. The model is `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (Laurer, 2022), built on mDeBERTa, the multilingual model of DeBERTaV3 (He et al., 2023). For each sentence of an answer or a page, the verifier keeps the passage with the highest probability (`base/domain/verify/core.py`). An answer with citation numbers is verified in two rounds. The first round compares each sentence with the fragments it cites. The second round compares each sentence that the first round did not support with the passages most like it. The interface marks a sentence as unsupported when the highest probability is below `[verify] threshold` (default `0.5`). That default is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences.
+
+### Citations by sentence
+
+In the Pre-retrieval mode, the model writes the number of the fragment it used, and the code checks that it exists and that it holds the figures. An answer that gives the minimum term of one time deposit as the term of another passes a check that looks for the figure in every text the model received. The check of the citation looks for the figure in the cited fragment. The agent and No verification modes have no citation numbers.
+
+A *fragment* is a numbered piece of the injected text, of at most 600 characters, cut only at blank lines. A paragraph, a table and a list are never cut. The code writes a line `[P1]`, `[P2]`… before each fragment, only in the prompt, and adds the instruction of `prompts/citation_marks.<lang>.md`. The model ends each sentence with the number of its fragment (a *citation mark*). The code takes the marks out of the answer before any check, and shows a number after the sentence, which links to the page or the document (`base/domain/chat/citations.py`).
+
+| State | When | What the user sees |
+| --- | --- | --- |
+| `valid` | The cited fragments exist and hold every figure of the sentence | `1` |
+| `doubtful` | The cited fragments lack a figure, or the cited fragment does not exist | `1?`, or `?` without a fragment |
+| `uncited` | No mark, and no mark of the paragraph that serves | `no citation` |
+| `inherited` | No mark of its own; it takes the mark of a following sentence of its paragraph | nothing |
+| `tool` | No mark, and a data tool returned evidence in the turn | nothing |
+| `notice` | The only mark is `[P0]`: the model says that the texts lack a datum | `notice`, in gray |
+| `supported` | With the sentence verifier: supported, and the supporting text holds the figures | `1` |
+| `unconfirmed` | With the verifier: no text supports the sentence, which was `valid`, `inherited` or `tool` | yellow, *not confirmed* |
+| `unsupported` | With the verifier: no text supports the sentence, which was `doubtful` or `uncited` | orange with a double underline, *no support* |
+
+A figure also counts when the user wrote it, or when it is in the table of alternatives or in the return of a tool. A figure that is only in another fragment does not count. A notice with a figure that none of these holds is `uncited`. A figure without support is marked in red, as before. A title has no state. A sentence without a mark and without figures that the system prompt of the wiki holds word for word, such as a closing health notice, has no state either.
+
+A valid citation does not prove that the fragment says the same, and *no support* does not prove that the sentence is false. The colors need the sentence verifier. The verifier can correct a citation: when another fragment supports the sentence, the number becomes the number of that fragment. A sentence without a mark that a fragment supports gets the number of that fragment.
+
+A context that already holds a text such as `[P3]` goes without citation marks. The marks are on by default. To turn them off:
+
+```toml
+[pre_retrieval]
+citation_marks = false
+```
 
 ### Wiki content language
 

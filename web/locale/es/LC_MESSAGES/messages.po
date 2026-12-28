@@ -204,6 +204,68 @@ msgid "Open the image"
 msgstr "Abrir la imagen"
 
 #: web/render.py
+msgid "The verifier did not confirm this sentence. It can be wrong: read the cited fragment"
+msgstr "El verificador no confirmó esta oración. Puede estar mal: leé el fragmento citado"
+
+#: web/render.py
+msgid "Without support: no valid citation, and the verifier found no text that says it"
+msgstr "Sin soporte: no tiene cita válida, y el verificador no encontró un texto que lo diga"
+
+#: web/render.py
+msgid "Valid citation: the fragment exists and holds the figures. It does not prove that it says the same"
+msgstr "Cita válida: el fragmento existe y tiene las cifras. No prueba que diga lo mismo"
+
+#: web/render.py
+#, python-format
+msgid "Doubtful citation: the cited fragment does not hold %(figures)s"
+msgstr "Cita dudosa: el fragmento citado no tiene %(figures)s"
+
+#: web/render.py
+msgid "Doubtful citation: the model cited a fragment that does not exist"
+msgstr "Cita dudosa: el modelo citó un fragmento que no existe"
+
+#: web/render.py
+msgid "No citation: the model did not say where this sentence comes from"
+msgstr "Sin cita: el modelo no dijo de dónde sale esta oración"
+
+#: web/render.py
+msgid "Notice from the model: it says that the texts do not hold this. The code cannot check it"
+msgstr "Aviso del modelo: dice que los textos no traen este dato. El código no puede comprobarlo"
+
+#: web/render.py
+msgid "Supported: the verifier judges that the fragment says the same"
+msgstr "Respaldada: el verificador juzga que el fragmento dice lo mismo"
+
+#: web/render.py
+msgid "Supported by this fragment; the model had cited another one"
+msgstr "Respaldada por este fragmento; el modelo había citado otro"
+
+#: web/render.py
+msgid "The verifier does not confirm that the fragment says this"
+msgstr "El verificador no confirma que el fragmento diga esto"
+
+#: web/render.py
+#, python-format
+msgid "The cited fragment lacks %(figures)s, and no other text supports the sentence"
+msgstr "Al fragmento citado le falta %(figures)s, y ningún otro texto respalda la oración"
+
+#: web/render.py
+msgid "No citation, and no text the model received supports it"
+msgstr "Sin cita, y ningún texto que recibió el modelo lo respalda"
+
+#: web/render.py
+msgid "The model cited a fragment that does not exist, and no text it received supports the sentence"
+msgstr "El modelo citó un fragmento que no existe, y ningún texto que recibió respalda la oración"
+
+#: web/render.py
+msgid "no citation"
+msgstr "sin cita"
+
+#: web/render.py
+msgid "notice"
+msgstr "aviso"
+
+#: web/render.py
 msgid "your question"
 msgstr "tu pregunta"
 
@@ -350,6 +412,44 @@ msgid "%(described)s supported by an image description"
 msgid_plural "%(described)s supported by image descriptions"
 msgstr[0] "%(described)s respaldada por una descripción de imagen"
 msgstr[1] "%(described)s respaldadas por descripciones de imágenes"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(unconfirmed)s of %(checked)s sentence unconfirmed"
+msgid_plural "%(unconfirmed)s of %(checked)s sentences unconfirmed"
+msgstr[0] "%(unconfirmed)s de %(checked)s oración sin confirmar"
+msgstr[1] "%(unconfirmed)s de %(checked)s oraciones sin confirmar"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s without support"
+msgstr "%(n)s sin soporte"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s corrected citation"
+msgid_plural "%(n)s corrected citations"
+msgstr[0] "%(n)s cita corregida"
+msgstr[1] "%(n)s citas corregidas"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(valid)s of %(total)s sentence with a valid citation"
+msgid_plural "%(valid)s of %(total)s sentences with a valid citation"
+msgstr[0] "%(valid)s de %(total)s oración con cita válida"
+msgstr[1] "%(valid)s de %(total)s oraciones con cita válida"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s doubtful citation"
+msgid_plural "%(n)s doubtful citations"
+msgstr[0] "%(n)s cita dudosa"
+msgstr[1] "%(n)s citas dudosas"
+
+#: web/routes/chat.py
+#, python-format
+msgid "%(n)s without citation"
+msgstr "%(n)s sin cita"
 
 #: web/routes/chat.py
 #, python-format
@@ -4411,6 +4511,14 @@ msgstr "Fragmentos de los documentos entregados al modelo"
 #: base/domain/chat/workflow/node_texts.py
 msgid "The answer has the fixed refusal sentence: search the source documents and ask again"
 msgstr "La respuesta tiene la frase fija de rechazo: búsqueda en los documentos fuente y nueva pregunta"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "Citation marks taken out of the answer"
+msgstr "Marcas de cita quitadas de la respuesta"
+
+#: base/domain/chat/workflow/node_texts.py
+msgid "State of each sentence by its citation marks"
+msgstr "Estado de cada oración según sus marcas de cita"
 
 #: base/domain/chat/workflow/node_texts.py
 msgid "Is the sentence that the answer quotes in the wiki pages?"

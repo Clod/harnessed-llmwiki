@@ -279,8 +279,9 @@ The limits below concern the system. Section 5 gives the limits of the measureme
 [reference](reference.md#how-it-differs-from-classic-rag) record three directions, none of them
 built:
 
-- **A citation per sentence, recorded while the model writes.** Today the verifier compares each
-  sentence with the passages after the answer is written.
+- **A citation per sentence in the agent mode.** In the pre-retrieval mode, the model writes the
+  number of the fragment of each sentence (`base/domain/chat/citations.py`). In the agent mode,
+  the verifier compares each sentence with the passages after the answer is written.
 - **Marks of stale pages along the links between pages.** The table of links between pages
   already exists in the database (`document_references`).
 - **A search for a larger wiki.** The search would need three parts that this project does not

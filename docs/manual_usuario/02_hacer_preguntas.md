@@ -31,7 +31,7 @@ conversación. Una pestaña nueva del navegador empieza una conversación nueva.
 
 | Modo | Quién busca en la wiki | Qué comprueba el código |
 |---|---|---|
-| **Recuperación previa** | el código busca en la base de datos de la wiki antes de llamar al modelo, y le pasa al modelo los textos que encontró | que la respuesta salga de los textos que recibió el modelo |
+| **Recuperación previa** | el código busca en la base de datos de la wiki antes de llamar al modelo, y le pasa al modelo los textos que encontró | que la respuesta salga de los textos que recibió el modelo, y la cita de cada oración |
 | **Agente con comprobación de evidencia** | el modelo busca en la wiki con herramientas, y decide qué leer | que al menos una herramienta haya devuelto evidencia; si ninguna la devolvió, el código le pregunta una vez más al modelo, y después la respuesta lleva un aviso |
 | **Sin verificación** | el modelo busca en la wiki con herramientas | nada: la respuesta aparece tal como la escribe el modelo |
 
@@ -126,10 +126,34 @@ fuente.](imagenes/02_1-respuesta.png)
   rechazo y la primera no empezaba con esa frase, se muestra la primera. En las
   preguntas siguientes, el modelo vuelve a leer las respuestas anteriores sin
   esa frase; la pantalla no cambia.
-- **Oraciones sin respaldo.** Con **Verificar las oraciones** marcado, el
-  verificador local compara cada oración de la respuesta con los pasajes que
-  leyó el modelo. Una oración que ningún pasaje respalda aparece con fondo
-  amarillo. Una línea como «2 de 5 oraciones sin respaldo» sigue a la respuesta.
+- **Número de cita.** En el modo Recuperación previa, el modelo escribe el
+  número del fragmento que usó, y el código comprueba que existe y que contiene
+  las cifras. Un fragmento es un trozo numerado del texto que el código le pasa
+  al modelo. El código quita de la respuesta el número que escribió el modelo, y
+  muestra después de la oración un número propio: 1, 2, 3, en el orden en que la
+  respuesta usa los fragmentos. El número es un enlace a la página o al
+  documento, y su texto emergente muestra la oración del fragmento más parecida a
+  la oración de la respuesta. Un fragmento de una tabla de datos no tiene enlace.
+  La tabla que está después de esta lista dice qué puede aparecer después de una
+  oración.
+- **La línea «Referencia según las citas del modelo»** nombra las páginas de los
+  fragmentos citados. Con **Verificar las oraciones** marcado, la línea dice
+  «Referencia según las citas comprobadas», y nombra solo las páginas de las
+  oraciones respaldadas, o «ninguna».
+- **Colores de las oraciones.** Con **Verificar las oraciones** marcado, el
+  verificador local compara cada oración con el fragmento citado. Si ese
+  fragmento no alcanza, la compara con los otros pasajes que leyó el modelo.
+  Cuando otro fragmento la respalda, el número pasa a ser el de ese fragmento.
+  Una oración respaldada no tiene color. Las otras tienen uno de dos:
+  - **Amarillo, «no confirmada».** La oración tiene un origen posible, casi
+    siempre una cita válida, y el verificador no la confirma. El verificador
+    puede equivocarse: conviene leer el fragmento.
+  - **Naranja, «sin soporte»**, con subrayado doble. La oración no tiene una
+    cita válida, y el verificador no encontró un texto que la respalde.
+
+  Una línea como «1 de 3 oraciones sin confirmar; 1 sin soporte» sigue a la
+  respuesta. En el modo Agente con comprobación de evidencia, la oración sin
+  respaldo aparece en amarillo, y la línea dice «2 de 5 oraciones sin respaldo».
 - **Cifras sin respaldo.** En los modos Recuperación previa y Agente con
   comprobación de evidencia, una cifra de la respuesta que ningún pasaje, tabla
   ni pregunta respalda aparece con fondo rojo. Su texto emergente nombra la
@@ -159,8 +183,36 @@ fuente.](imagenes/02_1-respuesta.png)
   pregunta, abren la página de auditoría de la última respuesta en una pestaña
   nueva ([capítulo 11](11_trazas.md)).
 
-Las marcas no cambian la respuesta guardada: al recargar la página, la respuesta
-aparece sin ellas.
+La pantalla conserva los números de cita y los colores al recargar la página.
+El historial que recibe el modelo y las páginas guardadas no tienen los números
+de cita.
+
+| Después de la oración | Qué significa |
+|---|---|
+| `1` | cita válida: el fragmento existe y contiene las cifras de la oración |
+| `1?` | cita dudosa: el fragmento citado no contiene una cifra de la oración. Con el verificador, también una oración que el verificador no respalda |
+| `?` | el modelo citó un fragmento que no existe |
+| `sin cita` | el modelo no dijo de dónde salió la oración |
+| `aviso`, en gris | un aviso del modelo que el código no puede comprobar: el modelo dice que los textos no traen un dato |
+| nada | la oración toma el origen de otra oración de su párrafo, o puede salir de una herramienta. Un título tampoco lleva nada |
+
+Con el verificador, una oración sin número del modelo que un fragmento
+respalda recibe el número de ese fragmento.
+
+Sin el verificador, una línea como «3 de 5 oraciones con cita válida; 1 cita
+dudosa; 1 sin cita» sigue a la respuesta cuando hay una cita dudosa o una
+oración sin cita. Los números de cita se apagan en el archivo
+`wiki_config.toml` de la wiki, con `[pre_retrieval] citation_marks = false`
+([capítulo 10](10_configuracion.md)).
+
+![Una respuesta de cuatro oraciones: la primera con el número 1, la segunda con
+fondo amarillo y «1?», la tercera con fondo naranja, subrayado doble y «sin
+cita», y la cuarta con «aviso» en gris. Debajo, la línea «1 de 3 oraciones sin
+confirmar; 1 sin soporte».](imagenes/02_2-citas.png)
+
+La respuesta de esta captura está escrita a mano, y el verificador es
+simulado. La captura muestra cada caso, y no es la respuesta de un modelo.
+
 
 ## Guardar una conversación como página
 
@@ -191,9 +243,10 @@ turno: 18.141 tokens».
 
 ## Lo que el chat no hace
 
-- **Probar que una respuesta es correcta.** Para el verificador local, una
-  oración sin marca está respaldada por un pasaje. El verificador es un modelo,
-  y puede equivocarse. Una oración con marca puede ser verdadera.
+- **Probar que una respuesta es correcta.** Una cita válida no prueba que el
+  fragmento diga lo mismo, y «sin soporte» no prueba que la oración sea falsa.
+  El verificador local es un modelo, y puede equivocarse al respaldar una
+  oración y al no confirmarla.
 - **Comprobar algo en el modo Sin verificación.** **Verificar las oraciones**
   está deshabilitado en ese modo, las cifras no reciben marca, y ningún bloque
   de fragmentos ni de filas de datos sigue a la respuesta.
