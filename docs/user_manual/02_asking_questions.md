@@ -228,9 +228,9 @@ the conversation into that page, and saving replaces it.
 ## Example
 
 The screenshot shows the question «How much calcium do adults need each day?»,
-asked in the wiki `nutrition`, on the page Calcium, in the pre-retrieval mode. «1,000 mg of calcium per day» and «1,200 mg per day» cite
-`ods-calcium.md`, the fact sheet the page Calcium summarizes. The line under the
-answer reads «Pre-retrieval · turn: 7,121 tokens».
+asked in the wiki `nutrition`, on the page Calcium, in the pre-retrieval mode. The
+number 1 after «1,000 mg of calcium per day» and after «1,200 mg per day» links to the
+page Calcium. The line under the answer reads «Pre-retrieval · turn: 7,811 tokens».
 
 ## What the chat does not do
 

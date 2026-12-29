@@ -105,11 +105,10 @@ la pregunta en las tres búsquedas.
 
 ## Leer la respuesta
 
-![La pregunta «¿Cuánto calcio necesita un adulto por día?» y su respuesta: 1.000
-mg de calcio por día entre los 19 y los 50 años, y las cantidades de los adultos
-mayores. El número de cita 1 sigue a cada oración, y al final aparecen la línea
-«Referencia según las citas del modelo: ods-calcium.md» y un aviso de documento
-fuente.](imagenes/02_1-respuesta.png)
+![La pregunta «¿Por qué conviene tomar el calcio y el hierro en momentos
+diferentes?» y su respuesta: el calcio puede interferir con la absorción del
+hierro. Los números de cita 1 y 2 siguen a cada oración, y debajo aparece la línea
+«Referencia según las citas del modelo: calcio.md».](imagenes/02_1-respuesta.png)
 
 - **Citas.** En el modo Recuperación previa, un número pequeño después de una
   oración es un enlace a su página o a su documento. En los otros dos modos, el
@@ -234,13 +233,12 @@ incorpora la conversación a esa página, y guardar la reemplaza.
 
 ## Ejemplo
 
-La captura muestra la pregunta «¿Cuánto calcio necesita un adulto por día?»,
-hecha en la wiki `nutricion`, en la página Calcio, en el modo de recuperación
-previa. «1.000 mg de calcio por día» y las cifras por edad citan
-`ods-calcium.md`, la ficha que resume la página Calcio. La respuesta termina con
-el aviso de documento fuente: la respuesta salió de los pasajes del documento, no
-de una página. La línea debajo de la respuesta dice «Recuperación previa ·
-turno: 18.141 tokens».
+La captura muestra la pregunta «¿Por qué conviene tomar el calcio y el hierro en
+momentos diferentes?», hecha en la wiki `nutricion`, en la página Calcio, en el modo
+de recuperación previa. Los números 1 y 2 después de cada oración son enlaces a la
+página Calcio. El modelo escribió además `ods-iron.md`, el documento que cita esa
+página. La línea debajo de la respuesta dice «Recuperación previa · turno: 9.879
+tokens».
 
 ## Lo que el chat no hace
 

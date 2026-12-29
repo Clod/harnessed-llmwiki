@@ -17,7 +17,7 @@ its description and its arguments.
 | `meal_totals` | the nutrients of a meal: each food with its weight in grams | «How much protein do 150 g of lentils and 200 g of skim milk give?» |
 | `rank_foods` | the foods ordered by one nutrient, per 100 g or per 100 kcal | «Which fruit has the most vitamin C?» |
 | `grams_for_target` | the grams of one food that give a target amount of a nutrient | «How many grams of spinach give 5 mg of iron?» |
-| `daily_share` | the share of the recommended daily amount that a portion gives, for every life stage | «What part of the daily calcium do 200 g of yogurt cover?» |
+| `daily_share` | the recommended daily amount of a nutrient for every life stage and, when the question names a food, the share that a portion gives | «How much iron does a 30-year-old woman need per day?», «What part of the daily calcium do 200 g of yogurt cover?» |
 
 Each tool carries the label «Verbatim: the code appends its result to the
 answer». The model writes the sentences of the answer, and below them the code

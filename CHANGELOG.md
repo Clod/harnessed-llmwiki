@@ -11,6 +11,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A table about a food nobody named.** A user asked how much calcium an adult needs per day,
+  and below the answer appeared the table "Calcium in 100 g of Whole milk". The tool that
+  holds the recommended amounts, `daily_share`, required a food, so the model chose one. The
+  food is now optional: without it, the tool gives the recommended amount of each life stage.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added

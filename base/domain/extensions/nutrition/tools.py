@@ -236,41 +236,50 @@ def _grams_for_target(data: _Data, food_name: str, metric: str, target: float) -
 # ── daily_share ─────────────────────────────────────────────────────────────────
 
 
-def daily_share(ctx: RunContext[str], food: str, grams: float, nutrient: str) -> str:
-    """The share of the recommended daily amount of a nutrient that a portion gives.
+def daily_share(ctx: RunContext[str], nutrient: str, food: str | None = None, grams: float = 100) -> str:
+    """The recommended daily amount of a nutrient, and the share of it that a portion of a food gives.
 
-    Use it when the user asks what part of the daily amount a portion covers.
-    The answer lists every life stage of the recommended amounts.
+    Use it when the user asks how much of a nutrient a person needs per day, or
+    what part of the daily amount a portion covers. When the user names no food,
+    leave `food` out: never choose a food for the user. The answer lists every
+    life stage of the recommended amounts.
 
     Args:
         ctx: Run context (deps = the SQLite database path).
-        food: The name of the food, as the user wrote it.
-        grams: The weight of the portion, in grams.
         nutrient: The nutrient (e.g. "calcium").
+        food: The name of the food, as the user wrote it; omitted when the user names none.
+        grams: The weight of the portion, in grams. Only with `food`.
     """
-    text = _daily_share(_Data(_workspace(ctx.deps)), food, grams, nutrient)
-    tracing.mark("K_DAILY_SHARE", tracing.READING, food=food, grams=grams, nutrient=nutrient, substantive=_is_substantive(text))
+    text = _daily_share(_Data(_workspace(ctx.deps)), nutrient, food, grams)
+    tracing.mark("K_DAILY_SHARE", tracing.READING, food=food, grams=grams if food else None, nutrient=nutrient,
+                 substantive=_is_substantive(text))
     return text
 
 
-def _daily_share(data: _Data, food_name: str, grams: float, nutrient: str) -> str:
-    food = data.food(food_name)
-    if food is None:
+def _daily_share(data: _Data, nutrient: str, food_name: str | None, grams: float) -> str:
+    food = data.food(food_name) if food_name else None
+    if food_name and food is None:
         return data.unknown_food(food_name)
     rows = data.source.query(RECOMMENDED)
     nutrients = {r.dims.get("nutrient", "") for r in rows}
     chosen = metric_of(nutrient, nutrients)
     if chosen is None:
         return f"{NOT_FOUND} for nutrient {nutrient!r}. Known nutrients: {', '.join(_ordered(nutrients))}."
+    rows = [r for r in rows if r.dims.get("nutrient") == chosen]
+    units = {_unit(r.dims.get("unit", "")) for r in rows}
+    as_of: date = max(r.as_of for r in rows)
+    if food is None:
+        if len(units) != 1:
+            return f"{NOT_FOUND}: {RECOMMENDED} gives {chosen} in more than one unit."
+        stages = [(r.clave, r.valor) for r in rows]
+        return render.render_recommended(chosen, units.pop(), stages, as_of, data.language)
     amount = calc.amount_in(food, chosen, grams)
     if amount is None:
         return f"{NOT_FOUND} for nutrient {chosen!r} of food {food.name!r}: its table has no {chosen} column."
-    rows = [r for r in rows if r.dims.get("nutrient") == chosen]
     unit = food.units[chosen]
-    if any(_unit(r.dims.get("unit", "")) != unit for r in rows):
+    if units != {unit}:
         return f"{NOT_FOUND}: the unit of {chosen} in the food table ({unit}) differs from {RECOMMENDED}."
     shares = calc.daily_share(amount, [(r.clave, r.valor) for r in rows])
-    as_of: date = max(r.as_of for r in rows)
     return render.render_share(food, grams, chosen, amount, unit, shares, as_of, data.language)
 
 
@@ -310,8 +319,10 @@ consejos médicos.
 """,
 }
 _SHARE = {
-    "en": " and `daily_share` (the share of the recommended daily amount that a portion gives)",
-    "es": " y `daily_share` (el porcentaje de la cantidad diaria recomendada que da una porción)",
+    "en": (" and `daily_share` (the recommended daily amount of a nutrient, and the share of it that a "
+           "portion gives; leave `food` out when the user names no food)"),
+    "es": (" y `daily_share` (la cantidad diaria recomendada de un nutriente, y el porcentaje que da "
+           "una porción; sin `food` cuando el usuario no nombra un alimento)"),
 }
 
 

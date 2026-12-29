@@ -31,6 +31,7 @@ TEXT = {
         "grams_line": "{food} has {value} {unit} of {metric} per 100 g: {target} ÷ {value} × 100 = **{grams} g**.",
         "share_title": "**{metric} in {grams} g of {food}**",
         "share_line": "{grams} g of {food} contain **{amount} {unit}** of {metric}.",
+        "recommended_title": "**Recommended daily amount of {metric}**",
         "life_stage": "Life stage", "recommended": "Recommended amount ({unit})", "share": "Share",
         "sources": "Data: {files}.",
         "as_of": "{file} (as of {as_of})",
@@ -47,6 +48,7 @@ TEXT = {
         "grams_line": "{food} tiene {value} {unit} de {metric} cada 100 g: {target} ÷ {value} × 100 = **{grams} g**.",
         "share_title": "**{metric} en {grams} g de {food}**",
         "share_line": "{grams} g de {food} contienen **{amount} {unit}** de {metric}.",
+        "recommended_title": "**Cantidad diaria recomendada de {metric}**",
         "life_stage": "Etapa de la vida", "recommended": "Cantidad recomendada ({unit})", "share": "Porcentaje",
         "sources": "Datos: {files}.",
         "as_of": "{file} (al {as_of})",
@@ -147,5 +149,18 @@ def render_share(food: Food, grams: float, nutrient: str, amount: float, unit: s
                                metric=_inline(label)),
         "", *_table(header, rows), "",
         sources_line(_files([food]) + [("recommended_amounts", recommended_as_of)], language), "",
+        f"_{t['warning']}_",
+    ])
+
+
+def render_recommended(nutrient: str, unit: str, stages: list[tuple[str, float]],
+                       as_of: date, language: str) -> str:
+    """The recommended daily amount of each life stage, for a question that names no food."""
+    t = TEXT[_lang(language)]
+    header = [t["life_stage"], t["recommended"].format(unit=unit)]
+    return "\n".join([
+        t["recommended_title"].format(metric=_inline(metric_label(nutrient, language))), "",
+        *_table(header, [[stage, number(amount)] for stage, amount in stages]), "",
+        sources_line([("recommended_amounts", as_of)], language), "",
         f"_{t['warning']}_",
     ])
