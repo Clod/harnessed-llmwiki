@@ -306,7 +306,7 @@ def data(page: Page, url: str) -> None:
 def figure(page: Page, url: str) -> None:
     _open(page, f"{url}/w/{LANG.wiki}/")
     ask(page, LANG.questions["figure"], "pre-retrieval")
-    block = page.locator("#messages .a").last.locator("details.data-tables")
+    block = page.locator("#messages .a").last.locator("details.data-tables:not(.retrieved)")
     if block.count():
         block.locator("> summary").click()
     page.evaluate("document.getElementById('messages').scrollTop = 0")
@@ -363,6 +363,11 @@ def audit(page: Page, url: str) -> None:
     # The «Criterion» button opens the audit page in a new tab; the shot follows its link here.
     href = page.locator("#audit-buttons a").first.get_attribute("href")
     _open(page, f"{url}{href.split('#', 1)[0]}")
+    # Mermaid draws the diagrams after the page loads; the shot waits for the last one.
+    page.wait_for_function(
+        "() => { const all = [...document.querySelectorAll('#audit-diagrams pre.mermaid')];"
+        " return all.length > 0 && all.every(e => e.dataset.processed && e.querySelector('svg')); }")
+    page.wait_for_timeout(500)         # each diagram scrolls to the first step of the path
 
 
 SHOTS = (

@@ -70,7 +70,7 @@ active tools, for example «4 of 4 active».
 3. Read the table the code appended below the sentences of the model.
 
 ![The answer to «How much protein and fibre do 150 g of lentils and 200 g of
-skim milk give?»: two sentences of the model, the note on who wrote each part,
+skim milk give?»: the sentences of the model, the note on who wrote each part,
 the table «Meal totals» with a row per food and a total, and the line «Data:
 datasets/legumes.md (as of 2018-04-01); datasets/dairy.md (as of
 2018-04-01)».](images/06_2-tool-answer.png)
@@ -78,8 +78,7 @@ datasets/legumes.md (as of 2018-04-01); datasets/dairy.md (as of
 Between the sentences and the table, a note says who wrote each part: «The
 figures in the text above were written by the model, and the code compared them
 with the data consulted. The figures in the table below were computed by the
-code from the data the table cites.» The screenshot is older than this text of
-the note.
+code from the data the table cites.»
 
 ## Example
 

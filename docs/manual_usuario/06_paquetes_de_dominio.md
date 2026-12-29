@@ -85,7 +85,7 @@ total, y la línea «Datos: datasets/legumes.md (al 2018-04-01); datasets/dairy.
 Entre las oraciones y la tabla, una nota dice quién escribió cada parte: «Las
 cifras del texto anterior las escribió el modelo, y el código las comparó con
 los datos consultados. Las cifras de la tabla siguiente las calculó el código
-con los datos que la tabla cita.» La captura es anterior a este texto de la nota.
+con los datos que la tabla cita.»
 
 ## Ejemplo
 

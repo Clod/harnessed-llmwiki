@@ -105,12 +105,13 @@ refuses the question in the three searches.
 
 ![The question «How much calcium do adults need each day?» and its answer: 1,000
 mg per day for most adults and 1,200 mg for women over 50 and adults over 70,
-each statement followed by ods-calcium.md and
-wiki/concepts/calcium.md.](images/02_1-answer.png)
+each sentence followed by the citation number 1, and the line «Reference according
+to the model's citations: calcium.md».](images/02_1-answer.png)
 
-- **Citations.** Each statement ends with the name of its document, such as
-  `ods-calcium.md`, and the page that summarizes it, such as
-  `wiki/concepts/calcium.md`. Both names are links.
+- **Citations.** In the Pre-retrieval mode, a small number after a sentence links
+  to its page or document. In the other two modes, the model writes the name of the
+  document, such as `ods-calcium.md`, or of the page, such as
+  `wiki/concepts/calcium.md`. The names are links.
 - **The line under the answer** names the mode and counts the tokens of the
   turn and of the whole conversation.
 - **Source document warning.** In the pre-retrieval mode, when the model does
