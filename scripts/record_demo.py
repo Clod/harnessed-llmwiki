@@ -657,7 +657,7 @@ def drive_long(d: Demo, source: Path) -> None:
     d.say(t["pre"], 4.0)
     d.say("")
     d.ask(t["q_data"])
-    rows = page.locator("#messages .a").last.locator("details.data-tables > summary")
+    rows = page.locator("#messages .a").last.locator("details.data-tables:not(.retrieved) > summary")
     if rows.count():
         d.glide(rows)
         page.wait_for_timeout(800)

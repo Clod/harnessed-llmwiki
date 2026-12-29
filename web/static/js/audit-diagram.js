@@ -6,6 +6,16 @@
   if (!column) return;
   let shown = document.querySelector(".audit-columns")?.dataset.selected;
 
+  // A diagram can be three times wider than the column, with its path outside the visible
+  // part: the diagram scrolls sideways until the first step of the path is in the middle.
+  const showPath = (pre) => {
+    const steps = [...pre.querySelectorAll(".visited")].map((e) => e.getBoundingClientRect());
+    if (!steps.length) return;
+    const first = steps.reduce((a, b) => (b.top < a.top ? b : a));
+    const view = pre.getBoundingClientRect();
+    pre.scrollLeft += first.left + first.width / 2 - (view.left + view.width / 2);
+  };
+
   const draw = () => {
     if (!window.mermaid) return;
     // The labels are SVG text, not HTML: with an HTML label, a page zoom other than 100%
@@ -14,7 +24,8 @@
       startOnLoad: false, securityLevel: "strict", htmlLabels: false,
       flowchart: { useMaxWidth: false, htmlLabels: false }, themeVariables: { fontSize: "12px" },
     });
-    mermaid.run({ nodes: column.querySelectorAll("pre.mermaid:not([data-processed])") });
+    const nodes = [...column.querySelectorAll("pre.mermaid:not([data-processed])")];
+    mermaid.run({ nodes }).finally(() => nodes.forEach(showPath));
   };
 
   // Selecting a turn asks the server for its diagrams (the button of the turn holds the address).

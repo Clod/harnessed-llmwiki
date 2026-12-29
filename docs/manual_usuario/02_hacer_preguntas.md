@@ -106,14 +106,15 @@ la pregunta en las tres búsquedas.
 ## Leer la respuesta
 
 ![La pregunta «¿Cuánto calcio necesita un adulto por día?» y su respuesta: 1.000
-mg de calcio por día entre los 19 y los 50 años, y una lista por edad y sexo,
-con las citas ods-calcium.md, dga-fiber-calcium-vitamin-d.md y
-wiki/concepts/calcio.md, y al final un aviso de documento
+mg de calcio por día entre los 19 y los 50 años, y las cantidades de los adultos
+mayores. El número de cita 1 sigue a cada oración, y al final aparecen la línea
+«Referencia según las citas del modelo: ods-calcium.md» y un aviso de documento
 fuente.](imagenes/02_1-respuesta.png)
 
-- **Citas.** Cada afirmación termina con el nombre de su documento, como
-  `ods-calcium.md`, o con la página que lo resume, como
-  `wiki/concepts/calcio.md`. Los dos nombres son enlaces.
+- **Citas.** En el modo Recuperación previa, un número pequeño después de una
+  oración es un enlace a su página o a su documento. En los otros dos modos, el
+  modelo escribe el nombre del documento, como `ods-calcium.md`, o el de la página,
+  como `wiki/concepts/calcio.md`. Los nombres son enlaces.
 - **La línea debajo de la respuesta** nombra el modo y cuenta los tokens del
   turno y de la conversación entera.
 - **Aviso de documento fuente.** En el modo de recuperación previa, cuando el

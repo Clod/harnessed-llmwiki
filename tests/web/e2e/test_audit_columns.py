@@ -61,3 +61,20 @@ def test_the_width_survives_a_reload_and_double_click_restores_it(audit):
     assert abs(diagrams_width(audit) - width) <= 1
     audit.locator(".audit-separator").dblclick()
     assert abs(diagrams_width(audit) - turns_width(audit)) <= 2
+
+
+def test_each_diagram_opens_on_the_first_step_of_its_path(audit):
+    """A diagram wider than the column would open on an empty part: the column looks empty."""
+    audit.wait_for_function(
+        "() => { const all = [...document.querySelectorAll('#audit-diagrams pre.mermaid')];"
+        " return all.length === 3 && all.every(e => e.dataset.processed); }")
+    audit.wait_for_function(
+        """() => [...document.querySelectorAll('#audit-diagrams pre.mermaid')].every(pre => {
+             const steps = [...pre.querySelectorAll('.visited')].map(e => e.getBoundingClientRect());
+             const first = steps.reduce((a, b) => (b.top < a.top ? b : a));
+             const view = pre.getBoundingClientRect();
+             return first.left >= view.left && first.right <= view.right;
+           })""", timeout=5_000)
+    widths = audit.evaluate("() => { const e = document.querySelector('#audit-diagrams pre.mermaid');"
+                            " return [e.scrollWidth, e.clientWidth]; }")
+    assert widths[0] > widths[1]        # the case the test is about: the diagram does not fit

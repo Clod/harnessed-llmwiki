@@ -19,7 +19,7 @@
 
 🧩 **[Add your own guardrail with one request](skills/README.md)**: you describe the rule in plain language, and an agent adds it to the workflow by following a skill, until the tests pass. Example: refuse every question that carries a credit card number.
 
-![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with a citation after each sentence, and on the right a conversation that asks what calcium is for and which foods provide it, answered with citations to the wiki pages and to a data table of dairy foods](docs/assets/web_read_chat_en.png)
+![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with a citation after each sentence, and on the right a conversation that asks what calcium is for and which foods provide it, answered with a citation number after each sentence, which links to the wiki page](docs/assets/web_read_chat_en.png)
 
 [What it is](#what-it-is) · [Two ways to use it](#two-ways-to-use-it) · [Quick start](#quick-start) · [Usage](#basic-usage) · [How it works](#how-it-works) · [Limitations](#limitations--non-goals) · [Docs](#documentation) · [Contributing](#contributing) · [Author](#author)
 

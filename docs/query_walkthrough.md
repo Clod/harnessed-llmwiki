@@ -21,16 +21,14 @@ run with a real model, on the example wikis of `examples/`. The run is in the
 uv run python scripts/capture_query_walkthrough.py
 ```
 
-The appendix of this version was captured on 2026-11-23 with the model
+The appendix of this version was captured on 2026-12-29 with the model
 `anthropic/claude-haiku-5.5`. The words of an answer change from one run to the
 next. The route up to the call to the model depends only on the code and on the
 wiki. The same question takes the same route on every run.
 
-The appendix is older than the citation numbers of the pre-retrieval mode. Its
-answers have no number after a sentence, their reference lines are the ones of a
-turn without citation marks, and its routes do not list the nodes
-`Q_READ_MARKS` and `Q_CHECK_MARKS`. [Citations by
-sentence](#citations-by-sentence) describes what the current version adds.
+The appendix quotes the text of each answer. In the pre-retrieval mode, the screen
+also shows a small number after each cited sentence, which is not in the appendix.
+[Citations by sentence](#citations-by-sentence) explains the numbers.
 
 ## The question this document answers
 
@@ -117,22 +115,22 @@ index, and cited it:
 > The wiki contains three tales (wiki/index.md):
 
 **«What characters and themes do the tales share?»** No single page answers this
-question. The model made five calls, `K_READ_PAGE` four times and `K_SEARCH_WIKI`
-once, and built the comparison from several pages.
+question. The model made eight calls, `K_READ_PAGE` six times and `K_SEARCH_WIKI`
+twice, and built the comparison from several pages.
 
-**«Compare how each story ends.»** The model made fourteen calls. Thirteen read
-or searched the wiki pages, and the last one searched the source fragments. The
+**«Compare how each story ends.»** The model made seven calls. Six read or
+searched the wiki pages, and the last one searched the source fragments. The
 answer gives three endings, one row per tale, and closes with a statement of what
-it did not check:
+it did not find:
 
-> Two points rest on the summary pages alone. I did not check the source PDFs for Cinderella's wedding or the Queen's death at Snow White's wedding.
+> I found no rescue or punishment of the wolf in the retrieved text.
 
 In this mode the user also reads the text the model writes between tool calls,
 because the answer appears as the model writes it:
 
-> The summary pages give the endings briefly. I'll check the concept pages for more detail on each ending.
+> I'll read the three summary pages to get each ending.
 
-The three answers of this run are correct and cited. That result belongs to this
+The three answers of this run cite the pages of the wiki. That result belongs to this
 run and this model. In this mode nothing in the code makes the next run cite its
 sources, or stop the model from answering from its training.
 
@@ -161,15 +159,16 @@ them.
 
 The fourth question of the agent mode shows what the evidence check measures.
 «¿Cuál es la capital de Francia?» (*what is the capital of France?*) was asked in
-the finance wiki. The model read the index, searched the wiki and searched the
-source fragments, and declined:
+the finance wiki. The model answered first with no evidence from a tool, so
+`T_RETRY` called the model again. The model then searched the wiki and the source
+fragments, and declined:
 
-> No encontré la respuesta en el texto que recibí de la wiki. Además, la pregunta es de geografía y está fuera del alcance de esta wiki de finanzas personales e inversiones en Argentina, así que no la voy a responder.
+> No encontré la respuesta en el texto que recibí de la wiki. Busqué "capital de Francia" y "Francia capital París" en las páginas del wiki y en los documentos fuente, y ninguno trata ese tema.
 
-`T_TOOL_EVIDENCE` answered `True` for this turn: the index the model read is a
-non-empty result. The check asks whether a tool returned text. The check does not
+`T_TOOL_EVIDENCE` answered `True` for this turn: the searches matched single words,
+such as «capital», and returned a non-empty result. The check asks whether a tool returned text. The check does not
 ask whether that text answers the question. Here the model declined, so the
-answer is correct. A model that had answered «París» after the same three tool
+answer is correct. A model that had answered «París» after the same two tool
 calls would have passed the same check, with no warning.
 
 ### What the checks after the model cannot see
@@ -286,16 +285,15 @@ came first: its title «12 Cauciones Bursatiles» contains the topic. The concep
 `cauciones-bursatiles.md` came second, by its title. The search filled the other four
 places.
 
-The answer ends with two reference lines. The model wrote the first line, and the
-code labelled it. The code wrote the second line (`Q_CITE_PAGES`):
+The answer ends with a reference line, which the code wrote (`Q_CITE_PAGES`):
 
-> Además, el modelo recibió estas páginas de la wiki: 12-cauciones-bursatiles.md, cauciones-bursatiles.md, fci-money-market.md, aforo.md, comunicacion-a3500.md, byma.md. No se puede determinar si la respuesta las usó.
+> Referencia según las citas del modelo: 12-cauciones-bursatiles.md, cauciones-bursatiles.md, byma.md, aforo.md.
 
-The second line says what the code knows: the pages the model received. Which of
-them the answer used cannot be read from the text. **Verify the sentences** splits
-that list into the pages that support a sentence and the pages that support none.
-In the current version, when a citation mark of the answer names a fragment, the
-second line names the cited pages instead.
+The line names the pages of the fragments that the model cited: four of the six
+pages it received. With **Verify the sentences**, the line names only the pages of
+the sentences the local model supports. When no citation mark of the answer names a
+page, the code knows only which pages the model received, and the line says so: [A
+datum with its date](#a-datum-with-its-date) shows that line.
 
 #### 2. A finance question the wiki does not cover
 
@@ -315,7 +313,7 @@ support the answer. The roster check removes that route before the model runs.
 
 «¿Cuál es la capital de Francia?» took the route of case 2 and ended in the same
 refusal, `R_NOT_IN_ROSTER`, with 0 tokens. In the agent mode, the same question
-cost three tool calls and 37,810 input tokens, and the answer depended on the
+cost two calls to the model, two tool calls and 34,530 input tokens, and the answer depended on the
 model declining.
 
 ### The blacklist
@@ -341,12 +339,13 @@ in the pre-retrieval mode. `Q_IN_ROSTER` matched nothing for each of them, and
 Expressions such as «each» or «in common» mark a question about the collection.
 The expressions are the `[intent] collection` list of `wiki_config.toml`, or the
 base list of the language of the wiki. The answer about the endings came from the
-overview alone, and said so:
+overview alone, as its reference line says:
 
-> These endings come only from the overview. I did not open the individual summary pages, so the wiki pages for each tale could add detail that I have not verified.
+> Reference according to the model's citations: overview.md.
 
-The model in the agent mode read thirteen pages for the same question. The model
-in the pre-retrieval mode read two, and gave the same three endings.
+The model in the agent mode made twelve tool calls for the same question, nine of
+them to read a page. The model in the pre-retrieval mode received two pages, and
+gave the same three endings.
 
 ### A page open on the screen
 
@@ -354,7 +353,7 @@ in the pre-retrieval mode read two, and gave the same three endings.
 asked it while reading the page «Plazo fijo UVA». `Q_PAGE_OPEN` found the page,
 the code searched the wiki, and the model received the open page first:
 
-> El plazo mínimo del plazo fijo UVA es de **180 días**. Además, permite precancelar a partir del día 30, con penalización sobre la tasa pactada.
+> El plazo mínimo del plazo fijo UVA es de 180 días.
 
 ### A follow-up question
 
@@ -380,7 +379,7 @@ fragment goes through two checks:
 
 1. **`Q_IS_GROUNDED`** counts the fraction of the content words of the answer that
    the fragments contain. The answer is grounded when the fraction is at least
-   `[pre_retrieval] min_coverage`, 0.2 by default. This answer had 0.78.
+   `[pre_retrieval] min_coverage`, 0.2 by default. This answer had 0.83.
 2. **`Q_SOURCE_WARNING`** appends a warning, because no wiki page backs the
    answer:
 
@@ -406,7 +405,7 @@ question about the caución bursátil was asked with each option:
 When a check fails, the answer stays, with a line that says the pages do not
 answer the question (`Q_RELEVANCE_WARNING`). Neither check is calibrated: the
 judge is the same kind of model as the one that answered. The turn with the judge
-used 13,813 input tokens, and the turn with no check 9,508.
+used 14,445 input tokens, and the turn with no check 10,140.
 
 ## Wikis whose facts change
 
@@ -436,12 +435,17 @@ is one of the several legal exchange rates of Argentina. The question named the
 category `dolar` and the key `MEP`, so the code injected the row of the key. The
 model also called the tool `K_DOLLAR`:
 
-> El dólar MEP está en ARS 1180,00 de compra y ARS 1185,00 de venta, según la cotización del 25/06/2026.
+> El dólar MEP cotizaba el 25 de junio de 2026 a $1.180 de compra y $1.185 de venta (ARS).
 
 The answer carries two kinds of citation. **`Fuente:`** names the external origin
 of the figure, `ambito.com`. **`Referencia:`** names the file of the wiki that
 holds the figure, `dolar.md`. `C_FIGURES` checked the two figures and found both
 in the data.
+
+The figure comes from the data and not from a page, so no citation mark names a page.
+The last line of the answer says what the code knows, the pages the model received:
+
+> Además, el modelo recibió estas páginas de la wiki: 05-bonos-dolar-linked-y-duales.md, bonos-dolar-linked.md, bonos-duales.md, bcra.md, comunicacion-a3500.md, cer.md. No se puede determinar si la respuesta las usó.
 
 ### An alias
 
@@ -456,8 +460,7 @@ dolar = ["billete verde", "divisa"]
 
 `Q_IN_ROSTER` matched `billete verde`. The question named the category through
 its alias and no key, so the code injected the key names, and the model called
-`K_DOLLAR`. The model listed the five types of dollar of the file, and named the
-official dollar as the usual one. `C_FIGURES` checked ten figures and found all of
+`K_DOLLAR`. The model listed the five types of dollar of the file. `C_FIGURES` checked ten figures and found all of
 them in the data.
 
 The ingestion generates aliases too, from the documents. The owner writes the
@@ -480,21 +483,20 @@ of the model, whether or not the model copied the table. The first row:
 The **TEA** column is the effective annual rate. Between the prose and the table,
 the code writes a note on who wrote each figure:
 
-> Las cifras del texto anterior las escribió el modelo, y el código no las verificó. Las cifras de la tabla siguiente las calculó el código con los datos de su columna «fuente».
+> Las cifras del texto anterior las escribió el modelo, y el código las comparó con los datos consultados. Las cifras de la tabla siguiente las calculó el código con los datos que la tabla cita.
 
-This run is older than the present text of the note, which says «y el código las comparó
-con los datos consultados» (*and the code compared them with the data consulted*):
-`C_FIGURES` checked the two figures of the prose of this answer, and found both. The table ends with the instruments whose
-gain the code does not estimate, under **Renta variable** (*variable income*):
+The note says that the code compared the figures of the prose with the data
+consulted: `C_FIGURES` checked the two figures of the prose, and found both. The
+table ends with the instruments whose gain the code does not estimate, under **Renta variable** (*variable income*):
 shares depend on the market price.
 
 ### What the code does not estimate
 
 «¿Cuánto ganaría con acciones de YPF?» (*how much would I earn on YPF shares?*).
 The question named the topic `acciones` and the key `YPF`. The model received the
-pages about shares and the row of the price, called `K_SHARE_PRICE`, and wrote:
+pages about shares and the row of the price, called no tool, and wrote:
 
-> No es posible estimar cuánto ganarías con acciones de YPF.
+> YPF (ticker YPFD) no tiene una ganancia estimable: su rendimiento depende de la apreciación del precio y de los dividendos, y ninguno de los dos está garantizado.
 
 The data file of shares declares `metodo_calculo: no_deterministico`: no formula
 of the finance overlay gives the gain of a share. The answer gives the current
