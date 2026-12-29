@@ -102,7 +102,7 @@ LANGUAGES = {
         },
         pages={"calcium": "calcio", "iron": "hierro"},
         questions={
-            "answer": "¿Cuánto calcio necesita un adulto por día?",
+            "answer": "¿Por qué conviene tomar el calcio y el hierro en momentos diferentes?",
             "figure": "¿Cuánta proteína tienen las lentejas cada 100 g?",
             "tool_answer": "¿Cuánta proteína y cuánta fibra dan 150 g de lentejas y 200 g de leche descremada?",
             "audit": "¿Qué es el hierro hemo?",

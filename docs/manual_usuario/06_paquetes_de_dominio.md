@@ -18,7 +18,7 @@ las lista, cada una con su descripción y sus argumentos.
 | `meal_totals` | los nutrientes de una comida: cada alimento con su peso en gramos | «¿Cuánta proteína dan 150 g de lentejas y 200 g de leche descremada?» |
 | `rank_foods` | los alimentos ordenados por un nutriente, cada 100 g o cada 100 kcal | «¿Qué fruta tiene más vitamina C?» |
 | `grams_for_target` | los gramos de un alimento que dan una cantidad buscada de un nutriente | «¿Cuántos gramos de espinaca dan 5 mg de hierro?» |
-| `daily_share` | la parte de la cantidad diaria recomendada que da una porción, para cada etapa de la vida | «¿Qué parte del calcio diario cubren 200 g de yogur?» |
+| `daily_share` | la cantidad diaria recomendada de un nutriente para cada etapa de la vida y, cuando la pregunta nombra un alimento, la parte que da una porción | «¿Cuánto hierro necesita una mujer de 30 años por día?», «¿Qué parte del calcio diario cubren 200 g de yogur?» |
 
 Cada herramienta lleva el rótulo «Textual: el código agrega su resultado a la
 respuesta.». El modelo escribe las oraciones de la respuesta. Debajo de esas

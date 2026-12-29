@@ -867,7 +867,7 @@ below the answer.
   | `meal_totals` | K_MEAL_TOTALS | The nutrients of each (food, grams) portion and their sum. A food whose table lacks a nutrient shows «—» and stays out of the total, with a note. |
   | `rank_foods` | K_RANK_FOODS | The foods with the most of a nutrient, per 100 g, or per 100 kcal (nutrient ÷ energy × 100). |
   | `grams_for_target` | K_GRAMS_FOR_TARGET | target ÷ value per 100 g × 100. |
-  | `daily_share` | K_DAILY_SHARE | The amount in a portion, and its share of the recommended amount of each life stage. The table ends with a warning that the figures are not medical advice. |
+  | `daily_share` | K_DAILY_SHARE | The recommended amount of each life stage. With `food`, also the amount in a portion and its share. The table ends with a warning that the figures are not medical advice. |
 
 - **Lookup.** A food is found by any of its names, in either language, or by a data
   alias of the wiki (`resolve_key`): «palta» finds «Aguacate». A nutrient may be

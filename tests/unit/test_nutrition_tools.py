@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from pydantic_ai import Tool
 from pydantic_ai.messages import ModelRequest, ToolReturnPart
 
 from domain.chat.guardrail import _is_substantive
@@ -119,11 +120,29 @@ def test_a3_grams_of_spinach_for_5_mg_of_iron(english):
 
 
 def test_a4_daily_share_of_yogurt_calcium(english):
-    text = daily_share(_Ctx(english), "plain yogurt", 200, "calcium")
+    text = daily_share(_Ctx(english), "calcium", "plain yogurt", 200)
     assert "**242 mg** of calcium" in text
     assert "| Adults 19–50 years | 1000 | 24.2 % |" in text
     assert "not medical advice" in text
     assert "datasets/recommended_amounts.md (as of 2023-09-14)" in text
+
+
+def test_daily_share_with_no_food_gives_the_recommended_amounts(english, spanish):
+    """«How much calcium does an adult need?» names no food, so the answer names none."""
+    text = daily_share(_Ctx(english), "calcium")
+    assert "**Recommended daily amount of calcium**" in text
+    assert "| Life stage | Recommended amount (mg) |" in text
+    assert "| Adults 19–50 years | 1000 |" in text
+    assert "%" not in text and "datasets/dairy.md" not in text
+    assert "datasets/recommended_amounts.md (as of 2023-09-14)" in text and "not medical advice" in text
+    assert "| Mujeres de 19 a 50 años | 18 |" in daily_share(_Ctx(spanish), "hierro")
+    assert daily_share(_Ctx(english), "magnesium").startswith("No dataset rows found")
+
+
+def test_the_model_can_leave_the_food_out(english):
+    """The schema the model reads: with `food` required, the model chose a food nobody named."""
+    tool = next(t for t in activate(english).tools if t.__name__ == "daily_share")
+    assert Tool(tool).tool_def.parameters_json_schema["required"] == ["nutrient"]
 
 
 def test_a5_spanish_names_aliases_and_metric_names(spanish):
@@ -133,7 +152,7 @@ def test_a5_spanish_names_aliases_and_metric_names(spanish):
     assert "| **Total** | 350 | **20.27** | **11.85** |" in text
     assert "Fibra: la tabla de Leche descremada no tiene el valor" in text
     assert "184.5 g" in grams_for_target(ctx, "espinaca", "hierro", 5)
-    share = daily_share(ctx, "yogur natural", 200, "calcio")
+    share = daily_share(ctx, "calcio", "yogur natural", 200)
     assert "| Adultos de 19 a 50 años | 1000 | 24.2 % |" in share
     assert "no un consejo médico" in share
     assert "Aguacate" in meal_totals(ctx, [MealItem(food="palta", grams=100)], ["energy"])
@@ -144,7 +163,7 @@ def test_a5_spanish_names_aliases_and_metric_names(spanish):
     lambda ctx: rank_foods(ctx, "magnesium"),
     lambda ctx: rank_foods(ctx, "iron", "cereals"),
     lambda ctx: grams_for_target(ctx, "spinach", "calcium", 100),
-    lambda ctx: daily_share(ctx, "spinach", 100, "calcium"),
+    lambda ctx: daily_share(ctx, "calcium", "spinach", 100),
 ])
 def test_a_lookup_that_fails_is_not_substantive(english, call):
     text = call(_Ctx(english))
