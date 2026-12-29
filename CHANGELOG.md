@@ -11,6 +11,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-29
+
 ### Fixed
 
 - **A table about a food nobody named.** A user asked how much calcium an adult needs per day,
@@ -2662,7 +2664,8 @@ Initial public release — a local-first, agentic LLM-wiki.
 - **Local-first & provider-agnostic** — runs on-device against any
   OpenAI-compatible endpoint; split chat/ingestion models via `.env`.
 
-[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.0...master
+[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.1...master
+[0.9.1]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.6.5...v0.7.0
