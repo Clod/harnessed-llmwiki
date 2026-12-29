@@ -42,7 +42,7 @@ def _wiki(state: AppState, wiki_id: str) -> Wiki:
 
 
 def _commit(wiki: Wiki, sha: str) -> Commit:
-    """The commit `sha` among those that touched wiki/; anything else is a 404."""
+    """The commit `sha` among the points of the history; anything else is a 404."""
     try:
         full = wiki_service.commit_id(wiki, sha)
     except ValueError as exc:
@@ -54,7 +54,9 @@ def _commit(wiki: Wiki, sha: str) -> Commit:
 
 
 def _list_context(wiki: Wiki, wiki_id: str) -> dict:
-    return {"wiki_id": wiki_id, "commits": wiki_service.history(wiki), "dirty": wiki_service.uncommitted(wiki)}
+    # `uncommitted` first: it commits the data files edited by hand, and that commit is a point of the list.
+    dirty = wiki_service.uncommitted(wiki)
+    return {"wiki_id": wiki_id, "commits": wiki_service.history(wiki), "dirty": dirty}
 
 
 @router.get("/w/{wiki_id}/history", response_class=HTMLResponse)

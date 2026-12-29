@@ -1402,13 +1402,20 @@ msgid "Identifier of this point in git"
 msgstr ""
 
 #: web/templates/_history_list.html
-msgid "See which pages this point changed"
+msgid "See what this point changed"
 msgstr ""
 
 #: web/templates/_history_list.html
 #, python-format
 msgid "%(count)s page"
 msgid_plural "%(count)s pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_history_list.html
+#, python-format
+msgid "%(count)s file"
+msgid_plural "%(count)s files"
 msgstr[0] ""
 msgstr[1] ""
 

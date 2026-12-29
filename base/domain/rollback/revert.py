@@ -45,6 +45,9 @@ DATASETS = "datasets"
 # the current file, as for the configuration.
 ALIASES = GENERATED_ALIASES
 _TRACKED = ("wiki", ".gitignore", CONFIG, DATASETS, ALIASES)
+# What a commit must change to be a point of the History tab: everything a point
+# restores, except the ignore rules, which the application writes and no user edits.
+LISTED = ("wiki", CONFIG, DATASETS, ALIASES)
 _KEPT_WHEN_ABSENT = {CONFIG, ALIASES}
 
 

@@ -13,8 +13,8 @@
       <span class="message">{{ c.message }}</span>
       <code class="sha" title="{{ _('Identifier of this point in git') }}">{{ c.short }}</code>
       <details class="changed">
-        <summary title="{{ _('See which pages this point changed') }}">{% trans count=c.pages|length %}{{ count }} page{% pluralize %}{{ count }} pages{% endtrans %}</summary>
-        <ul>{% for p in c.pages %}<li><a href="/w/{{ wiki_id }}/history/page/{{ p }}" title="{{ _('See the history of this page') }}">{{ p }}</a></li>{% endfor %}</ul>
+        <summary title="{{ _('See what this point changed') }}">{% if c.pages %}{% trans count=c.pages|length %}{{ count }} page{% pluralize %}{{ count }} pages{% endtrans %}{% else %}{% trans count=c.other_files|length %}{{ count }} file{% pluralize %}{{ count }} files{% endtrans %}{% endif %}</summary>
+        <ul>{% for p in c.pages %}<li><a href="/w/{{ wiki_id }}/history/page/{{ p }}" title="{{ _('See the history of this page') }}">{{ p }}</a></li>{% endfor %}{% for f in c.other_files %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
       </details>
       {% if c.has_snapshot %}<span class="pill snapshot" title="{{ _('This point has a copy of the search index: going back to it is immediate') }}">● {{ _("index copy") }}</span>
       {% else %}<span class="pill quiet nosnapshot" title="{{ _('This point has no copy of the search index: going back to it rebuilds the index, without calling the model') }}">{{ _("no copy") }}</span>{% endif %}

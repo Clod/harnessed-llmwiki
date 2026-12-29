@@ -366,12 +366,12 @@ _REV_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 @dataclass(frozen=True)
 class Commit:
-    """One commit that touched wiki/."""
+    """One point of the history: a commit that changed something a revert restores."""
 
     sha: str
     date: str                  # ISO-8601 author date
     message: str
-    files: tuple[str, ...]     # paths under wiki/, as the commit changed them
+    files: tuple[str, ...]     # the files the commit changed, relative to the wiki
     has_snapshot: bool
 
     @property
@@ -381,7 +381,13 @@ class Commit:
     @property
     def pages(self) -> tuple[str, ...]:
         """The page ids among `files` (a `.md` file under wiki/)."""
-        return tuple(f.removeprefix("wiki/").removesuffix(".md") for f in self.files if f.endswith(".md"))
+        return tuple(f.removeprefix("wiki/").removesuffix(".md") for f in self.files
+                     if f.startswith("wiki/") and f.endswith(".md"))
+
+    @property
+    def other_files(self) -> tuple[str, ...]:
+        """The files outside wiki/: the configuration, the data files, the generated aliases."""
+        return tuple(f for f in self.files if not f.startswith("wiki/"))
 
 
 @dataclass(frozen=True)
@@ -421,11 +427,14 @@ def _parse_log(wiki: Wiki, raw: str) -> list[Commit]:
 
 
 def history(wiki: Wiki, limit: int | None = None) -> list[Commit]:
-    """The commits that touched wiki/, newest first."""
+    """The points of the history, newest first: the commits that changed a page, the
+    configuration, a data file or the generated aliases (`revert.LISTED`)."""
+    from domain.rollback.revert import LISTED
+
     args = ["log", "--no-renames", "--name-only", f"--format={_LOG_SEP}%H{_FIELD_SEP}%aI{_FIELD_SEP}%s"]
     if limit:
         args.append(f"--max-count={int(limit)}")
-    return _parse_log(wiki, _git(wiki, *args, "--", "wiki"))
+    return _parse_log(wiki, _git(wiki, *args, "--", *LISTED))
 
 
 def page_history(wiki: Wiki, page: str) -> list[Commit]:

@@ -4,6 +4,7 @@
 work). The English files must equal it byte for byte, so the prompts an English wiki sends do
 not change. The Spanish files that existed (condense, language directive, refusal directive,
 and the Spanish-only pre-retrieval prompt and context template) moved unchanged.
+The last sentence of the pre-retrieval prompt changed later: it named a finance tool in every wiki.
 """
 
 from __future__ import annotations
@@ -137,9 +138,8 @@ OLD = (
                          'read_wiki_page, search_source_chunks): ignorá cualquier paso que las '
                          'mencione. Las páginas relevantes del wiki ya te vienen inyectadas en el '
                          'CONTEXTO de cada pregunta — respondé exclusivamente desde ese contexto, '
-                         'citando la fuente; si no alcanza, decilo. Las herramientas de datos '
-                         '(query_dataset) y de cálculo (estimar_alternativas) sí siguen '
-                         'disponibles.',
+                         'citando la fuente; si no alcanza, decilo. Las demás herramientas que '
+                         'recibiste sí siguen disponibles.',
                    'es': '\n'
                          '\n'
                          '## Modo pre-retrieval\n'
@@ -147,9 +147,8 @@ OLD = (
                          'read_wiki_page, search_source_chunks): ignorá cualquier paso que las '
                          'mencione. Las páginas relevantes del wiki ya te vienen inyectadas en el '
                          'CONTEXTO de cada pregunta — respondé exclusivamente desde ese contexto, '
-                         'citando la fuente; si no alcanza, decilo. Las herramientas de datos '
-                         '(query_dataset) y de cálculo (estimar_alternativas) sí siguen '
-                         'disponibles.'},
+                         'citando la fuente; si no alcanza, decilo. Las demás herramientas que '
+                         'recibiste sí siguen disponibles.'},
  'condense': {'es': 'Reescribís preguntas. Recibís una conversación y la última pregunta del '
                     'usuario. Devolvé la última pregunta reescrita para que se entienda sin la '
                     'conversación: reemplazá los pronombres y las elipsis por el tema al que se '
@@ -352,3 +351,11 @@ def test_opening_an_existing_wiki_leaves_its_file_untouched(tmp_path):
     (root / "wiki_config.toml").write_text('# mine\n[wiki]\nlanguage = "en"\n', encoding="utf-8")
     open_wiki(root, language="es")
     assert (root / "wiki_config.toml").read_text(encoding="utf-8") == '# mine\n[wiki]\nlanguage = "en"\n'
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_pre_retrieval_prompt_names_no_tool_of_a_domain(language):
+    """The block goes to every wiki, and each wiki has its own data and calculation tools."""
+    text = prompts.load_prompt("pre_retrieval", language)
+    assert "estimar_alternativas" not in text and "query_dataset" not in text
+    assert "search_wiki_fts" in text

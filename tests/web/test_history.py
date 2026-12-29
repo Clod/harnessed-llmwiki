@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from domain.rollback import snapshots
+from domain.tools.git_ops import auto_commit
 from domain.tools.search import search_chunks
 from services import wiki as wiki_service
 from tests.web.conftest import WIKI_ID, sse_events
@@ -58,6 +59,28 @@ def test_the_history_screen_lists_the_commits_newest_first_with_their_marks(clie
     assert re.search(r"\d+ páginas?", text)
     assert text.count("Volver a este punto") == len(commits) - 1             # not on the current point
     assert ">actual<" in text
+
+
+def test_a_change_of_configuration_is_a_point_the_wiki_can_go_back_to(client, wiki, commits):
+    config = wiki.path / "wiki_config.toml"
+    original = config.read_text(encoding="utf-8") if config.exists() else ""
+    for extra, message in (("\n# one\n", "settings: one"), ("\n# two\n", "settings: two")):
+        config.write_text(original + extra, encoding="utf-8")
+        auto_commit(wiki.path, message)
+    text = client.get(H).text
+    assert text.index("settings: two") < text.index("settings: one") < text.index(commits[0].message)
+    assert "1 archivo<" in text and "<code>wiki_config.toml</code>" in text
+
+    point = next(c for c in wiki_service.history(wiki) if c.message == "settings: one")
+    assert "wiki_config.toml" in client.get(f"{H}/commit/{point.sha}/confirm").text
+    op_lines(client, client.post(f"{H}/commit/{point.sha}/revert"))
+    assert config.read_text(encoding="utf-8") == original + "\n# one\n"
+
+
+def test_a_data_file_edited_by_hand_is_listed_on_the_first_load(client, wiki, commits):
+    (wiki.path / "datasets").mkdir(exist_ok=True)
+    (wiki.path / "datasets" / "rates.md").write_text("x\n", encoding="utf-8")
+    assert "<code>datasets/rates.md</code>" in client.get(H).text
 
 
 def test_each_point_says_whether_it_has_an_index_copy(client, wiki, commits):
