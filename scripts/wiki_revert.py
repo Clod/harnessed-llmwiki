@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("wiki", type=Path, help="the wiki directory")
     parser.add_argument("--to", metavar="REV", help="a commit sha, or a revision such as HEAD~1")
-    parser.add_argument("--list", action="store_true", help="list the commits that touched wiki/ and exit")
+    parser.add_argument("--list", action="store_true", help="list the points of the history and exit")
     parser.add_argument("--force", action="store_true", help="discard uncommitted changes in wiki/")
     args = parser.parse_args(argv)
     if not args.list and not args.to:

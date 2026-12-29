@@ -17,6 +17,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   and below the answer appeared the table "Calcium in 100 g of Whole milk". The tool that
   holds the recommended amounts, `daily_share`, required a food, so the model chose one. The
   food is now optional: without it, the tool gives the recommended amount of each life stage.
+- **The History tab lists the changes of configuration.** A user turned a tool package off and
+  on again, and the tab showed no point for the second change, although its commit existed. The
+  tab now lists every commit that changed a page, `wiki_config.toml`, a data file or the generated
+  aliases, with the files it changed.
+- **The pre-retrieval prompt named a finance tool in every wiki.** It told the model that
+  `estimar_alternativas` was available, also in the wikis that do not have it. It now names no
+  data or calculation tool.
 
 ## [0.9.0] - 2026-12-29
 

@@ -235,8 +235,9 @@ running) is worded in its panel.
 ### 7.7 History
 
 Routes: `web/routes/history.py`. `GET /w/{wiki_id}/history` lists the points of the
-wiki, one per commit of its git repository: date, message, short identifier, changed
-pages, and either "● index copy" or "no copy". The newest point is "current". If
+wiki, one per commit that changed `wiki/`, `wiki_config.toml`, `datasets/` or the
+generated aliases (`revert.LISTED`): date, message, short identifier, changed pages and
+files, and either "● index copy" or "no copy". The newest point is "current". If
 `WIKI_AUTOCOMMIT` is 0, there is no history.
 
 - **Go back to this point** loads a confirmation (`GET …/history/commit/{sha}/confirm`)

@@ -36,7 +36,31 @@ def test_history_lists_the_commits_that_touched_wiki_newest_first(history):
     assert all(c.has_snapshot and len(c.short) == 7 and c.date for c in commits)
     deleted = commits[0]
     assert "concepts/fairy-godmother" in deleted.pages and "index" in deleted.pages
-    assert all(f.startswith("wiki/") for f in deleted.files)
+    assert all(not f.startswith("wiki/") for f in deleted.other_files)
+
+
+def test_history_lists_a_change_of_configuration_and_one_of_data(history):
+    """Turning a package off and on is two commits that change no page: both are points."""
+    from domain.tools.git_ops import auto_commit
+
+    wiki, _shas = history
+    before = len(wiki_service.history(wiki))
+    config = wiki.path / "wiki_config.toml"
+    config.write_text("[domains]\nenabled = []\n", encoding="utf-8")
+    auto_commit(wiki.path, "settings: domains.enabled -nutrition")
+    config.write_text('[domains]\nenabled = ["nutrition"]\n', encoding="utf-8")
+    auto_commit(wiki.path, "settings: domains.enabled +nutrition")
+    (wiki.path / "datasets").mkdir(exist_ok=True)
+    (wiki.path / "datasets" / "rates.md").write_text("x\n", encoding="utf-8")
+    wiki_service.uncommitted(wiki)
+
+    commits = wiki_service.history(wiki)
+    assert [c.message for c in commits[:3]] == [
+        "datasets: data files edited by hand", "settings: domains.enabled +nutrition",
+        "settings: domains.enabled -nutrition"]
+    assert len(commits) == before + 3
+    assert [(c.pages, c.other_files) for c in commits[:2]] == [
+        ((), ("datasets/rates.md",)), ((), ("wiki_config.toml",))]
 
 
 def test_history_marks_the_commits_whose_snapshot_is_gone(history):

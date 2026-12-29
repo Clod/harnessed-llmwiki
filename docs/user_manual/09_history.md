@@ -19,7 +19,8 @@ Each row is one point, the newest first:
 - **The date and the message** of the commit, such as `ingest: ods-iron.md` or
   `edit: concepts/iron`.
 - **The short identifier** of the commit.
-- **The pages it changed.** A click on the count lists them.
+- **What it changed.** A click on the count lists the pages, and the configuration
+  or data files. A point that changed no page shows a count of files.
 - **«index copy» or «no copy».** A point with a copy of the search index comes
   back with that copy. A point without one comes back with an index rebuilt
   from the files.
@@ -65,10 +66,6 @@ the page Calcium.
 
 ## What the history does not do
 
-- **List every change of configuration.** The tab lists only the points that
-  change a page of `wiki/`. A change made in the tab **Settings**, **Vocabulary**
-  or **Tools** is a commit of its own, and a return restores it. That commit is
-  not listed as a point.
 - **Keep a history without git.** With `WIKI_AUTOCOMMIT=0`, or without git, the
   wiki makes no commit and the tab has no point.
 - **Restore a document file.** A document deleted from `sources/` stays deleted.

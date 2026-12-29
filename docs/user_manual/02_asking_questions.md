@@ -53,8 +53,8 @@ built.
 
 ## The three searches
 
-A user asks «How was the queen punished at the end of Snow White?». The tale says
-that the queen had to dance in iron shoes, and does not use the word «punish».
+A user asks «What reptiles became servants?» in the wiki `fairy-tales`. Cinderella
+says that six lizards became footmen, and does not use «reptiles» or «servants».
 The search by keywords does not hand that fragment to the model. The vector
 search does, because it compares meanings.
 

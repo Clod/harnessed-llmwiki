@@ -1440,8 +1440,8 @@ msgid "Identifier of this point in git"
 msgstr "Identificador de este punto en git"
 
 #: web/templates/_history_list.html
-msgid "See which pages this point changed"
-msgstr "Ver qué páginas cambió este punto"
+msgid "See what this point changed"
+msgstr "Ver qué cambió este punto"
 
 #: web/templates/_history_list.html
 #, python-format
@@ -1449,6 +1449,13 @@ msgid "%(count)s page"
 msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s página"
 msgstr[1] "%(count)s páginas"
+
+#: web/templates/_history_list.html
+#, python-format
+msgid "%(count)s file"
+msgid_plural "%(count)s files"
+msgstr[0] "%(count)s archivo"
+msgstr[1] "%(count)s archivos"
 
 #: web/templates/_history_list.html
 msgid "See the history of this page"
@@ -5309,4 +5316,7 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 
 #~ msgid "Refused answers replaced by a note in the history; their questions kept"
 #~ msgstr "Las negativas del historial se reemplazan por una nota; sus preguntas se conservan"
+
+#~ msgid "See which pages this point changed"
+#~ msgstr "Ver qué páginas cambió este punto"
 

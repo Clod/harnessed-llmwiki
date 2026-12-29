@@ -19,7 +19,9 @@ Cada fila es un punto, el más nuevo primero:
 - **La fecha y el mensaje** del commit, como `ingest: ods-iron.md` o
   `edit: concepts/hierro`.
 - **El identificador corto** del commit.
-- **Las páginas que cambió.** Un clic en la cantidad las lista.
+- **Lo que cambió.** Un clic en la cantidad lista las páginas, y los archivos de
+  configuración o de datos. Un punto que no cambió ninguna página muestra una
+  cantidad de archivos.
 - **«copia del índice» o «sin copia».** Un punto con una copia del índice de
   búsqueda vuelve con esa copia. Un punto sin copia vuelve con un índice
   reconstruido a partir de los archivos.
@@ -67,10 +69,6 @@ Calcio.
 
 ## Lo que el historial no hace
 
-- **Listar cada cambio de configuración.** La pestaña lista solo los puntos que
-  cambian una página de `wiki/`. Un cambio hecho en la pestaña
-  **Configuración**, **Vocabulario** o **Herramientas** es un commit propio, y
-  una vuelta lo restaura. Ese commit no aparece como punto.
 - **Guardar un historial sin git.** Con `WIKI_AUTOCOMMIT=0`, o sin git, la wiki
   no hace commits y la pestaña no tiene puntos.
 - **Restaurar un archivo de documento.** Un documento borrado de `sources/`
