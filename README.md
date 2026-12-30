@@ -163,6 +163,8 @@ The **History** tab after four pages of the nutrition example were edited. Each 
 
 ## How it works
 
+![Diagram in three columns. On the left, ingestion: the LLM writes pages from the documents, the data tables go in unchanged, and 16 checks maintain the wiki. In the middle, the query: the code checks the question before the LLM, the LLM calls calculation tools written in Python, and the code checks the citations, the figures and the sentences of the answer. On the right, the use: the answer with its marks and its audit, the web application, the MCP server and the workbench](docs/assets/overview_en.svg)
+
 Each chat turn runs as three declared workflows. The model runs between the checks of the question and the checks of the answer, so the model cannot skip a check.
 
 ```mermaid
