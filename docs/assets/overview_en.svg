@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 788" width="1280" height="788" role="img" aria-label="Diagram of Harnessed LLM Wiki: ingestion, query and use">
+  <title>Harnessed LLM Wiki</title>
+  <desc>Ingestion writes pages; code checks the question before the LLM and the answer after it.</desc>
+  <defs>
+    <style>
+      text {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      .mono {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2f5d9e"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7d95b5"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b42318"/>
+    </marker>
+    <filter id="card-shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#13233a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Canvas (crisp card in both GitHub Light and Dark mode) -->
+  <rect x="2" y="2" width="1276" height="784" rx="18" fill="#eef4fb" stroke="#c4d6ee" stroke-width="2"/>
+
+  <!-- ═══════════════════ HEADER BAR ═══════════════════ -->
+  <rect x="22" y="20" width="1236" height="84" rx="12" fill="#ffffff" stroke="#c4d6ee" stroke-width="1.2" filter="url(#card-shadow)"/>
+  <!-- Brand mark (wiki page + verification check glyph) -->
+  <rect x="38" y="36" width="52" height="52" rx="12" fill="#2f5d9e"/>
+  <path d="M 52 50 h 16 a 4 4 0 0 1 4 4 v 20 l -12 -6 l -12 6 v -20 a 4 4 0 0 1 4 -4 z" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 57 60 l 4 4 l 8 -8" fill="none" stroke="#fbf1c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Title & Subtitle -->
+  <text x="106" y="59" font-size="23" font-weight="700" fill="#13233a" letter-spacing="-0.3">Harnessed LLM Wiki</text>
+  <text x="106" y="83" font-size="13.2" font-weight="400" fill="#33475f">Karpathy’s LLM Wiki as a local app — and a workbench for RAG systems with guardrails &amp; verification</text>
+  <!-- Two-purpose pills -->
+  <rect x="918" y="45" width="152" height="32" rx="16.0" fill="#dbe8f7" stroke="#c4d6ee" stroke-width="1"/><text x="994.0" y="65.3" text-anchor="middle" font-size="12.2" font-weight="600" fill="#1f4378">Local LLM Wiki</text>
+  <rect x="1082" y="45" width="166" height="32" rx="16.0" fill="#fbf1c7" stroke="#d6c27a" stroke-width="1"/><text x="1165.0" y="65.3" text-anchor="middle" font-size="12.2" font-weight="600" fill="#3d2f00">RAG Workbench</text>
+
+  <!-- ═══════════════════ COLUMN 1: INGEST & COMPILE ═══════════════════ -->
+  <g filter="url(#card-shadow)">
+    <rect x="22" y="122" width="314" height="562" rx="12" fill="#ffffff" stroke="#c4d6ee" stroke-width="1.2"/>
+    <path d="M 22 134 a 12 12 0 0 1 12 -12 h 290 a 12 12 0 0 1 12 12 v 26 h -314 z" fill="#dbe8f7"/>
+    <line x1="22" y1="160" x2="336" y2="160" stroke="#c4d6ee" stroke-width="1"/>
+  </g>
+  <text x="38" y="146" font-size="12.5" font-weight="700" fill="#1f4378" letter-spacing="0.6">1 · INGEST &amp; COMPILE</text>
+
+  <!-- Sources row: Documents + Dated Datasets -->
+  <rect x="34" y="176" width="141" height="84" rx="8" fill="#f6f9fd" stroke="#d9e3ef" stroke-width="1.2"/>
+  <circle cx="49" cy="195" r="5" fill="#e7c75a" stroke="#6b86ab" stroke-width="1.2"/>
+  <text x="60" y="199" font-size="12" font-weight="700" fill="#13233a">Documents</text>
+  <text x="44" y="222" font-size="10.8" font-weight="600" fill="#2f5d9e">PDF · DOCX · TXT · web</text>
+  <text x="44" y="241" font-size="10.6" fill="#4a5b72">Local or vision OCR</text>
+
+  <rect x="183" y="176" width="141" height="84" rx="8" fill="#e7f5ec" stroke="#92cca8" stroke-width="1.2"/>
+  <rect x="192" y="190" width="10" height="10" rx="2.5" fill="#1e6f43"/>
+  <text x="207" y="199" font-size="11.8" font-weight="700" fill="#14532d">Dated Datasets</text>
+  <text x="193" y="222" font-size="10.8" font-weight="600" fill="#14532d">Rates · Prices · Stats</text>
+  <text x="193" y="241" font-size="10.6" fill="#14532d" opacity="0.88">Verbatim values + date</text>
+
+  <!-- The documents go through the LLM; a data table is stored as it is -->
+  <line x1="104" y1="260" x2="104" y2="294" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="34" y="266" width="141" height="20" rx="10" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <text x="104.5" y="280" text-anchor="middle" font-size="10.6" font-weight="600" fill="#1f4378">The LLM writes pages</text>
+  <line x1="253" y1="260" x2="253" y2="294" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="208" y="266" width="91" height="20" rx="10" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <text x="253.5" y="280" text-anchor="middle" font-size="10.6" font-weight="600" fill="#14532d">unchanged</text>
+
+  <!-- Compiled Knowledge Base container -->
+  <rect x="34" y="300" width="290" height="222" rx="10" fill="#f6f9fd" stroke="#9fb9dc" stroke-width="1.2"/>
+  <text x="48" y="322" font-size="12.2" font-weight="700" fill="#1f4378">Knowledge Base</text>
+
+  <!-- KB Item 1: Markdown Wiki -->
+  <rect x="46" y="334" width="266" height="52" rx="7" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <circle cx="62" cy="353" r="5" fill="#2f5d9e"/>
+  <text x="74" y="357" font-size="12" font-weight="700" fill="#13233a">Linked Markdown Wiki</text>
+  <text x="58" y="375" font-size="10.2" fill="#4a5b72">Concepts &amp; summaries · citation per sentence</text>
+
+  <!-- KB Item 2: SQLite Index -->
+  <rect x="46" y="395" width="266" height="52" rx="7" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <circle cx="62" cy="414" r="5" fill="#8fb1de" stroke="#2f5d9e" stroke-width="1"/>
+  <text x="74" y="418" font-size="12" font-weight="700" fill="#13233a">SQLite Search Index</text>
+  <text x="58" y="436" font-size="10.2" fill="#4a5b72">Keywords (FTS5) · vectors, optional</text>
+
+  <!-- KB Item 3: Git History -->
+  <rect x="46" y="456" width="266" height="52" rx="7" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <circle cx="62" cy="475" r="5" fill="#33475f"/>
+  <text x="74" y="479" font-size="12" font-weight="700" fill="#13233a">Git History</text>
+  <text x="58" y="497" font-size="10.2" fill="#4a5b72">One commit per change · returns with the index</text>
+
+  <!-- Maintenance loop arrow -->
+  <line x1="179" y1="548" x2="179" y2="526" stroke="#d6c27a" stroke-width="1.8" marker-end="url(#arrow-muted)"/>
+
+  <!-- Self-Maintenance Card (Warm Yellow) -->
+  <rect x="34" y="548" width="290" height="120" rx="10" fill="#fffdf3" stroke="#d6c27a" stroke-width="1.4"/>
+  <rect x="34" y="548" width="290" height="30" rx="10" fill="#fbf1c7"/>
+  <rect x="34" y="568" width="290" height="10" fill="#fbf1c7"/>
+  <line x1="34" y1="578" x2="324" y2="578" stroke="#d6c27a" stroke-width="1"/>
+  <text x="48" y="568" font-size="11.8" font-weight="700" fill="#3d2f00">Maintenance (16 lint checks)</text>
+  <text x="48" y="599" font-size="10.8" fill="#5a4400">• Contradictions, stale &amp; orphan pages</text>
+  <text x="48" y="620" font-size="10.8" fill="#5a4400">• Vocabulary &amp; unsupported sentences</text>
+  <text x="48" y="641" font-size="10.8" font-weight="600" fill="#3d2f00">• Repairs only the safe defects</text>
+
+  <!-- Connector Arrow 1 -> 2 (48px clear corridor: x=336..384) -->
+  <line x1="336" y1="400" x2="380" y2="400" stroke="#2f5d9e" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+  <text x="360" y="381" text-anchor="middle" font-size="9.5" font-weight="600" fill="#4a5b72">pages</text>
+  <text x="360" y="392" text-anchor="middle" font-size="9.5" font-weight="600" fill="#4a5b72">&amp; data</text>
+
+  <!-- ═══════════════════ COLUMN 2: THE QUERY HARNESS (HERO) ═══════════════════ -->
+  <g filter="url(#card-shadow)">
+    <rect x="384" y="122" width="548" height="562" rx="12" fill="#ffffff" stroke="#2f5d9e" stroke-width="2"/>
+    <path d="M 384 134 a 12 12 0 0 1 12 -12 h 524 a 12 12 0 0 1 12 12 v 26 h -548 z" fill="#2f5d9e"/>
+  </g>
+  <text x="402" y="146" font-size="12.5" font-weight="700" fill="#ffffff" letter-spacing="0.5">2 · THE QUERY HARNESS  (pydantic-graph workflows)</text>
+
+  <!-- User Question Pill -->
+  <rect x="568" y="174" width="180" height="32" rx="16.0" fill="#dbe8f7" stroke="#2f5d9e" stroke-width="1"/><text x="658.0" y="194.5" text-anchor="middle" font-size="12.8" font-weight="600" fill="#1f4378">User Question</text>
+  <line x1="658" y1="206" x2="658" y2="225" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- STAGE 2A: INPUT GUARDRAILS -->
+  <rect x="400" y="229" width="516" height="122" rx="10" fill="#f6f9fd" stroke="#9fb9dc" stroke-width="1.3"/>
+  <text x="414" y="250" font-size="12" font-weight="700" fill="#1f4378">Input Guardrails — code runs BEFORE the LLM</text>
+
+  <!-- Chips inside Input Guardrails -->
+  <rect x="410" y="264" width="76" height="24" rx="12.0" fill="#ffffff" stroke="#c4d6ee" stroke-width="1"/><text x="448.0" y="279.7" text-anchor="middle" font-size="10.6" font-weight="600" fill="#13233a">Blacklist</text>
+  <rect x="494" y="264" width="118" height="24" rx="12.0" fill="#ffffff" stroke="#c4d6ee" stroke-width="1"/><text x="553.0" y="279.7" text-anchor="middle" font-size="10.6" font-weight="600" fill="#13233a">Coverage Roster</text>
+  <rect x="620" y="264" width="102" height="24" rx="12.0" fill="#dbe8f7" stroke="#2f5d9e" stroke-width="1"/><text x="671.0" y="279.7" text-anchor="middle" font-size="10.6" font-weight="600" fill="#1f4378">Pre-retrieval</text>
+
+  <text x="414" y="310" font-size="11" fill="#33475f">• Checks wiki vocabulary &amp; fetches fragments first</text>
+  <text x="414" y="330" font-size="11" fill="#4a5b72">• Ask for a new filter in plain language</text>
+
+  <!-- Refusal branch (clean 64px corridor: chip_end..786) -->
+  <line x1="726" y1="276" x2="786" y2="276" stroke="#b42318" stroke-width="1.6" stroke-dasharray="3,2" marker-end="url(#arrow-red)"/>
+  <text x="756.0" y="261" text-anchor="middle" font-size="9.2" font-weight="600" fill="#b42318">out of</text>
+  <text x="756.0" y="271" text-anchor="middle" font-size="9.2" font-weight="600" fill="#b42318">scope</text>
+
+  <rect x="790" y="258" width="114" height="80" rx="8" fill="#fde8e5" stroke="#e3b4ae" stroke-width="1.3"/>
+  <text x="847" y="280" text-anchor="middle" font-size="12.2" font-weight="700" fill="#b42318">Refused</text>
+  <text x="847" y="302" text-anchor="middle" font-size="11" font-weight="700" fill="#13233a">The code answers</text>
+  <text x="847" y="321" text-anchor="middle" font-size="10.6" fill="#33475f">with no LLM call</text>
+
+  <!-- Symmetrical forked connector from Input Guardrails to LLM + Python Tools -->
+  <line x1="658" y1="351" x2="658" y2="379" stroke="#2f5d9e" stroke-width="1.8"/>
+  <path d="M 526 390 V 379 H 796 V 390" fill="none" stroke="#2f5d9e" stroke-width="1.8"/>
+  <line x1="526" y1="384" x2="526" y2="391" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="796" y1="384" x2="796" y2="391" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="498" y="357" width="320" height="20" rx="10" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <text x="658" y="371" text-anchor="middle" font-size="10.6" font-weight="600" fill="#33475f">pre-retrieval: the code chooses the pages</text>
+
+  <!-- STAGE 2B: LLM + PYTHON DOMAIN TOOLS -->
+  <!-- Left: LLM (x=400..654, width=254) -->
+  <rect x="400" y="394" width="254" height="102" rx="10" fill="#ffffff" stroke="#2f5d9e" stroke-width="1.6"/>
+  <rect x="400" y="394" width="254" height="28" rx="10" fill="#dbe8f7"/>
+  <rect x="400" y="412" width="254" height="10" fill="#dbe8f7"/>
+  <line x1="400" y1="422" x2="654" y2="422" stroke="#c4d6ee" stroke-width="1"/>
+  <text x="412" y="413" font-size="11.5" font-weight="700" fill="#1f4378">LLM (OpenAI-Compatible API)</text>
+  <text x="412" y="442" font-size="10.8" fill="#13233a">• Reads the wiki pages first</text>
+  <text x="412" y="461" font-size="10.8" fill="#33475f">• If a fact is missing, reads the documents</text>
+  <text x="412" y="483" font-size="10.3" font-weight="600" fill="#2f5d9e">Ollama · LM Studio · OpenRouter · Cloud</text>
+
+  <!-- Bidirectional tool call arrows between LLM and Python Tools -->
+  <line x1="655" y1="438" x2="673" y2="438" stroke="#1e6f43" stroke-width="1.6"/>
+  <line x1="655" y1="452" x2="673" y2="452" stroke="#1e6f43" stroke-width="1.6"/>
+  <polygon points="674,438 668,434.5 668,441.5" fill="#1e6f43"/>
+  <polygon points="654,452 660,448.5 660,455.5" fill="#1e6f43"/>
+
+  <!-- Right: Python Domain Tools (x=674..916, width=242) -->
+  <rect x="674" y="394" width="242" height="102" rx="10" fill="#e7f5ec" stroke="#92cca8" stroke-width="1.5"/>
+  <text x="687" y="414" font-size="11.8" font-weight="700" fill="#14532d">Python Domain Tools</text>
+  <line x1="687" y1="423" x2="903" y2="423" stroke="#92cca8" stroke-width="1"/>
+  <text x="687" y="442" font-size="10.6" font-weight="600" fill="#14532d">• Python code does the arithmetic</text>
+  <text x="687" y="462" font-size="10.6" fill="#14532d">• The code adds the table unchanged</text>
+  <text x="687" y="482" font-size="10.6" fill="#14532d">• They say what cannot be estimated</text>
+
+  <!-- Symmetrical join from LLM + Python Tools into Output Guardrails -->
+  <path d="M 526 496 V 507 H 796 V 496" fill="none" stroke="#2f5d9e" stroke-width="1.8"/>
+  <line x1="658" y1="507" x2="658" y2="528" stroke="#2f5d9e" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="522" y="501" width="272" height="20" rx="10" fill="#ffffff" stroke="#d9e3ef" stroke-width="1"/>
+  <text x="658" y="515" text-anchor="middle" font-size="10.6" font-weight="600" fill="#33475f">draft + fragment number per sentence</text>
+
+  <!-- STAGE 2C: OUTPUT GUARDRAILS -->
+  <rect x="400" y="532" width="516" height="136" rx="10" fill="#fffdf3" stroke="#d6c27a" stroke-width="1.4"/>
+  <text x="414" y="553" font-size="12" font-weight="700" fill="#3d2f00">Output Guardrails — code checks AFTER the LLM</text>
+
+  <!-- Output Card 1: Citations (Blue) -->
+  <rect x="414" y="566" width="154" height="88" rx="8" fill="#ffffff" stroke="#c4d6ee" stroke-width="1.3"/>
+  <rect x="414" y="566" width="154" height="24" rx="8" fill="#dbe8f7"/>
+  <rect x="414" y="582" width="154" height="8" fill="#dbe8f7"/>
+  <text x="491" y="582" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f4378">Citation Check</text>
+  <text x="491" y="607" text-anchor="middle" font-size="10.8" fill="#33475f">Checks the fragment</text>
+  <text x="491" y="623" text-anchor="middle" font-size="10.8" fill="#33475f">number &amp; builds the</text>
+  <text x="491" y="639" text-anchor="middle" font-size="10.8" fill="#33475f">reference list</text>
+
+  <!-- Output Card 2: Figure Check (Red) -->
+  <rect x="581" y="566" width="154" height="88" rx="8" fill="#ffffff" stroke="#e3b4ae" stroke-width="1.3"/>
+  <rect x="581" y="566" width="154" height="24" rx="8" fill="#fde8e5"/>
+  <rect x="581" y="582" width="154" height="8" fill="#fde8e5"/>
+  <text x="658" y="582" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b42318">Figure Check</text>
+  <text x="658" y="607" text-anchor="middle" font-size="10.8" fill="#33475f">Flags numbers not</text>
+  <text x="658" y="623" text-anchor="middle" font-size="10.8" fill="#33475f">backed by passages,</text>
+  <text x="658" y="639" text-anchor="middle" font-size="10.8" fill="#33475f">tables or question</text>
+
+  <!-- Output Card 3: Sentence NLI (Yellow) -->
+  <rect x="748" y="566" width="154" height="88" rx="8" fill="#ffffff" stroke="#d6c27a" stroke-width="1.3"/>
+  <rect x="748" y="566" width="154" height="24" rx="8" fill="#fbf1c7"/>
+  <rect x="748" y="582" width="154" height="8" fill="#fbf1c7"/>
+  <text x="825" y="582" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3d2f00">Sentences (optional)</text>
+  <text x="825" y="607" text-anchor="middle" font-size="10.8" fill="#33475f">A local model marks</text>
+  <text x="825" y="623" text-anchor="middle" font-size="10.8" fill="#33475f">the sentences that it</text>
+  <text x="825" y="639" text-anchor="middle" font-size="10.8" fill="#33475f">cannot confirm</text>
+
+  <!-- Connector Arrow 2 -> 3 (38px corridor: x=932..970) -->
+  <line x1="932" y1="400" x2="966" y2="400" stroke="#2f5d9e" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+  <!-- ═══════════════════ COLUMN 3: USE, AUDIT & BENCHMARK ═══════════════════ -->
+  <g filter="url(#card-shadow)">
+    <rect x="970" y="122" width="288" height="562" rx="12" fill="#ffffff" stroke="#c4d6ee" stroke-width="1.2"/>
+    <path d="M 970 134 a 12 12 0 0 1 12 -12 h 264 a 12 12 0 0 1 12 12 v 26 h -288 z" fill="#dbe8f7"/>
+    <line x1="970" y1="160" x2="1258" y2="160" stroke="#c4d6ee" stroke-width="1"/>
+  </g>
+  <text x="986" y="146" font-size="12.5" font-weight="700" fill="#1f4378" letter-spacing="0.6">3 · USE, AUDIT &amp; BENCHMARK</text>
+
+  <!-- Card 3A: Verified Answer + Visual Audit -->
+  <rect x="982" y="176" width="264" height="134" rx="9" fill="#f6f9fd" stroke="#2f5d9e" stroke-width="1.3"/>
+  <text x="992" y="198" font-size="12.2" font-weight="700" fill="#1f4378">Checked Answer + Audit Page</text>
+  <!-- Real UI color-coding preview pills -->
+  <rect x="986" y="210" width="36" height="20" rx="10" fill="#dbe8f7" stroke="#c4d6ee" stroke-width="1"/><text x="1004.0" y="223.2" text-anchor="middle" font-size="8.8" font-weight="600" fill="#1f4378">Cited</text>
+  <rect x="1024" y="210" width="62" height="20" rx="10" fill="#fbf1c7" stroke="#d6c27a" stroke-width="1"/><text x="1055.0" y="223.2" text-anchor="middle" font-size="8.8" font-weight="600" fill="#5a4400">Unconfirmed</text>
+  <rect x="1088" y="210" width="56" height="20" rx="10" fill="#ffd8a8" stroke="#ffd8a8" stroke-width="1"/><text x="1116.0" y="223.2" text-anchor="middle" font-size="8.8" font-weight="600" fill="#8a3503">No support</text>
+  <rect x="1146" y="210" width="94" height="20" rx="10" fill="#fde8e5" stroke="#e3b4ae" stroke-width="1"/><text x="1193.0" y="223.2" text-anchor="middle" font-size="8.8" font-weight="600" fill="#b42318">Unsupported figure</text>
+  <text x="992" y="253" font-size="10.6" fill="#13233a">• 1-click path on code-generated diagram</text>
+  <text x="992" y="274" font-size="10.6" fill="#33475f">• Passages &amp; unchanged LLM text</text>
+  <text x="992" y="296" font-size="10.2" class="mono" fill="#2f5d9e">WIKI_TRACE=1 → spans.jsonl</text>
+
+  <!-- Card 3B: Local Web App -->
+  <rect x="982" y="324" width="264" height="104" rx="9" fill="#ffffff" stroke="#d9e3ef" stroke-width="1.2"/>
+  <text x="992" y="346" font-size="12.2" font-weight="700" fill="#13233a">Local Web App (FastAPI + HTMX)</text>
+  <text x="992" y="370" font-size="10.6" font-weight="600" fill="#2f5d9e">Read · Chat · Ingest · Maintain · History</text>
+  <text x="992" y="392" font-size="10.5" fill="#33475f">Relations graph · Save chat (human OK)</text>
+  <text x="992" y="414" font-size="10.2" class="mono" fill="#4a5b72">http://localhost:8765</text>
+
+  <!-- Card 3C: MCP Server -->
+  <rect x="982" y="442" width="264" height="104" rx="9" fill="#ffffff" stroke="#d9e3ef" stroke-width="1.2"/>
+  <text x="992" y="464" font-size="12.2" font-weight="700" fill="#13233a">Optional MCP Server</text>
+  <text x="992" y="488" font-size="10.6" fill="#33475f">• Query from Claude Desktop / Code</text>
+  <text x="992" y="509" font-size="10.6" fill="#33475f">• Exposes search, tools &amp; verify_text</text>
+  <text x="992" y="531" font-size="10.2" class="mono" fill="#2f5d9e">stdio / HTTP · read-only</text>
+
+  <!-- Card 3D: RAG Workbench & Evaluation -->
+  <rect x="982" y="560" width="264" height="108" rx="9" fill="#fffdf3" stroke="#d6c27a" stroke-width="1.3"/>
+  <text x="992" y="582" font-size="12.2" font-weight="700" fill="#3d2f00">RAG Workbench &amp; Evaluation</text>
+  <text x="992" y="606" font-size="10.5" fill="#5a4400">• Models · keyword or vector search</text>
+  <text x="992" y="627" font-size="10.5" fill="#5a4400">• Tokens · evaluation with or without a judge</text>
+  <text x="992" y="650" font-size="10.2" class="mono" fill="#3d2f00">scripts/verify_battery.py</text>
+
+  <!-- ═══════════════════ FOOTER PILLAR STRIP ═══════════════════ -->
+  <rect x="22" y="702" width="1236" height="64" rx="12" fill="#ffffff" stroke="#c4d6ee" stroke-width="1.2"/>
+
+  <!-- Pillar 1 -->
+  <circle cx="48" cy="734" r="14" fill="#dbe8f7"/>
+  <path d="M 43 735 h 10 v 6 h -10 z M 45 735 v -3 a 3 3 0 0 1 6 0 v 3" fill="none" stroke="#1f4378" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="72" y="729" font-size="12.2" font-weight="700" fill="#13233a">Local-First</text>
+  <text x="72" y="747" font-size="11" fill="#4a5b72">Files and index stay on your computer</text>
+  <line x1="330" y1="716" x2="330" y2="752" stroke="#d9e3ef" stroke-width="1"/>
+
+  <!-- Pillar 2 -->
+  <circle cx="356" cy="734" r="14" fill="#dbe8f7"/>
+  <path d="M 350 731 h 12 m -3 -3 l 3 3 l -3 3 M 362 738 h -12 m 3 -3 l -3 3 l 3 3" fill="none" stroke="#1f4378" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="380" y="729" font-size="12.2" font-weight="700" fill="#13233a">Model-Agnostic</text>
+  <text x="380" y="747" font-size="11" fill="#4a5b72">Any OpenAI-compatible API</text>
+  <line x1="654" y1="716" x2="654" y2="752" stroke="#d9e3ef" stroke-width="1"/>
+
+  <!-- Pillar 3 -->
+  <circle cx="680" cy="734" r="14" fill="#fbf1c7"/>
+  <path d="M 674 729 h 5 v 5 h -5 z M 681 735 h 5 v 5 h -5 z M 679 731.5 h 4.5 v 3.5" fill="none" stroke="#3d2f00" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="704" y="729" font-size="12.2" font-weight="700" fill="#13233a">Diagram = Code</text>
+  <text x="704" y="747" font-size="11" fill="#4a5b72">The audit is drawn from the code</text>
+  <line x1="964" y1="716" x2="964" y2="752" stroke="#d9e3ef" stroke-width="1"/>
+
+  <!-- Pillar 4 -->
+  <circle cx="990" cy="734" r="14" fill="#e7f5ec"/>
+  <path d="M 985 734 l 3.5 3.5 l 7 -7" fill="none" stroke="#1e6f43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1014" y="729" font-size="12.2" font-weight="700" fill="#13233a">Open Source · Apache 2.0</text>
+  <text x="1014" y="747" font-size="11" fill="#4a5b72">Python 3.12+ · Pydantic AI · SQLite · Git</text>
+</svg>

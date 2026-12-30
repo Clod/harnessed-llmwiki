@@ -166,6 +166,8 @@ La pestaña **Historial** después de editar cuatro páginas del ejemplo de nutr
 
 ## Cómo funciona
 
+![Diagrama en tres columnas. A la izquierda, la ingesta: el LLM escribe páginas a partir de los documentos, las tablas de datos entran sin cambios, y 16 comprobaciones mantienen la wiki. En el centro, la consulta: el código comprueba la pregunta antes del LLM, el LLM llama a herramientas de cálculo escritas en Python, y el código comprueba las citas, las cifras y las oraciones de la respuesta. A la derecha, el uso: la respuesta con sus marcas y su auditoría, la aplicación web, el servidor MCP y el banco de pruebas](docs/assets/overview_es.svg)
+
 Cada turno del chat corre como tres flujos de trabajo declarados. El modelo corre entre las comprobaciones de la pregunta y las comprobaciones de la respuesta, así que el modelo no puede saltear una comprobación.
 
 ```mermaid
