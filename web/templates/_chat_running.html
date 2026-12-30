@@ -1,0 +1,5 @@
+{# The answer of a turn that has not ended: it opens the stream of the turn. #}
+<div class="a" id="answer-{{ turn_id }}"
+     sse-connect="/w/{{ wiki_id }}/chat/{{ turn_id }}/stream"
+     sse-swap="chunk,verification" hx-swap="beforeend" sse-close="done"><span class="typing" aria-label="{{ _('Typing') }}"><i></i><i></i><i></i></span></div>
+<div class="meta" id="meta-{{ turn_id }}"></div>

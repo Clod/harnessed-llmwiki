@@ -178,6 +178,8 @@ to the model's citations: calcium.md».](images/02_1-answer.png)
   11](11_tracing.md)).
 
 The screen keeps the citation numbers and the colors when the page is reloaded.
+An answer in progress does not stop when the user leaves the tab **Read**: on
+the return, the conversation shows the answer, or its progress.
 The history that the model receives and the saved pages do not have the citation
 numbers.
 

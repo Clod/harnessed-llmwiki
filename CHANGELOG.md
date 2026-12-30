@@ -18,6 +18,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   "Values per 100 g." in English in a Spanish interface, and words cut in several lines. The
   column names and that line are now in the language of the interface, and a wide table scrolls
   sideways. The text that the model receives does not change.
+- **Leaving the reading screen does not stop an answer.** A user asked a question and opened
+  another tab of the application before the answer arrived: on the return, the question had no
+  answer. If the user left during "Verifying the sentences…", the answer lost its colors. The
+  turn now runs in the server until it ends, and the screen shows its progress on the return.
+- **A question asked during the verification of the previous answer is kept.** The end of the
+  verification replaced it with the previous answer.
 
 ## [0.9.1] - 2026-12-29
 

@@ -37,7 +37,7 @@ from web.render import (
     render_verified,
     retrieved_html,
 )
-from web.state import AppState, Message, Turn, Verification
+from web.state import AppState, Message, RunningTurn, Turn, Verification
 
 router = APIRouter()
 
@@ -200,7 +200,8 @@ def chat_post(request: Request, wiki_id: str, message: str = Form(...), conversa
     entry = state.get_wiki(wiki_id)
     if mode not in MODES:
         raise HTTPException(status_code=422, detail=_("unknown mode: %(mode)s", mode=mode))
-    state.conversation(wiki_id, conversation_id).append(Message("user", message))
+    question = Message("user", message)
+    state.conversation(wiki_id, conversation_id).append(question)
     turn_id = state.new_id()
     verifying = bool(verify) and mode in VERIFIABLE_MODES and state.verifier_available()
     check = relevance_choice(relevance) if mode == chat_service.PRE_RETRIEVAL else "none"
@@ -208,13 +209,14 @@ def chat_post(request: Request, wiki_id: str, message: str = Form(...), conversa
     problem = state.vector_search_problem(entry) if searching != LEXICAL else ""
     if problem and not (search and problem == "no-vectors"):
         searching = LEXICAL
-    state.turns[turn_id] = Turn(conversation_id, mode, open_page or None, verifying, check, searching)
+    state.turns[turn_id] = Turn(conversation_id, mode, open_page or None, verifying, check, searching,
+                                question, wiki_id)
     return templates.TemplateResponse(request, "chat_turn.html", {
         "wiki_id": wiki_id, "turn_id": turn_id, "question": message})
 
 
 @router.get("/w/{wiki_id}/chat/{turn_id}/stream")
-async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_state),
+async def chat_stream(request: Request, wiki_id: str, turn_id: str, state: AppState = Depends(get_state),
                       templates: Jinja2Templates = Depends(get_templates)):
     """Stream the answer: raw text chunks while it arrives (streaming mode), then
     the rendered answer, which replaces the chunks, then, when the turn asked for
@@ -222,7 +224,15 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
     sentences marked, then `done`. In the pre-retrieval and agent modes, the figures
     without support are marked in red in the rendered answer, with or without that
     verification. The streaming mode runs no check: its answer has no red mark and
-    no summary line."""
+    no summary line.
+
+    The turn runs in a task of the server (`AppState.start_turn`): it ends although the
+    browser closes the connection. A second connection to the same turn receives its events
+    from the first one, or after `Last-Event-ID` when the browser reconnects."""
+    running = state.running.get(turn_id)
+    if running is not None and running.key[0] == wiki_id:
+        last = request.headers.get("last-event-id", "")
+        return EventSourceResponse(running.follow(int(last) + 1 if last.isdecimal() else 0))
     turn = state.turns.pop(turn_id, None)
     if turn is None:
         raise HTTPException(status_code=404, detail=_("That question is no longer in progress."))
@@ -230,7 +240,24 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
     conversation = state.conversation(wiki_id, turn.conversation_id)
     pages = set(list_pages(entry.wiki))
 
-    async def events():
+    def position(message) -> int | None:
+        """The place of `message` in the conversation; the user may have asked again after it."""
+        return next((i for i, m in enumerate(conversation) if m is message), None)
+
+    def store(answer: Message, running: RunningTurn) -> None:
+        """Put the answer after its question, or in the place of its previous version."""
+        if running.answer is not None:
+            at = position(running.answer)
+            if at is not None:
+                conversation[at] = answer
+        else:
+            at = position(turn.question)
+            conversation.insert(len(conversation) if at is None else at + 1, answer)
+        running.answer = answer
+
+    async def events(running: RunningTurn):
+        asked = position(turn.question)
+        history = conversation[:] if asked is None else conversation[:asked + 1]
         full = ""
         result = None
         raw_answer, path = None, ()
@@ -243,7 +270,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
             context: tuple = ()
             if turn.mode == chat_service.STREAMING:
                 async for item in chat_service.chat_turn_stream_with_context(
-                    entry.wiki, agents, conversation, conversation_id=turn.conversation_id,
+                    entry.wiki, agents, history, conversation_id=turn.conversation_id,
                     open_page=turn.open_page, search=turn.search, embedder=embedder,
                 ):
                     if isinstance(item, str):
@@ -262,7 +289,7 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                 # With the checkbox on, a Tier-2 answer skips the containment check
                 # (Q_IS_GROUNDED): the sentence verifier below is its only comparison.
                 answered = await chat_service.chat_turn_with_context(
-                    entry.wiki, agents, conversation, mode=turn.mode,
+                    entry.wiki, agents, history, mode=turn.mode,
                     conversation_id=turn.conversation_id, open_page=turn.open_page,
                     sentence_verifier=turn.verify, relevance_check=turn.relevance,
                     search=turn.search, embedder=embedder)
@@ -272,15 +299,16 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                 cited = answered.citations
                 result = answered if turn.verify else None
         except Exception as exc:  # noqa: BLE001 — the user sees why there is no answer
-            conversation.pop()
+            asked = position(turn.question)
+            if asked is not None:
+                del conversation[asked]
             message = html.escape(_("Could not answer: %(error)s", error=exc))
             yield {"event": "chunk",
                    "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML"><p class="error">{message}</p></div>'}
-            yield {"event": "done", "data": ""}
             return
         answer = Message("assistant", full, turn.mode, tuple(context), raw_answer, tuple(path),
                          input_tokens, output_tokens, figures, retrieved=retrieved, citations=cited)
-        conversation.append(answer)
+        store(answer, running)
         sources = source_names(entry.wiki)
         red_marks = figure_marks(figures)
         rendered = render_marked(wiki_id, full, red_marks, pages, sources,
@@ -352,10 +380,10 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                     orange = sum(css == NO_SUPPORT_CLASS for _a, _b, css, _title in sentence_marks)
                     summary = _verified_summary(report.checked, report.unsupported - orange, orange,
                                                 corrections, report.described)
-                conversation[-1] = replace(
+                store(replace(
                     answer, content=text, figures=_shifted(figures, shifted), path=(*answer.path, node),
                     verification=Verification(tuple(sentence_marks), tuple(described), summary),
-                    citations=checked)
+                    citations=checked), running)
                 marked = render_marked(wiki_id, text, marks, pages, sources, described=described,
                                        chips=citation_chips(wiki_id, checked, pages))
                 body = marked + summary + figure_note + tables
@@ -365,15 +393,14 @@ async def chat_stream(wiki_id: str, turn_id: str, state: AppState = Depends(get_
                           "of the original documents.") if _skipped_containment(path)
                         else _("Could not verify"))
                 failure = _verify_note(note, failed=True)
-                conversation[-1] = replace(
+                store(replace(
                     answer, path=(*answer.path, _verification_node(entry.wiki.path, failed=True)),
-                    verification=Verification(note=failure, failed=True))
+                    verification=Verification(note=failure, failed=True)), running)
                 body = rendered + citation_note + figure_note + failure + tables
             yield {"event": "verification",
                    "data": f'<div id="answer-{turn_id}" hx-swap-oob="innerHTML">{body}</div>'}
-        yield {"event": "done", "data": ""}
 
-    return EventSourceResponse(events())
+    return EventSourceResponse(state.start_turn(turn_id, wiki_id, turn, events).follow())
 
 
 def _answer_html(wiki_id: str, message: Message, pages, sources) -> str:
@@ -398,23 +425,28 @@ def _answer_html(wiki_id: str, message: Message, pages, sources) -> str:
 def chat_thread(request: Request, wiki_id: str, conversation_id: str,
                 state: AppState = Depends(get_state), templates: Jinja2Templates = Depends(get_templates)):
     """The messages of a conversation, for a page that loads while the
-    conversation exists (the conversation survives navigation)."""
+    conversation exists (the conversation survives navigation). The answer of a turn that
+    has not ended is a bubble that opens the stream of the turn, as `chat_post` returns it."""
     entry = state.get_wiki(wiki_id)
     pages = set(list_pages(entry.wiki))
     sources = source_names(entry.wiki)
     messages = []
     conversation = state.conversations.get((wiki_id, conversation_id), [])
-    running = 0
+    turns = state.open_turns(wiki_id, conversation_id)
+    tokens = 0
     for m in conversation:
         if m.role == "user":
             messages.append({"role": "user", "html": m.content, "meta": ""})
+            messages += [{"role": "running", "turn_id": turn_id} for turn_id, question, _answer in turns if question is m]
             continue
-        running += m.tokens
-        meta = answer_meta(templates, wiki_id, m, running) if m.mode else ""
+        tokens += m.tokens
+        if any(answer is m for _turn_id, _question, answer in turns):
+            continue
+        meta = answer_meta(templates, wiki_id, m, tokens) if m.mode else ""
         messages.append({"role": m.role, "html": _answer_html(wiki_id, m, pages, sources), "meta": meta})
     prompts = load_config(entry.wiki.path).suggested_prompts
     thread = templates.get_template("_chat_thread.html").render(
-        request=request, messages=messages, prompts=prompts)
+        request=request, wiki_id=wiki_id, messages=messages, prompts=prompts)
     return thread + audit_buttons(templates, wiki_id, conversation_id, conversation)
 
 
@@ -423,7 +455,7 @@ def chat_clear(request: Request, wiki_id: str, conversation_id: str = Form(...),
                state: AppState = Depends(get_state), templates: Jinja2Templates = Depends(get_templates)):
     """Forget the conversation's messages; return the empty chat thread."""
     entry = state.get_wiki(wiki_id)
-    state.conversations.pop((wiki_id, conversation_id), None)
+    state.forget_conversation(wiki_id, conversation_id)
     prompts = load_config(entry.wiki.path).suggested_prompts
     empty = templates.get_template("_chat_empty.html").render(request=request, prompts=prompts)
     return empty + audit_buttons(templates, wiki_id, conversation_id, [])

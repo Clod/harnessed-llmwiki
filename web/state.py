@@ -8,12 +8,14 @@ wikis on disk are not affected.
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
+import logging
 import queue
 import tempfile
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,6 +35,8 @@ from services import vectors as vectors_service
 from services.wiki import Wiki, open_wiki
 from web.i18n import _, translate_message
 from web.settings import WebSettings
+
+log = logging.getLogger(__name__)
 
 AgentsFactory = Callable[[Wiki], chat_service.ChatAgents]
 
@@ -119,6 +123,51 @@ class Turn:
     relevance: str = "none"
     # How the turn searches the wiki (`domain/tools/retrieval.py`): "lexical", "vector" or "hybrid".
     search: str = "lexical"
+    # The message of the question, in its conversation: the answer goes right after it.
+    question: Message | None = None
+    wiki_id: str = ""
+
+
+class RunningTurn:
+    """A chat turn that runs in a task of the server, and the events it has produced.
+
+    The task does not depend on the connection of the browser: the user can leave the
+    reading screen, and the turn ends all the same. `follow` gives a connection the events
+    from the first one, so a user who comes back sees the turn from its beginning.
+    """
+
+    def __init__(self, key: tuple[str, str], question: Message | None) -> None:
+        self.key = key   # (wiki id, conversation id)
+        self.question = question
+        self.answer: Message | None = None   # set when the answer enters the conversation
+        self.ended = False
+        self.task: asyncio.Task | None = None
+        self._events: list[dict] = []
+        self._changed = asyncio.Event()
+
+    def _notify(self) -> None:
+        changed, self._changed = self._changed, asyncio.Event()
+        changed.set()
+
+    def publish(self, event: dict) -> None:
+        self._events.append({**event, "id": str(len(self._events))})
+        self._notify()
+
+    def end(self) -> None:
+        self.publish({"event": "done", "data": ""})
+        self.ended = True
+
+    async def follow(self, start: int = 0) -> AsyncIterator[dict]:
+        """The events from number `start` on, until the turn ends."""
+        while True:
+            changed = self._changed
+            while start < len(self._events):
+                yield self._events[start]
+                start += 1
+            if self.ended:
+                return
+            if changed is self._changed:
+                await changed.wait()
 
 
 @dataclass
@@ -158,7 +207,11 @@ class AppState:
         self._open: dict[str, OpenWiki] = {}
         # Keyed by (wiki id, conversation id): a conversation belongs to one wiki.
         self.conversations: dict[tuple[str, str], list[Message]] = {}
+        # A question recorded waits in `turns` until its stream opens; then it is in `running`.
+        # An ended turn stays there until the conversation starts another one: a browser may
+        # open its stream just after the end.
         self.turns: dict[str, Turn] = {}
+        self.running: dict[str, RunningTurn] = {}
         self.operations: dict[str, Operation] = {}
         # The installation of the verifier is one per server, not one per wiki.
         self.install_lock = threading.Lock()
@@ -376,6 +429,46 @@ class AppState:
 
     def conversation(self, wiki_id: str, conversation_id: str) -> list[Message]:
         return self.conversations.setdefault((wiki_id, conversation_id), [])
+
+    def start_turn(self, turn_id: str, wiki_id: str, turn: Turn,
+                   work: Callable[[RunningTurn], AsyncIterator[dict]]) -> RunningTurn:
+        """Run `work` in a task, and keep the events it yields. `work` ends with no `done`
+        event: the end of the task adds it."""
+        key = (wiki_id, turn.conversation_id)
+        for old_id in [i for i, r in list(self.running.items()) if r.key == key and r.ended]:
+            del self.running[old_id]
+        running = self.running[turn_id] = RunningTurn(key, turn.question)
+
+        async def run() -> None:
+            try:
+                async for event in work(running):
+                    running.publish(event)
+            except Exception:
+                log.exception("The chat turn %s failed", turn_id)
+            finally:
+                running.end()
+
+        running.task = asyncio.create_task(run())
+        return running
+
+    def open_turns(self, wiki_id: str, conversation_id: str) -> list[tuple[str, Message | None, Message | None]]:
+        """(turn id, question, answer or None) of each turn of the conversation that has not
+        ended. A route calls it from a thread: it reads a copy of each dictionary."""
+        key = (wiki_id, conversation_id)
+        waiting = [(i, t.question, None) for i, t in list(self.turns.items())
+                   if t.wiki_id == wiki_id and t.conversation_id == conversation_id]
+        return waiting + [(i, r.question, r.answer) for i, r in list(self.running.items()) if r.key == key and not r.ended]
+
+    def forget_conversation(self, wiki_id: str, conversation_id: str) -> None:
+        """Forget the messages of the conversation, and stop its turns."""
+        key = (wiki_id, conversation_id)
+        self.conversations.pop(key, None)
+        for turn_id in [i for i, t in list(self.turns.items()) if (t.wiki_id, t.conversation_id) == key]:
+            del self.turns[turn_id]
+        for turn_id in [i for i, r in list(self.running.items()) if r.key == key]:
+            running = self.running.pop(turn_id)
+            if running.task is not None and not running.ended:
+                running.task.get_loop().call_soon_threadsafe(running.task.cancel)
 
     def new_id(self) -> str:
         return uuid.uuid4().hex

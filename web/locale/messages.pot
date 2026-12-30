@@ -1275,6 +1275,10 @@ msgstr ""
 msgid "turn: %(turn)s tokens (input %(input)s, output %(output)s) · conversation: %(conversation)s tokens"
 msgstr ""
 
+#: web/templates/_chat_running.html
+msgid "Typing"
+msgstr ""
+
 #: web/templates/_dataset_dialog.html
 #, python-format
 msgid "Datasets that hold “%(name)s”"
@@ -2328,10 +2332,6 @@ msgstr ""
 
 #: web/templates/base.html
 msgid "Interface language"
-msgstr ""
-
-#: web/templates/chat_turn.html
-msgid "Typing"
 msgstr ""
 
 #: web/templates/data.html

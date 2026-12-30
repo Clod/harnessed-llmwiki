@@ -1300,6 +1300,10 @@ msgstr "Los tokens que usó el modelo en esta respuesta, y en toda la conversaci
 msgid "turn: %(turn)s tokens (input %(input)s, output %(output)s) · conversation: %(conversation)s tokens"
 msgstr "turno: %(turn)s tokens (entrada %(input)s, salida %(output)s) · conversación: %(conversation)s tokens"
 
+#: web/templates/_chat_running.html
+msgid "Typing"
+msgstr "Escribiendo"
+
 #: web/templates/_dataset_dialog.html
 #, python-format
 msgid "Datasets that hold “%(name)s”"
@@ -2397,10 +2401,6 @@ msgstr "Configuración"
 #: web/templates/base.html
 msgid "Interface language"
 msgstr "Idioma de la interfaz"
-
-#: web/templates/chat_turn.html
-msgid "Typing"
-msgstr "Escribiendo"
 
 #: web/templates/data.html
 msgid "Data files"
