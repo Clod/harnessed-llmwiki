@@ -127,7 +127,10 @@ redirects to answer `n` in that page. A
 conversation belongs to one wiki; the browser keeps its id per wiki in `sessionStorage`,
 so the conversation survives navigation, the editor and a reload in the same tab
 (`GET /w/{wiki_id}/chat/{conversation_id}/thread`). A new tab starts a new
-conversation. **Clear** (`POST /w/{wiki_id}/chat/clear`) forgets the messages.
+conversation. A turn runs in the server until it ends, also when the user leaves the
+screen; on the return, the thread shows the answer or opens its stream again
+(`web/state.py:RunningTurn`). **Clear** (`POST /w/{wiki_id}/chat/clear`) forgets the
+messages and stops a turn in progress.
 
 **Saving a conversation (§6.8).** **Save** asks for a title and its button
 **Save** calls `POST /w/{wiki_id}/chat/draft`: the model drafts one concept page for

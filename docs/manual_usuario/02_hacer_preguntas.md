@@ -184,6 +184,8 @@ hierro. Los números de cita 1 y 2 siguen a cada oración, y debajo aparece la l
   nueva ([capítulo 11](11_trazas.md)).
 
 La pantalla conserva los números de cita y los colores al recargar la página.
+Una respuesta en curso no se interrumpe cuando el usuario sale de la pestaña
+**Leer**: al volver, la conversación muestra la respuesta, o su avance.
 El historial que recibe el modelo y las páginas guardadas no tienen los números
 de cita.
 

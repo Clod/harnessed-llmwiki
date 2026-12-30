@@ -1,4 +1,5 @@
 {% for m in messages %}{% if m.role == "user" %}<div class="q">{{ m.html }}</div>
+{% elif m.role == "running" %}{% with turn_id = m.turn_id %}{% include "_chat_running.html" %}{% endwith %}
 {% else %}<div class="a">{{ m.html | safe }}</div>
 <div class="meta">{{ m.meta | safe }}</div>
 {% endif %}{% else %}{% include "_chat_empty.html" %}{% endfor %}

@@ -160,6 +160,10 @@ running operations. The wikis on disk are not affected.
   `sessionStorage`, so the conversation survives navigation, the editor and a
   reload in the same tab (`static/js/reader.js`, `routes/chat.py:chat_thread`).
   A new tab starts a new conversation.
+- A chat turn runs in a task of the server (`state.py:start_turn`, `RunningTurn`), so it
+  ends although the browser closes the stream. A thread loaded before the end holds the
+  bubble that opens the stream again, and the stream sends the events of the turn from the
+  first one. "Clear" stops the turns of the conversation.
 - One operation runs at a time per wiki (`state.py:start_operation`,
   `OpenWiki.busy`). A second ingestion, scan, regeneration, lint, deletion of
   stale pages, deletion of a source or save of a conversation gets the message

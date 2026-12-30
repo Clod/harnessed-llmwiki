@@ -170,7 +170,8 @@ function ask(text) {
   document.body.addEventListener("htmx:afterSwap", e => {
     if (e.detail.target?.id !== "messages" || !e.detail.pathInfo?.requestPath.endsWith("/thread")) return;
     const thread = document.getElementById("messages");
-    setChatButtons(Boolean(thread.querySelector(".a")));
+    // The answer of a turn that still runs enables the buttons when it arrives.
+    setChatButtons(Boolean(thread.querySelector(".a:not([sse-connect])")));
     thread.scrollTop = thread.scrollHeight;
   });
 })();
