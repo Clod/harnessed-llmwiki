@@ -5,6 +5,7 @@ a data tool returned or pre-retrieval injected. No model runs."""
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -17,7 +18,7 @@ from services import chat as chat_service
 from tests.web.conftest import WIKI_ID
 from tests.web.test_chat import stream
 from tests.web.test_verify import ask_verified
-from web.render import data_tables_html
+from web.render import _DATA_TABLE_LABELS, DATA_TABLE_HEADER, data_tables_html
 from web.routes.chat import _data_tables
 
 ANSWER = "Banco Nación paga una TNA del 29 % a 30 días."
@@ -85,6 +86,24 @@ def test_the_title_is_in_the_language_of_the_interface(settings, agents, turn):
     from web.app import create_app
     client = TestClient(create_app(settings, agents_factory=lambda wiki: agents))
     assert "<summary>Data the model received (2 rows)</summary>" in _ask(client, turn, [TOOL])
+
+
+def test_the_columns_and_the_basis_are_in_the_language_of_the_interface():
+    from web.i18n import use_language
+    table = ContextPassage("datasets/legumes.md", format_rows_as_table("legumes", _rows("Lentejas"), "100 g"))
+    with use_language("es"):
+        spanish = data_tables_html([table])
+    with use_language("en"):
+        english = data_tables_html([table])
+    assert re.findall(r"<th>(.*?)</th>", spanish) == ["Nombre", "Dato", "Valor", "Unidad", "Detalle", "Fecha", "Fuente"]
+    assert re.findall(r"<th>(.*?)</th>", english) == ["Name", "Measure", "Value", "Unit", "Detail", "Date", "Source"]
+    assert "<p>Valores por 100 g.</p>" in spanish and "<p>Values per 100 g.</p>" in english
+    assert "<td>Lentejas</td>" in spanish and "<td>2026-11-14</td>" in spanish
+
+
+def test_the_header_of_the_screen_is_the_one_the_tools_write():
+    """`DATA_TABLE_HEADER` is a copy: a new column in `format_rows_as_table` would hide the block."""
+    assert DATA_TABLE_HEADER in TOOL_TABLE and DATA_TABLE_HEADER.count("|") - 1 == len(_DATA_TABLE_LABELS)
 
 
 def test_the_stored_answer_holds_no_table(client, app, turn):

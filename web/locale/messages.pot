@@ -274,6 +274,39 @@ msgid "No data supports this figure; the nearest value is %(value)s (%(origin)s)
 msgstr ""
 
 #: web/render.py
+msgid "Name"
+msgstr ""
+
+#: web/render.py
+msgid "Measure"
+msgstr ""
+
+#: web/render.py
+msgid "Value"
+msgstr ""
+
+#: web/render.py
+msgid "Unit"
+msgstr ""
+
+#: web/render.py
+msgid "Detail"
+msgstr ""
+
+#: web/render.py
+msgid "Date"
+msgstr ""
+
+#: web/render.py web/templates/relations.html
+msgid "Source"
+msgstr ""
+
+#: web/render.py
+#, python-format
+msgid "Values per %(basis)s."
+msgstr ""
+
+#: web/render.py
 #, python-format
 msgid "Data the model received (%(n)s row)"
 msgid_plural "Data the model received (%(n)s rows)"
@@ -3484,10 +3517,6 @@ msgstr ""
 
 #: web/templates/relations.html
 msgid "Source documents of the sources/ folder"
-msgstr ""
-
-#: web/templates/relations.html
-msgid "Source"
 msgstr ""
 
 #: web/templates/relations.html

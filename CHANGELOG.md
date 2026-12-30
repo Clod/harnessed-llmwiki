@@ -11,6 +11,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The data table under an answer has readable columns.** The block "Data the model received"
+  showed the internal names `clave`, `metrica`, `dims` and `as_of` in every language, the line
+  "Values per 100 g." in English in a Spanish interface, and words cut in several lines. The
+  column names and that line are now in the language of the interface, and a wide table scrolls
+  sideways. The text that the model receives does not change.
+
 ## [0.9.1] - 2026-12-29
 
 ### Fixed

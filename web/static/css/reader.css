@@ -85,6 +85,9 @@ body.chat-hidden .chat { display: none; }
 .data-tables summary:hover { color: var(--color-accent-strong); }
 .data-tables .data-table-file { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-mono); color: var(--color-text-muted); }
 .data-tables table { display: block; max-width: 100%; overflow-x: auto; }
+/* No word is cut to fit the panel: the table scrolls sideways. The last column is the source, a sentence. */
+.data-tables th, .data-tables td { white-space: nowrap; overflow-wrap: normal; }
+.data-tables td:last-child { min-width: 180px; white-space: normal; }
 .retrieved th, .retrieved td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
 .retrieved-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 .meta { margin-top: calc(-1 * var(--space-2)); font-size: var(--text-xs); color: var(--color-text-muted); }
