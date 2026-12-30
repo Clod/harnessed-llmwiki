@@ -104,7 +104,7 @@ La pestaña **Datos** solo lee. Los archivos se editan con un editor de texto.
 ![La respuesta a «¿Cuánta proteína tienen las lentejas cada 100 g?»: «Las
 lentejas cocidas tienen 9,02 g de proteína por cada 100 g», con la fecha, la
 fuente y datasets/legumes.md, y el bloque abierto «Datos que recibió el modelo
-(4 filas)».](imagenes/04_2-cifra.png)
+(5 filas)».](imagenes/04_2-cifra.png)
 
 En el modo de recuperación previa, el código lee las filas que nombra la
 pregunta y se las pasa al modelo con las páginas. En el modo agente, el modelo

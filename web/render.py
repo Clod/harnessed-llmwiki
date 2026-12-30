@@ -497,6 +497,19 @@ def figure_marks(report) -> list[tuple[int, int, str, str]]:
 DATA_TABLE_HEADER = "| clave | metrica | valor | unidad | dims | as_of | fuente |"
 # The title line of that table, in English: "**3 dataset row(s)** for categoria='x':".
 _DATA_TABLE_TITLE = re.compile(r"\A\s*\*\*\d+ dataset row\(s\)\*\*[^\n]*\n")
+# The line with the basis of the values, before the table: "Values per 100 g.".
+_DATA_TABLE_BASIS = re.compile(r"^Values per (?P<basis>[^\n]+)\.$", re.MULTILINE)
+# What the reader sees in place of each column name of `DATA_TABLE_HEADER`, in the same order.
+_DATA_TABLE_LABELS = (N_("Name"), N_("Measure"), N_("Value"), N_("Unit"), N_("Detail"), N_("Date"), N_("Source"))
+
+
+def _label_data_table(body: str) -> str:
+    """A dataset table with its column names and its basis line in the language of the interface.
+
+    Only the screen changes: the model received the names of the data contract."""
+    header = "| " + " | ".join(_(label) for label in _DATA_TABLE_LABELS) + " |"
+    body = _DATA_TABLE_BASIS.sub(lambda match: _("Values per %(basis)s.", basis=match["basis"]), body)
+    return body.replace(DATA_TABLE_HEADER, header)
 
 
 def data_tables_html(context: Iterable) -> str:
@@ -505,7 +518,8 @@ def data_tables_html(context: Iterable) -> str:
     `context` is the `ContextPassage` list of the answer (`Message.context`). A passage
     is a dataset table when its page is a dataset file and its text holds the header
     row `DATA_TABLE_HEADER`: a data tool return or a row block that pre-retrieval
-    injected. A table that came twice is shown once. Empty string when there is none.
+    injected. A table that came twice is shown once. The column names and the basis line
+    are in the language of the interface (`_label_data_table`). Empty string when there is none.
     """
     seen: set[tuple[str, str]] = set()
     tables: list[tuple[str, str]] = []
@@ -523,7 +537,7 @@ def data_tables_html(context: Iterable) -> str:
     title = html.escape(ngettext("Data the model received (%(n)s row)",
                                  "Data the model received (%(n)s rows)", rows))
     parts = [f"<p class=\"data-table-file\">{html.escape(page)}</p>"
-             + sanitize_html(markdown.markdown(body, extensions=["tables"]))
+             + sanitize_html(markdown.markdown(_label_data_table(body), extensions=["tables"]))
              for page, body in tables]
     return f'<details class="data-tables"><summary>{title}</summary>{"".join(parts)}</details>'
 
