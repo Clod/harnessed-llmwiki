@@ -11,6 +11,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-30
+
 ### Fixed
 
 - **The data table under an answer has readable columns.** The block "Data the model received"
@@ -24,6 +26,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   turn now runs in the server until it ends, and the screen shows its progress on the return.
 - **A question asked during the verification of the previous answer is kept.** The end of the
   verification replaced it with the previous answer.
+
+### Added
+
+- **An overview diagram in the READMEs.** The section "How it works" opens with one image of the
+  ingestion, the query with its checks, and the use.
 
 ## [0.9.1] - 2026-12-29
 
@@ -2678,7 +2685,8 @@ Initial public release — a local-first, agentic LLM-wiki.
 - **Local-first & provider-agnostic** — runs on-device against any
   OpenAI-compatible endpoint; split chat/ingestion models via `.env`.
 
-[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.1...master
+[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.2...master
+[0.9.2]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.7.0...v0.8.0
