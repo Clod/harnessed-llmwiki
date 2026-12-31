@@ -15,6 +15,7 @@ the figure is the right one for the sentence that holds it. Limits:
   - an integer from 0 to `MAX_COUNT` with no unit is a count and is not checked;
   - the authorised set is permissive: a number of any passage read authorises the
     figure, even when the passage speaks of another thing;
+  - the unit is not compared: "500 mg" in a source authorises "500 g" in the answer;
   - a computed figure (a sum, a difference) is unsupported unless a tool computed it.
 
 Pure module: no I/O, no model call.
@@ -94,6 +95,11 @@ _CURRENCY = "|".join(sorted(CURRENCY_WORDS, key=len, reverse=True))
 _UNIT_BEFORE = re.compile(rf"(?:\$|\b(?:{_CURRENCY}))\s*$", re.I)
 _UNIT_AFTER = re.compile(rf"\s*(?:%|(?:{_CURRENCY})\b)", re.I)
 _MEASURE_AFTER = re.compile(rf"[ \t\u00a0]+(?:{'|'.join(sorted(MEASURE_UNITS, key=len, reverse=True))})(?!\w)", re.I)
+# A unit that touches the number: `60d` in a data file, `500mg` in a page. A unit of one
+# letter counts only in lower case: "5G" and "10M" are not grams nor metres.
+_ATTACHED_UNIT = re.compile(
+    rf"(?:(?i:{'|'.join(sorted((u for u in MEASURE_UNITS if len(u) > 1), key=len, reverse=True))})"
+    rf"|[dh{''.join(u for u in MEASURE_UNITS if len(u) == 1)}])(?![\w\\]|\.\w)")
 
 # Precision of the arithmetic of the rounding rule; the default of 28 digits can overflow
 # on a very long token.
@@ -181,10 +187,11 @@ def _candidates(token: str) -> tuple[Decimal, ...]:
 
 def _touches_name(text: str, start: int, end: int) -> bool:
     """True when a letter, `_`, `/` or `\\` touches the token: a file name, an
-    identifier or a path, not a figure."""
+    identifier or a path, not a figure. A unit after the number (`60d`) does not count."""
     def blocks(char: str) -> bool:
         return char.isalpha() or char in "_/\\"
-    return (start > 0 and blocks(text[start - 1])) or (end < len(text) and blocks(text[end]))
+    return (start > 0 and blocks(text[start - 1])) or (
+        end < len(text) and blocks(text[end]) and not _ATTACHED_UNIT.match(text, end))
 
 
 def _has_unit(text: str, start: int, end: int) -> bool:
@@ -195,7 +202,7 @@ def _has_unit(text: str, start: int, end: int) -> bool:
 def _is_year(text: str, start: int, end: int) -> bool:
     """True when the token, an integer with no unit of `_has_unit`, is a year alone."""
     return (end - start == 4 and FIRST_YEAR <= int(text[start:end]) <= LAST_YEAR
-            and not _MEASURE_AFTER.match(text, end))
+            and not _MEASURE_AFTER.match(text, end) and not _ATTACHED_UNIT.match(text, end))
 
 
 def _spans(text: str) -> list[tuple[int, int]]:
@@ -211,7 +218,7 @@ def figures_in(text: str, skip: Iterable[tuple[int, int]] = ()) -> list[Figure]:
 
     A token is not a figure when it is part of a URL, a link target, an ordered-list
     marker or a date; when it is a year alone or a count (an integer from 0 to
-    `MAX_COUNT`) with no unit; or when a letter, `_`, `/` or `\\` touches it. A `$`
+    `MAX_COUNT`) with no unit; or when a letter that is not a unit, `_`, `/` or `\\` touches it. A `$`
     before the token and a `%` after it belong to the figure.
     """
     skip = list(skip)

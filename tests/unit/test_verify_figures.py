@@ -4,9 +4,12 @@ which values authorise them and how each figure is classified. No model, no netw
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
+from domain.chat.dataset_tools import format_rows_as_table
+from domain.datasets.source import LocalMarkdownSource
 from domain.verify.figures import (
     CURRENCY_WORDS,
     EXACT,
@@ -17,6 +20,8 @@ from domain.verify.figures import (
     check_figures,
     figures_in,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
 
 DATASET = (
     "**3 dataset row(s)** for categoria='tasas':\n\n"
@@ -81,6 +86,10 @@ def test_a_dollar_sign_before_and_a_percent_sign_after_belong_to_the_figure():
     "en 2020, 5 bancos",
     "las 3 opciones",                           # a count
     "2 bancos",
+    "a 7d",                                     # a count, as "a 7 días"
+    "el archivo bono-60d.md",                   # a unit inside a name
+    "la clave id_60d",
+    "la red 15G y el modelo 40x",               # a letter that is not a unit
 ])
 def test_what_is_not_a_figure(answer):
     assert figures_in(answer) == []
@@ -99,6 +108,11 @@ def test_what_is_not_a_figure(answer):
     ("2000 días", "2000"),
     ("2000 m² de campo", "2000"),
     ("0%", "0%"),
+    ("a 75d", "75"),                            # a unit attached to the number
+    ("Toma 700mg.", "700"),
+    ("rinde 1.187,5kg/ha", "1.187,5"),
+    ("2000mg diarios", "2000"),                 # a quantity in the range of the years
+    ("250mL", "250"),
 ])
 def test_what_is_a_figure(answer, text):
     assert [f.text for f in figures_in(answer)] == [text]
@@ -156,6 +170,29 @@ def test_a_year_alone_in_a_source_is_read_like_any_number():
     assert Decimal(2024) in values(("p", "la ley de 2024"))
 
 
+@pytest.mark.parametrize("text, value", [
+    ("plazo=60d", 60), ("plazo: 24h", 24), ("porcion=100g", 100), ("500mg/día", 500), ("90días", 90), ("30d.", 30),
+])
+def test_a_number_with_its_unit_attached_authorises_its_value(text, value):
+    assert Decimal(value) in values(("datasets/x.md", text))
+
+
+@pytest.mark.parametrize("text", ["A3500", "bono-60d.md", "id_60d", "ruta/60d", "60d_x", "60days2", "60x", "3D", "5G", "10M"])
+def test_a_number_inside_a_name_gives_no_authorised_value(text):
+    assert values(("p", text)) == set()
+
+
+def test_the_terms_of_the_real_fixed_deposit_rates_are_supported():
+    """The answer gave the right rates, and its terms of 60, 90 and 365 days were marked as
+    figures without support: the data file writes them as `60d`."""
+    source = LocalMarkdownSource(ROOT / "examples" / "finanzas-argentinas" / "datasets")
+    table = format_rows_as_table("plazo_fijo", source.query("plazo_fijo"))
+    assert "plazo=60d" in table
+    answer = "- 60 días: 31,0 %\n- 90 días: 32,0 %\n- 180 días: 33,0 %\n- 365 días: 34,0 %\n- 75 días: 32,0 %"
+    report = check_figures(answer, [("datasets/plazo_fijo.md", table)])
+    assert [f.figure.text for f in report.unsupported()] == ["75"]
+
+
 def test_a_quantity_in_the_range_of_the_years_is_compared_with_the_source():
     source = [("/wiki/concepts/vitamina-c.md", "Los fumadores requieren 35 mg adicionales por día.")]
     report = check_figures("Un fumador tiene que sumar 2000 mg diarios.", source)
@@ -178,6 +215,9 @@ def test_a_quantity_in_the_range_of_the_years_is_compared_with_the_source():
     ("0%", ("p", "rinde 0.4"), [("0%", UNSUPPORTED)]),                           # zero never rounds
     ("13 bancos", ("p", "hay bancos"), [("13", UNSUPPORTED)]),
     ("5 dólares", ("p", "hay bancos"), [("5", UNSUPPORTED)]),
+    ("60d", ("p", "plazo de 60 días"), [("60", EXACT)]),
+    ("75d", ("p", "plazo=60d"), [("75", UNSUPPORTED)]),                          # an invented term
+    ("700mg", ("p", "dosis de 500 mg"), [("700", UNSUPPORTED)]),
 ])
 def test_each_figure_is_exact_rounded_or_unsupported(answer, source, expected):
     assert statuses(answer, source) == expected
