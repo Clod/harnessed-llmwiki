@@ -12,10 +12,14 @@ the figure is the right one for the sentence that holds it. Limits:
   - a number written in words ("tres", "un tercio") is not checked;
   - a date and a year alone are not checked; a number that a unit of `MEASURE_UNITS`
     follows ("2000 mg") is not a year;
-  - an integer from 0 to `MAX_COUNT` with no unit is a count and is not checked;
+  - an integer from 0 to `MAX_COUNT` with no `%`, `$` or currency next to it is a count and is
+    not checked, also with a unit of measure: "10 g" is not checked;
   - the authorised set is permissive: a number of any passage read authorises the
     figure, even when the passage speaks of another thing;
-  - the unit is not compared: "500 mg" in a source authorises "500 g" in the answer;
+  - the unit is compared only when the answer and every source that holds the number write
+    one of `UNIT_NAMES` next to it: "500 mg" does not authorise "500 g", and a source with a
+    bare 500 does. Only the units of `UNIT_SIZES` are converted: "500 mg" authorises "0.5 g",
+    and "7 days" does not authorise "1 week";
   - a computed figure (a sum, a difference) is unsupported unless a tool computed it.
 
 Pure module: no I/O, no model call.
@@ -53,6 +57,46 @@ MEASURE_UNITS = (
     "segundos", "minutos", "horas", "días", "semanas", "meses", "años",
     "seconds", "minutes", "hours", "days", "weeks", "months", "years",
 )
+
+# The names of each unit that the check compares. The names of one line are the same unit. In
+# common use "calorías" names the kilocalorie. Not here, because the word has more than one
+# meaning: "m" (metre, million, minute), "miles" (thousands in Spanish) and "$".
+UNIT_NAMES = (
+    ("%",),
+    ("ars", "pesos", "peso"),
+    ("usd", "dólares", "dólar", "dolares", "dolar", "dollars", "dollar"),
+    ("mcg", "µg", "μg", "microgramos", "micrograms"),
+    ("mg", "miligramos", "milligrams"),
+    ("g", "gramos", "grams"),
+    ("kg", "kilos", "kilogramos", "kilograms"),
+    ("toneladas", "tonnes", "tons"),
+    ("ml", "mililitros", "milliliters"),
+    ("l", "litros", "liters", "litres"),
+    ("mm", "milímetros", "millimeters"),
+    ("cm", "centímetros", "centimeters"),
+    ("metros", "meters", "metres"),
+    ("km", "kilómetros", "kilometers", "kilometres"),
+    ("cal", "kcal", "calorías", "kilocalorías", "calories"),
+    ("kj",),
+    ("ui", "iu"),
+    ("segundos", "seconds"),
+    ("minutos", "minutes"),
+    ("h", "horas", "hours"),
+    ("d", "días", "days"),
+    ("semanas", "weeks"),
+    ("meses", "months"),
+    ("años", "years"),
+)
+
+# The size of the units that the check converts, by the first name of their line in
+# `UNIT_NAMES`: the quantity they measure and how many of the smallest one they hold.
+UNIT_SIZES = {
+    "mcg": ("mass", Decimal(1)), "mg": ("mass", Decimal(10) ** 3), "g": ("mass", Decimal(10) ** 6),
+    "kg": ("mass", Decimal(10) ** 9), "toneladas": ("mass", Decimal(10) ** 12),
+    "ml": ("volume", Decimal(1)), "l": ("volume", Decimal(1000)),
+    "mm": ("length", Decimal(1)), "cm": ("length", Decimal(10)), "metros": ("length", Decimal(1000)),
+    "km": ("length", Decimal(10) ** 6),
+}
 
 EXACT, ROUNDED, UNSUPPORTED = "exact", "rounded", "unsupported"
 
@@ -101,6 +145,18 @@ _ATTACHED_UNIT = re.compile(
     rf"(?:(?i:{'|'.join(sorted((u for u in MEASURE_UNITS if len(u) > 1), key=len, reverse=True))})"
     rf"|[dh{''.join(u for u in MEASURE_UNITS if len(u) == 1)}])(?![\w\\]|\.\w)")
 
+# The unit written next to a number: "500 mg", "500mg", "41 %", "USD 500". A unit of one letter
+# counts only in lower case.
+_UNIT_OF = {name: names[0] for names in UNIT_NAMES for name in names}
+_WORDS = "|".join(sorted((n for n in _UNIT_OF if len(n) > 1), key=len, reverse=True))
+_LETTERS = "".join(n for n in _UNIT_OF if len(n) == 1 and n.isalpha())
+_WRITTEN_AFTER = re.compile(rf"[ \t\u00a0]*(%|(?:(?i:{_WORDS})|[{_LETTERS}])(?!\w))")
+# The unit of a column, at the end of its header: "Protein (g)".
+_COLUMN_UNIT = re.compile(r"\(([^()]+)\)$")
+_BARE_NUMBER = re.compile(r"[-+~]?\d+(?:[.,]\d+)*")
+_ROW_UNIT = re.compile(r"\b(?:unit|unidad)=([^,|\s]+)")
+_WRITTEN_BEFORE = re.compile(r"\b(USD|ARS)[ \t\u00a0]*\$?$", re.I)
+
 # Precision of the arithmetic of the rounding rule; the default of 28 digits can overflow
 # on a very long token.
 _CONTEXT = Context(prec=60)
@@ -112,21 +168,25 @@ class Figure:
 
     `text` is written as in the answer ("1.187,5", "12%", "$90,000"). `candidates`
     holds one value, or two when the separator is ambiguous ("1.200" is 1200 or 1.2).
+    `unit` is the unit written next to it, or None when there is none of `UNIT_NAMES`.
     """
 
     start: int
     end: int
     text: str
     candidates: tuple[Decimal, ...]
+    unit: str | None = None
 
 
 @dataclass(frozen=True)
 class Authorised:
     """A number the code accepts as the support of a figure, with its origin: the
-    `ContextPassage.page` it comes from, or "pregunta" for a message of the user."""
+    `ContextPassage.page` it comes from, or "pregunta" for a message of the user, and
+    the unit as the source writes it (None: no known unit)."""
 
     value: Decimal
     origin: str
+    unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -199,6 +259,30 @@ def _has_unit(text: str, start: int, end: int) -> bool:
     return bool(_UNIT_BEFORE.search(text[max(0, start - 16):start]) or _UNIT_AFTER.match(text, end))
 
 
+def _unit(text: str, start: int, end: int) -> str | None:
+    """The unit of `UNIT_NAMES` written next to the token, as the text writes it."""
+    after = _WRITTEN_AFTER.match(text, end)
+    if after:
+        return after.group(1)
+    before = _WRITTEN_BEFORE.search(text[max(0, start - 8):start])
+    return before.group(1) if before else None
+
+
+def _unit_name(unit: str | None) -> str | None:
+    """The first name of `unit` in `UNIT_NAMES`; None for no unit and for an unknown one."""
+    return _UNIT_OF.get((unit or "").lower())
+
+
+def _in_unit(item: Authorised, unit: str | None) -> Decimal | None:
+    """The value of `item` in `unit`. As it is when one of the two units is unknown or both are
+    the same, and None when they differ and cannot be converted."""
+    source, wanted = _unit_name(item.unit), _unit_name(unit)
+    if source is None or wanted is None or source == wanted:
+        return item.value
+    (kind, size), (other_kind, other_size) = (UNIT_SIZES.get(n, (n, Decimal(1))) for n in (source, wanted))
+    return _CONTEXT.divide(_CONTEXT.multiply(item.value, size), other_size) if kind == other_kind else None
+
+
 def _is_year(text: str, start: int, end: int) -> bool:
     """True when the token, an integer with no unit of `_has_unit`, is a year alone."""
     return (end - start == 4 and FIRST_YEAR <= int(text[start:end]) <= LAST_YEAR
@@ -237,7 +321,7 @@ def figures_in(text: str, skip: Iterable[tuple[int, int]] = ()) -> list[Figure]:
                 continue
         first = start - 1 if start > 0 and text[start - 1] == "$" else start
         last = end + 1 if end < len(text) and text[end] == "%" else end
-        figures.append(Figure(first, last, text[first:last], candidates))
+        figures.append(Figure(first, last, text[first:last], candidates, _unit(text, start, end)))
     return figures
 
 
@@ -247,22 +331,25 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def _tokens_of(text: str) -> list[Decimal]:
-    """Every number of `text`, except the numbers of a name and of a date."""
+def _tokens_of(text: str) -> list[tuple[Decimal, str | None]]:
+    """Every number of `text` with its unit, except the numbers of a name and of a date."""
     dates = [m.span() for pattern in _DATES for m in pattern.finditer(text)]
-    values: list[Decimal] = []
+    values: list[tuple[Decimal, str | None]] = []
     for match in _TOKEN.finditer(text):
         if not _touches_name(text, *match.span()) and not _overlaps(*match.span(), dates):
-            values.extend(_candidates(match.group()))
+            unit = _unit(text, *match.span())
+            values.extend((value, unit) for value in _candidates(match.group()))
     return values
 
 
-def _numbers_of(text: str) -> list[Decimal]:
-    """Every number of `text` with the rule of the separators, except the tool-return
+def _numbers_of(text: str) -> list[tuple[Decimal, str | None]]:
+    """Every number of `text`, with its unit, by the rule of the separators, except the tool-return
     metadata (the row count `**N dataset row(s)**` of a dataset table and the columns
     `as_of`, `al fecha` and `fuente`) and the dates. Of a dataset table (header with `valor` and
-    `as_of`) only the columns `valor` and `dims` count."""
-    values: list[Decimal] = []
+    `as_of`) only the columns `valor` and `dims` count, and the unit of `valor` is in the column
+    `unidad` or in `dims` ("unit=mg"). In any other table, a cell that holds only a number has
+    the unit of its header ("Protein (g)")."""
+    values: list[tuple[Decimal, str | None]] = []
     header: list[str] | None = None
     for line in text.splitlines():
         if not line.strip().startswith("|"):
@@ -276,8 +363,14 @@ def _numbers_of(text: str) -> list[Decimal]:
         if header is None:
             header = [c.lower() for c in cells]
         is_dataset = "valor" in header and "as_of" in header
+        row = dict(zip(header, cells, strict=False))
         for index, cell in enumerate(cells):
             name = header[index] if index < len(header) else ""
+            if is_dataset and name == "valor":
+                in_dims = _ROW_UNIT.search(row.get("dims", ""))
+                cell = f"{cell} {row.get('unidad') or (in_dims.group(1) if in_dims else '')}"
+            elif not is_dataset and _BARE_NUMBER.fullmatch(cell) and (column := _COLUMN_UNIT.search(name)):
+                cell = f"{cell} {column.group(1)}"
             if (name in DATASET_VALUE_COLUMNS) if is_dataset else (name not in NON_VALUE_COLUMNS):
                 values.extend(_tokens_of(cell))
     return values
@@ -287,13 +380,14 @@ def authorised_values(sources: Iterable[tuple[str, str]]) -> list[Authorised]:
     """The authorised values of `sources`, a sequence of `(origin, text)`.
 
     Every number of every text except the dates, with every candidate of an ambiguous separator, as an
-    absolute value. A value that several texts hold appears once, with the origin of
-    the first text in the order of `sources`.
+    absolute value. A value that several texts hold with the same unit appears once, with
+    the origin of the first text in the order of `sources`.
     """
-    seen: dict[Decimal, Authorised] = {}
+    seen: dict[tuple[Decimal, str | None], Authorised] = {}
     for origin, text in sources:
-        for value in _numbers_of(text):
-            seen.setdefault(value.copy_abs(), Authorised(value.copy_abs(), origin))
+        for value, unit in _numbers_of(text):
+            key = value.copy_abs(), _unit_name(unit)
+            seen.setdefault(key, Authorised(value.copy_abs(), origin, unit))
     return list(seen.values())
 
 
@@ -319,28 +413,36 @@ def _gap(candidate: Decimal, authorised: Decimal) -> Decimal:
 def _classify(figure: Figure, authorised: Sequence[Authorised], tolerance: float) -> FigureFinding:
     limit = Decimal(str(tolerance))
     matches: dict[str, list[tuple[Decimal, Authorised]]] = {EXACT: [], ROUNDED: []}
-    for candidate in figure.candidates:
-        for item in authorised:
-            if candidate == item.value:
-                matches[EXACT].append((_gap(candidate, item.value), item))
-            elif (item.value != 0 and _rounds_to(candidate, item.value)
-                  and abs(candidate - item.value) / abs(item.value) <= limit):
-                matches[ROUNDED].append((_gap(candidate, item.value), item))
-    for status in (EXACT, ROUNDED):
-        if matches[status]:
-            return FigureFinding(figure, status, min(matches[status], key=lambda pair: pair[0])[1])
     nearest, best = None, None
     for candidate in figure.candidates:
         for item in authorised:
-            gap = _gap(candidate, item.value)
+            value = _in_unit(item, figure.unit)
+            if value is None:
+                # The same number with another unit is what the user has to see in the tooltip.
+                gap = _gap(candidate, item.value)
+            else:
+                gap = _gap(candidate, value)
+                if candidate == value:
+                    matches[EXACT].append((gap, item))
+                elif (value != 0 and _rounds_to(candidate, value)
+                      and abs(candidate - value) / abs(value) <= limit):
+                    matches[ROUNDED].append((gap, item))
+                elif candidate == item.value:
+                    gap = Decimal(0)
             if best is None or gap < best:
                 nearest, best = item, gap
+    for status in (EXACT, ROUNDED):
+        if matches[status]:
+            return FigureFinding(figure, status, min(matches[status], key=lambda pair: pair[0])[1])
     return FigureFinding(figure, UNSUPPORTED, nearest)
 
 
 def check_figures(answer: str, sources: Iterable[tuple[str, str]], *,
                   skip: Iterable[tuple[int, int]] = (), tolerance: float = 0.05) -> FigureReport:
     """Classify every figure of `answer` outside the spans `skip`.
+
+    A figure and an authorised value whose units are known and differ match only after the
+    conversion of `UNIT_SIZES`.
 
     exact:       a candidate equals an authorised value.
     rounded:     a candidate equals an authorised value rounded to the precision the

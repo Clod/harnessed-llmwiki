@@ -480,8 +480,9 @@ def figure_title(finding) -> str:
     """The tooltip of an unsupported figure: the nearest authorised value and where it comes from."""
     if finding.nearest is None:
         return _("No data supports this figure")
+    value = " ".join(filter(None, (format_value(finding.nearest.value), finding.nearest.unit)))
     return _("No data supports this figure; the nearest value is %(value)s (%(origin)s)",
-             value=format_value(finding.nearest.value), origin=_origin_label(finding.nearest.origin))
+             value=value, origin=_origin_label(finding.nearest.origin))
 
 
 def figure_marks(report) -> list[tuple[int, int, str, str]]:

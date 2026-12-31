@@ -223,6 +223,62 @@ def test_each_figure_is_exact_rounded_or_unsupported(answer, source, expected):
     assert statuses(answer, source) == expected
 
 
+NUTRIENTS = (
+    "| clave | metrica | valor | unidad | dims | as_of | fuente |\n|---|---|---|---|---|---|---|\n"
+    "| Whole milk | calcium | 113.0 | mg | fdc_id=171265 | 2018-04-01 | USDA |\n"
+    "| Whole milk | energy | 61.0 | kcal | fdc_id=171265 | 2018-04-01 | USDA |\n"
+)
+
+
+RECOMMENDED = (
+    "| clave | metrica | valor | unidad | dims | as_of | fuente |\n|---|---|---|---|---|---|---|\n"
+    "| Adults | amount | 1000.0 |  | nutrient=calcium, unit=mg | 2023-09-14 | NIH |\n"
+)
+MEAL = "| Group | Recommended amount (mg) |\n|---|---|\n| Adults | 1000 |\n"
+
+
+@pytest.mark.parametrize("answer, source, expected", [
+    ("500 g", "dosis de 500 mg", UNSUPPORTED),
+    ("500 miligramos", "dosis de 500mg", EXACT),            # two names of one unit
+    ("113 g de calcio", NUTRIENTS, UNSUPPORTED),            # the unit is in the column `unidad`
+    ("113 mg de calcio", NUTRIENTS, EXACT),
+    ("unos 110 g", NUTRIENTS, UNSUPPORTED),                 # a rounded figure too
+    ("61 calorías", NUTRIENTS, EXACT),                      # common use for kcal
+    ("60 meses", "plazo=60d", UNSUPPORTED),
+    ("1180 dólares", "cotiza a 1180 ARS", UNSUPPORTED),
+    ("USD 1180", "cotiza a 1180 pesos", UNSUPPORTED),
+    ("$1180", "cotiza a 1180 dólares", EXACT),              # `$` names no currency
+    ("30 días", "| plazo |\n|---|\n| 30 |", EXACT),         # no unit in the source
+    ("el valor es 500", "dosis de 500 mg", EXACT),          # no unit in the answer
+    ("500 g", "dosis de 500 mg, porción de 500 g", EXACT),  # one source agrees
+    ("20 a 30 días", "de 20 a 30 meses", UNSUPPORTED),
+    ("0,5 g", "dosis de 500 mg", EXACT),                    # the units of `UNIT_SIZES` are converted
+    ("2.3 g of sodium", "less than 2,300 milligrams", EXACT),
+    ("unos 2,3 g", "dosis de 2310 mg", ROUNDED),
+    ("2.4 g of sodium", "less than 2,300 milligrams", UNSUPPORTED),
+    ("1500 ml", "botella de 1,5 litros", EXACT),
+    ("15 mg", "dosis de 15 mcg", UNSUPPORTED),
+    ("14 días", "plazo de 14 semanas", UNSUPPORTED),
+    ("1000 g", RECOMMENDED, UNSUPPORTED),                   # the unit is in `dims`
+    ("1000 mg", RECOMMENDED, EXACT),
+    ("1000 g", MEAL, UNSUPPORTED),                          # the unit is in the header
+    ("1000 mg", MEAL, EXACT),
+    ("500 g", "la red 500 G", EXACT),                       # a capital letter is not a unit
+    ("500 g", "500 días", UNSUPPORTED),
+    ("500 g", "500 lıtros", EXACT),                         # an unusual letter: no known unit
+])
+def test_a_figure_with_another_unit_is_unsupported(answer, source, expected):
+    """«500 g» passed when the data said "500 mg"."""
+    assert [s for _, s in statuses(answer, ("p", source))][-1] == expected
+
+
+def test_the_nearest_value_of_a_wrong_unit_shows_the_unit_of_the_source():
+    [finding] = check_figures("Tiene 113 g.", [("datasets/dairy.md", NUTRIENTS)]).findings
+    assert (finding.nearest.value, finding.nearest.unit) == (Decimal("113.0"), "mg")
+    [finding] = check_figures("2.4 g", [("p", "less than 2,300 milligrams")]).findings
+    assert (finding.nearest.value, finding.nearest.unit) == (Decimal(2300), "milligrams")
+
+
 def test_the_motivating_case_an_invented_one_percent_is_unsupported():
     peso = DATASET.replace("1187.5", "34.5").replace("41.84", "36.2").replace("0.4", "33.9")
     answer = "las tasas en dólares suelen ser mucho menores, a menudo por debajo del 1% anual"
