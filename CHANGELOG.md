@@ -11,6 +11,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Changed
+
+- **The figure check compares the units.** The data said "500 mg", an answer said "500 g", and
+  nothing marked it, because the check compared only the number. A figure is now without support
+  when every text that holds its number writes another known unit next to it. A number with no
+  known unit in the data still supports the figure, and so does a converted mass, volume or
+  length ("0.5 g"). A whole number from 0 to 12 is still not checked. The tooltip of a
+  marked figure shows the unit of the nearest value.
+
 ### Fixed
 
 - **A correct term in days is not marked as a figure without support.** The user asked for the

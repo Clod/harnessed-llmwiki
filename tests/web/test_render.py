@@ -353,6 +353,17 @@ def test_the_title_names_the_nearest_value_with_the_separators_of_the_language()
     assert figure_marks(None) == []
 
 
+def test_the_tooltip_of_a_figure_with_another_unit_shows_the_unit_of_the_data():
+    from decimal import Decimal
+
+    from domain.verify.figures import Authorised, Figure, FigureFinding, FigureReport
+
+    finding = FigureFinding(Figure(0, 3, "113", (Decimal(113),), "g"), "unsupported",
+                            Authorised(Decimal("113.0"), "datasets/dairy.md", "mg"))
+    ((_a, _b, _css, title),) = figure_marks(FigureReport((finding,)))
+    assert title == "Ningún dato respalda esta cifra; el valor más cercano es 113 mg (datasets/dairy.md)"
+
+
 def test_a_list_right_after_a_paragraph_is_rendered_as_a_list():
     html = render("Sus rasgos principales son:\n- **Plazo mínimo de 180 días.**\n- **Precancelación:** desde el día 30.")
     assert "<p>Sus rasgos principales son:</p>" in html

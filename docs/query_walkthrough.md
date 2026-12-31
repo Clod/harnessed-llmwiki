@@ -186,6 +186,9 @@ Two other mechanisms compare the answer with the text:
 - **`C_FIGURES`** compares each number written with digits with the numbers of the
   passages, of the advisory table and of the questions. A number in words, a date
   or a year alone is not checked. A number with a unit of measure (`2000 mg`) is not a year.
+  When the answer and the data write a known unit (`UNIT_NAMES`, `base/domain/verify/figures.py`),
+  the units have to agree: "500 mg" in the data supports "0.5 g" and does not support "500 g".
+  A whole number from 0 to 12 is not checked, also with a unit of measure.
 
 For a wiki of fairy tales, a misremembered ending harms nobody, and the range of
 questions the agent answers is worth having. Part 2 is about a wiki where a wrong
