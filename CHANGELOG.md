@@ -11,6 +11,14 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A correct term in days is not marked as a figure without support.** The user asked for the
+  rates of the fixed deposits, and the answer marked "60 días", "90 días" and "365 días",
+  although the data has those terms. The data file writes them as `60d`, and the figure check
+  did not read a number with its unit attached. It now reads it, in the data and in the answer:
+  an invented "700mg", which nothing marked, is now a figure without support.
+
 ## [0.9.2] - 2026-12-30
 
 ### Fixed
