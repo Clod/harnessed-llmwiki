@@ -138,7 +138,11 @@ def repair_wiki(
         report.results.append(result)
         icon = "✅" if result.success and result.action != "skipped" else \
                "⏭️" if result.action == "skipped" else "❌"
-        _cb(f"  {icon} [{issue.check}] {result.action}: {result.message}")
+        # `M_` and not an f-string: a result message that is a `Message` is then
+        # translated by the web interface. No placeholder is named `message`: that
+        # is the name of the first parameter of `web.i18n.gettext`.
+        _cb(M_("  %(icon)s [%(check)s] %(action)s: %(detail)s", icon=icon,
+               check=issue.check, action=result.action, detail=result.message))
 
     _cb(f"🏁 {report.summary()}")
     return report

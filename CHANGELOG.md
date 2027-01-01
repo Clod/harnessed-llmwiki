@@ -28,6 +28,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   their audit, downloads them as CSV or JSON Lines and deletes them. Going back to a point of
   the wiki does not change `[conversations]`, and a copy of an example wiki leaves the record out.
 
+### Fixed
+
+- **Lint and repair keeps the pages that no page links to.** A user saved a chat answer as a
+  page, pressed «Run Wiki Lint & Repair», and the page was gone. The repair deleted every
+  concept page without a link from another page. It now keeps the page, and the console names
+  it: the user can link it from another page or delete it in the Read tab.
+
 ## [0.9.3] - 2027-01-01
 
 ### Changed

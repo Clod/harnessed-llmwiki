@@ -3184,8 +3184,8 @@ msgid "Run Wiki Lint & Repair"
 msgstr "Revisar y reparar la wiki"
 
 #: web/templates/maintain.html
-msgid "Review and repair every page of the wiki? The repair can rewrite and delete pages."
-msgstr "¿Revisar y reparar todas las páginas de la wiki? La reparación puede reescribir y borrar páginas."
+msgid "Review and repair every page of the wiki? The repair can rewrite pages."
+msgstr "¿Revisar y reparar todas las páginas de la wiki? La reparación puede reescribir páginas."
 
 #: web/templates/maintain.html
 msgid ""
@@ -5432,6 +5432,11 @@ msgstr "✅ Listo: %(file)s (%(pages)s páginas, %(chunks)s fragmentos%(counts)s
 msgid "🔍 data-gap scan: reviewing %(n)s concept title(s)"
 msgstr "🔍 Búsqueda de huecos de datos: revisando %(n)s título(s) de concepto"
 
+#: base/domain/repair/actions.py
+#, python-format
+msgid "Kept %(page)s: no other page links to it. Link it from another page, or delete it in the Read tab."
+msgstr "Se conserva %(page)s: ninguna otra página la enlaza. Enlazala desde otra página, o borrala en la pestaña Leer."
+
 #: base/domain/repair/runner.py
 msgid "✅ No issues to repair."
 msgstr "✅ No hay problemas para reparar."
@@ -5440,6 +5445,11 @@ msgstr "✅ No hay problemas para reparar."
 #, python-format
 msgid "🔧 Repairing %(n)s issue(s)..."
 msgstr "🔧 Reparando %(n)s problema(s)..."
+
+#: base/domain/repair/runner.py
+#, python-format
+msgid "  %(icon)s [%(check)s] %(action)s: %(detail)s"
+msgstr "  %(icon)s [%(check)s] %(action)s: %(detail)s"
 
 #: base/domain/rollback/revert.py
 #, python-format
@@ -5771,4 +5781,7 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ msgstr ""
 #~ "La configuración de la wiki (<code>wiki_config.toml</code>, con sus "
 #~ "listas de vocabulario) vuelve a la de ese punto."
+
+#~ msgid "Review and repair every page of the wiki? The repair can rewrite and delete pages."
+#~ msgstr "¿Revisar y reparar todas las páginas de la wiki? La reparación puede reescribir y borrar páginas."
 

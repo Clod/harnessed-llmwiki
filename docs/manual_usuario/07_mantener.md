@@ -44,7 +44,7 @@ confirmación, y en una wiki corre una sola operación por vez. La consola
 |---|---|---|---|
 | Páginas de resumen | **Regenerar las páginas de resumen** | escribe de nuevo la página de resumen de cada documento, con el texto ya extraído. Los cambios hechos a mano en esas páginas se pierden. Las páginas de concepto no cambian | sí |
 | Verificar páginas | **Verificar todas las páginas** | comprueba cada oración de cada página contra el texto de sus documentos. El texto de las páginas no cambia | no: solo el verificador local |
-| Lint y reparación | **Revisar y reparar la wiki** | revisa todas las páginas de la wiki y repara los problemas que encuentra, como un enlace a una página que no existe. La reparación puede reescribir y borrar páginas | sí |
+| Lint y reparación | **Revisar y reparar la wiki** | revisa todas las páginas de la wiki y repara los problemas que encuentra, como un enlace a una página que no existe. La reparación puede reescribir páginas | sí |
 | Páginas obsoletas | **Conservar la página**, uno por página | quita la marca de obsoleta de esa página. Su texto no cambia | no |
 | Páginas obsoletas | **Borrar N páginas obsoletas** | borra las páginas marcadas como obsoletas | no |
 | Vectores de los fragmentos | **Calcular los vectores** | calcula el vector de cada fragmento que no lo tiene. El título del panel cuenta los fragmentos con vector y el total | no: solo el modelo local que calcula los vectores |

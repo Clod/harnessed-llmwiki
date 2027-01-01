@@ -319,7 +319,7 @@ llmwiki/
 │       │   ├── runner.py               # test_reading, test_ingestion, test_vision, temporary_wiki
 │       │   └── assets/                 # the pattern PDF of each language and its 14 data
 │       ├── repair/
-│       │   ├── actions.py              # 9 repair functions (the report-only checks have none)
+│       │   ├── actions.py              # 8 repair functions and repair_orphan, which only reports
 │       │   ├── report.py               # RepairResult, RepairReport
 │       │   └── runner.py               # repair_wiki()
 │       ├── rollback/                    # go back to an earlier point of a wiki (§7.7)
