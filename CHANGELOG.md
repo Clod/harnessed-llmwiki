@@ -11,6 +11,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.9.3] - 2027-01-01
+
 ### Changed
 
 - **The figure check compares the units.** The data said "500 mg", an answer said "500 g", and
@@ -2746,7 +2748,8 @@ Initial public release — a local-first, agentic LLM-wiki.
 - **Local-first & provider-agnostic** — runs on-device against any
   OpenAI-compatible endpoint; split chat/ingestion models via `.env`.
 
-[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.2...master
+[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.3...master
+[0.9.3]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.8.0...v0.9.0
