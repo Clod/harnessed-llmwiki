@@ -33,6 +33,7 @@ from pydantic_ai.messages import ModelMessage
 
 from domain.chat.guardrail import is_tool_result
 from domain.extensions import roles
+from domain.i18n import get_locale
 
 if TYPE_CHECKING:
     from domain.verify.models import ContextPassage
@@ -479,3 +480,64 @@ def looks_cited(text: str) -> bool:
     document, so matching only ``.md`` would miss it and read as uncited.
     """
     return any(marker in (text or "") for marker in _CITATION_MARKERS)
+
+
+# ── the answer for another screen ────────────────────────────────────────────
+
+# The openings of the notes about the wiki pages, up to the names of the pages.
+_PAGE_NOTES = tuple(
+    [variant.split("{names}", 1)[0]
+     for notes in (_INJECTED_NOTE, _INJECTED_EXTRA) for variants in notes.values() for variant in variants]
+    + [f"{label}: " for before, after, _ in _CITED_LINE.values() for label in (before, after)]
+    + [note for notes in TABLE_NOTE.values() for note in notes]
+)
+# "Referencia: x.md", "**Fuentes:** x.docx, y.md": a label at the start of a line, and the rest.
+_LABELLED = re.compile(r"^[\s>*_\-]*(?:referencias?|references?|fuentes?|sources?)\b[^:]{0,40}:[*_]*(?P<rest>.+)$",
+                       re.IGNORECASE)
+_SEPARATOR = re.compile(r"[,;]|\s+(?:y|e|and)\s+")
+_WIKI_LINK = re.compile(r"(?P<image>!?)\[(?P<text>[^\]\n]*)\]\((?!https?://|mailto:)[^)\n]*\)")
+_PARENTHESES = re.compile(r"[ \t]*(?<!\])\((?P<inside>[^()\n]+)\)")
+
+
+def _names_only_files(text: str, *, spaces: bool) -> bool:
+    """True if `text` is a list of file names of the wiki, linked or not, and nothing else.
+
+    A file name can have spaces, and so can a sentence that ends with one. With `spaces`
+    False, a name with a word in lower case is not taken as a file name: "(30 días según
+    caucion.md)" says more than the name of a file, and "(12 Cauciones.docx)" does not."""
+    items = [item.strip(" \t*_`") for item in _SEPARATOR.split(text.strip().rstrip("."))]
+    for item in items:
+        name = item.split("](", 1)[1].rstrip(")") if item.startswith("[") and "](" in item else item
+        if "://" in name or not name.lower().endswith(_CITATION_MARKERS):
+            return False
+        if not spaces and " " in name and any(word[0].islower() for word in name.split()):
+            return False
+    return True
+
+
+# The warning of an answer that comes from a source document, for that same reader.
+_CLIENT_WARNING = {
+    get_locale("es").tier2_warning.strip(): "> ⚠️ Conviene verificar esta respuesta antes de usarla.",
+    get_locale("en").tier2_warning.strip(): "> ⚠️ Please verify this answer before you use it.",
+}
+
+
+def without_wiki_references(answer: str) -> str:
+    """`answer` for a reader who does not see the wiki, such as the user of a chatbot.
+
+    The lines that name files of the wiki go, written by the code or by the model, and so
+    does the note on who wrote the figures. A link to the wiki becomes its text. The warning
+    of an answer that comes from a source document stays, in words that do not name the
+    wiki. These stay as they are: a source outside the wiki ("Fuente: bcra.gob.ar"), a link
+    to the web and any other warning. The rest of the text does not change."""
+    for warning, shown in _CLIENT_WARNING.items():
+        answer = answer.replace(warning, shown)
+    kept = []
+    for line in answer.split("\n"):
+        labelled = _LABELLED.match(line)
+        if line.startswith(_PAGE_NOTES) or (labelled and _names_only_files(labelled["rest"], spaces=True)):
+            continue
+        line = _WIKI_LINK.sub(lambda m: "" if m["image"] else m["text"], line)
+        kept.append(_PARENTHESES.sub(
+            lambda m: "" if _names_only_files(m["inside"], spaces=False) else m[0], line))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()

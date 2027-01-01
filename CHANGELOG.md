@@ -11,6 +11,16 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+### Added
+
+- **An answers API.** A company has a chatbot and wants it to answer with the content of a
+  wiki, and the web interface gives the answer only as HTML. `scripts/api_server.py` serves one
+  wiki over HTTP: `POST /v1/answers` returns the answer of the pre-retrieval mode as JSON, with
+  its refusal cause, its sources, its figures without support and its tokens. It requires a
+  key (`LLMWIKI_API_KEY`), limits the questions per minute (`LLMWIKI_API_RATE`) and keeps the
+  conversations in memory. The answer is written for the user of the chatbot: it does not name
+  the wiki, its files or its tools. Guide: [Answers API](docs/api_server.md).
+
 ## [0.9.3] - 2027-01-01
 
 ### Changed

@@ -19,6 +19,7 @@ from domain.chat.refusal import (
     Refusal,
     RefusalCause,
     fixed_sentence,
+    for_client,
     is_refusal,
     names_refusal,
     order_suggestions,
@@ -26,6 +27,7 @@ from domain.chat.refusal import (
     roster_suggestions,
     search_suggestions,
     without_fixed_sentence,
+    without_suggestions,
 )
 
 DEMO = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "wikis" / "finanzas-argentinas"
@@ -340,3 +342,39 @@ def test_the_search_suggests_only_pages_whose_title_shares_a_stem_with_the_quest
     assert module.search_suggestions("db", "¿Cuál es la capital de Francia?", "es") == []
     text = render(Refusal(RefusalCause.NOT_IN_ROSTER), "es")
     assert "potencialmente relacionados" not in text and text.endswith("[índice de la wiki](/wiki/index.md).")
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("cause", list(RefusalCause))
+@pytest.mark.parametrize("suggestions", [[], [("Aforo", "/wiki/concepts/aforo.md"), ("BYMA", "/wiki/concepts/byma.md")]])
+def test_a_refusal_without_its_suggestions_keeps_the_cause(cause, suggestions, language):
+    model_text = f"{fixed_sentence(language)}\n\nThe text describes something else."
+    full = Refusal(cause, term="bitcoin", document="a.pdf", model_text=model_text, suggestions=suggestions)
+    text = without_suggestions(render(full, language))
+    assert "/wiki/" not in text and "Aforo" not in text and is_refusal(text)
+    if cause is RefusalCause.MODEL:
+        assert text == model_text
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("cause", list(RefusalCause))
+@pytest.mark.parametrize("suggestions", [[], [("Aforo", "/wiki/concepts/aforo.md")]])
+def test_a_refusal_for_the_client_does_not_speak_of_the_system(cause, suggestions, language):
+    """The user of a chatbot read «No encontré la respuesta en el texto que recibí de la wiki»."""
+    for model_text in (None, fixed_sentence(language)):
+        full = Refusal(cause, term="bitcoin", document="a.pdf", model_text=model_text, suggestions=suggestions)
+        text = for_client(render(full, language), cause, language)
+        assert text and "\n" not in text
+        for word in ("wiki", "model", "document", "a.pdf", "texto", "text ", "página", "page", "Aforo"):
+            assert word not in text
+
+
+@pytest.mark.parametrize(("rest", "shown"), [
+    ("Una caución es un préstamo.",
+     "No tengo información para responder esa pregunta.\n\nUna caución es un préstamo."),
+    ("No tengo información sobre quién la inventó.", "No tengo información sobre quién la inventó."),
+])
+def test_the_text_of_the_model_after_its_fixed_sentence_reaches_the_client_once(rest, shown):
+    text = render(Refusal(RefusalCause.MODEL, model_text=f"{fixed_sentence('es')}\n\n{rest}",
+                          suggestions=[("Aforo", "/wiki/concepts/aforo.md")]), "es")
+    assert for_client(text, RefusalCause.MODEL, "es") == shown

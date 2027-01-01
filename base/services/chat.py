@@ -312,7 +312,7 @@ async def chat_turn_with_context(
     wiki: Wiki, agents: ChatAgents, messages: Sequence[Any], *,
     mode: str, conversation_id: str | None = None, open_page: str | None = None,
     sentence_verifier: bool = False, relevance_check: str = "none",
-    search: str = retrieval.LEXICAL, embedder: Embedder | None = None,
+    search: str = retrieval.LEXICAL, embedder: Embedder | None = None, directive: str = "",
 ) -> ChatResult:
     """Answer the last message of `messages` in the pre-retrieval or agent mode.
 
@@ -325,6 +325,9 @@ async def chat_turn_with_context(
     pre-retrieval mode, a Tier-2 answer then skips the containment check (Q_IS_GROUNDED).
     `relevance_check` chooses how the pre-retrieval mode checks that the injected wiki
     pages answer the question (`domain/chat/relevance.py`); the agent mode ignores it.
+    `directive` is an instruction on how to write the answer, which the pre-retrieval mode
+    puts at the end of the prompt, after the instruction on the citation marks. The agent
+    mode ignores it.
 
     Each mode runs its two workflows (`domain/chat/workflow/`). The pre-retrieval
     mode runs them in `pre_retrieval_answer`. The agent mode runs here the input
@@ -349,7 +352,7 @@ async def chat_turn_with_context(
 
         async def run_agent(prompt, history):
             result = await agents.agent_pre_retrieval.run(
-                prompt, deps=wiki.db_path, message_history=history,
+                f"{prompt}\n\n{directive}" if directive else prompt, deps=wiki.db_path, message_history=history,
             )
             tokens.add(result)
             ran.append(result.all_messages())

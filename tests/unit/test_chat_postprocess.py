@@ -9,6 +9,7 @@ hold under multi-turn priming:
 Uses real pydantic_ai message/part classes, like test_chat_guardrail.py.
 """
 
+import pytest
 from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
@@ -17,6 +18,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 
+from domain.chat import postprocess
 from domain.chat.postprocess import (
     advisory_table,
     answer_with_table,
@@ -435,3 +437,69 @@ def test_the_verification_replaces_the_note_below_a_labelled_reference_of_the_mo
     assert after.endswith("Aparentemente no usadas: byma.md. Una página cuenta como usada si el "
                           "verificador juzga que dice lo mismo que al menos una oración de la "
                           "respuesta, con una seguridad de 0,5 o más en una escala de 0 a 1.")
+
+
+# ── without_wiki_references: the answer for a reader who does not see the wiki ──────────
+
+PROSE = "La caución es un préstamo garantizado."
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("pages", [["byma.md"], ["byma.md", "aforo.md"]])
+def test_every_note_of_the_code_about_the_pages_goes(language, pages):
+    """Built with the functions that write the notes, so a note that changes breaks this."""
+    label = "Referencia" if language == "es" else "Reference"
+    for text in (
+        postprocess.mark_injected(PROSE, pages, language),
+        postprocess.mark_injected(f"{PROSE}\n\n{label}: caucion.md", pages, language),
+        postprocess.mark_injected(f"{PROSE}\n\n{label}: {pages[0]}", pages, language),
+        postprocess.mark_cited(PROSE, [f"/wiki/concepts/{p}" for p in pages], pages, language),
+        postprocess.resolve_cited(postprocess.mark_cited(PROSE, pages, pages, language), pages, language)[0],
+    ):
+        assert text != PROSE
+        assert postprocess.without_wiki_references(text) == PROSE
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    (f"{PROSE}\n\nReferencia: caucion.md", PROSE),
+    (f"{PROSE}\n\n**Fuentes:** 12 Cauciones Bursátiles.docx, [BYMA](/wiki/concepts/byma.md) y aforo.md.", PROSE),
+    ("La caución (12 Cauciones Bursátiles.docx) es corta (byma.md, aforo.md).", "La caución es corta."),
+    ("Ver [Cauciones](/wiki/concepts/cauciones.md) y [Aforo](aforo.md).", "Ver Cauciones y Aforo."),
+    ("Antes.\n\n![esquema](../images/x.png)\n\nDespués.", "Antes.\n\nDespués."),
+])
+def test_the_names_of_the_files_of_the_wiki_go(text, expected):
+    assert postprocess.without_wiki_references(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "Fuente: bcra.gob.ar",
+    "Fuente: byma.com.ar (vía herramienta tasa_caucion, datos de 2026-06-25).",
+    "Referencia: los plazos van de 1 a 120 días.",
+    "Dura 7 días (30 días según caucion.md).",
+    "Ver el [comunicado](https://www.bcra.gob.ar/a.pdf) del BCRA (en inglés).",
+    "| opción | fuente |\n|---|---|\n| caucion | byma.com.ar |",
+    "> ⚠️ Conviene verificar esta respuesta antes de usarla.",
+])
+def test_what_the_reader_needs_stays(text):
+    assert postprocess.without_wiki_references(f"{PROSE}\n\n{text}") == f"{PROSE}\n\n{text}"
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("prose", ["Rinde 5 %.", "Hay tres opciones."])
+def test_the_note_on_who_wrote_the_figures_goes_and_the_table_stays(prose, language):
+    table = "| opción | fuente |\n|---|---|\n| caucion | byma.com.ar |"
+    messages = [_tool_return("estimar_alternativas", table)]
+    text = answer_with_table(prose, messages, language)
+    assert text != f"{prose}\n\n{table}"
+    assert postprocess.without_wiki_references(text) == f"{prose}\n\n{table}"
+
+
+@pytest.mark.parametrize(("language", "shown"), [
+    ("es", "> ⚠️ Conviene verificar esta respuesta antes de usarla."),
+    ("en", "> ⚠️ Please verify this answer before you use it."),
+])
+def test_the_warning_of_a_source_document_stays_without_naming_the_wiki(language, shown):
+    from domain.i18n import get_locale
+
+    answer = f"{PROSE}\n\n{get_locale(language).tier2_warning}"
+    assert postprocess.without_wiki_references(answer) == f"{PROSE}\n\n{shown}"
