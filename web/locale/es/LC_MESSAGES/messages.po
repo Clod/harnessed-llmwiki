@@ -111,11 +111,11 @@ msgstr "La búsqueda vectorial no está instalada. Se instala desde Mantener, en
 
 #: web/deps.py
 msgid ""
-"The Python of this server does not load SQLite extensions, so the vector search cannot run. The manual gives the "
-"remedy."
+"The Python of this server does not load SQLite extensions, so the vector search cannot run. Chapter 7 of Help gives "
+"the remedy."
 msgstr ""
 "El Python de este servidor no carga extensiones de SQLite, así que la búsqueda vectorial no puede funcionar. El "
-"manual da el remedio."
+"capítulo 7 de la Ayuda da el remedio."
 
 #: web/deps.py
 msgid "The fragments of this wiki have no vectors yet. Compute them from Maintain, in “Vectors of the fragments”."
@@ -593,6 +593,14 @@ msgstr "Esa conversación no existe."
 msgid "The data file does not exist."
 msgstr "El archivo de datos no existe."
 
+#: web/routes/help.py
+msgid "That chapter does not exist."
+msgstr "Ese capítulo no existe."
+
+#: web/routes/help.py web/routes/pages.py web/routes/web_page.py
+msgid "The image does not exist."
+msgstr "La imagen no existe."
+
 #: web/routes/history.py
 msgid "⏪ Restoring the pages of "
 msgstr "⏪ Restaurando las páginas de "
@@ -893,10 +901,6 @@ msgstr "Documento fuente"
 #: web/routes/pages.py
 msgid "The document is empty."
 msgstr "El documento está vacío."
-
-#: web/routes/pages.py web/routes/web_page.py
-msgid "The image does not exist."
-msgstr "La imagen no existe."
 
 #: web/routes/pages.py
 #, python-format
@@ -2632,6 +2636,14 @@ msgstr "Ver y editar la configuración de la wiki: el asistente, la recuperació
 msgid "Settings"
 msgstr "Configuración"
 
+#: web/templates/base.html web/templates/help.html
+msgid "Help"
+msgstr "Ayuda"
+
+#: web/templates/base.html
+msgid "Open the chapter of the manual about this screen, in a new tab"
+msgstr "Abrir en otra pestaña el capítulo del manual sobre esta pantalla"
+
 #: web/templates/base.html
 msgid "Interface language"
 msgstr "Idioma de la interfaz"
@@ -2745,6 +2757,18 @@ msgstr "Cuerpo de la página"
 #: web/templates/edit.html
 msgid "Body of the page in Markdown"
 msgstr "Cuerpo de la página en Markdown"
+
+#: web/templates/help.html
+msgid "Chapters"
+msgstr "Capítulos"
+
+#: web/templates/help.html
+msgid "The manual is not in this installation."
+msgstr "El manual no está en esta instalación."
+
+#: web/templates/help.html
+msgid "Read the manual on GitHub"
+msgstr "Leer el manual en GitHub"
 
 #: web/templates/history.html
 msgid ""
@@ -5764,6 +5788,15 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 #~ "La wiki todavía no tiene historial. Aparece con la primera"
 #~ " ingesta, o no existe si la variable <code>WIKI_AUTOCOMMIT</code> "
 #~ "está en 0."
+
+#~ msgid ""
+#~ "The Python of this server does not load SQLite extensions,"
+#~ " so the vector search cannot run. The manual gives the"
+#~ " remedy."
+#~ msgstr ""
+#~ "El Python de este servidor no carga extensiones de SQLite,"
+#~ " así que la búsqueda vectorial no puede funcionar. El "
+#~ "manual da el remedio."
 
 #~ msgid ""
 #~ "The configuration of the wiki (<code>wiki_config.toml</code>, with its"

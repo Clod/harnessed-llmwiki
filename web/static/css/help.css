@@ -1,0 +1,20 @@
+/* Help: the list of chapters on the left, the open chapter on the right; each scrolls on its own. */
+.help-screen { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--index-w) minmax(0, 1fr);
+               grid-template-rows: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
+.help-list, .help-chapter { overflow: auto; background: var(--color-bg); border: var(--border); border-radius: var(--radius-lg); }
+.help-list { padding: var(--space-3); }
+.help-list ol, .help-list ul { list-style: none; margin: 0; padding: 0; }
+.help-list ul { padding-left: var(--space-3); }
+.help-list a { display: block; padding: var(--space-1) var(--space-2); border-radius: var(--radius);
+               color: var(--color-text-secondary); text-decoration: none; }
+.help-list a:hover { color: var(--color-text); background: var(--color-surface); }
+.help-list a[aria-current="page"] { background: var(--color-selected); color: var(--color-text); font-weight: var(--weight-semibold); }
+.help-list ul a { font-size: var(--text-xs); }
+.help-chapter { padding: var(--space-5); }
+.help-chapter .prose { margin: 0 auto; overflow-wrap: break-word; }
+
+@media (max-width: 900px) {
+  .help-screen { display: flex; flex-direction: column; flex: none; }
+  .help-list, .help-chapter { overflow: visible; }
+  .help-chapter { padding: var(--space-3); overflow-x: auto; }
+}

@@ -26,11 +26,13 @@ code { font: var(--text-xs) var(--font-mono); }
 .tabs a:hover { color: var(--color-text); background: var(--color-surface); }
 .tabs a[aria-current="page"] { background: var(--color-bg); border-color: var(--color-selected-border); color: var(--color-text);
                                font-weight: var(--weight-semibold); }
-.bar-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+/* The right side takes the space the tabs leave; its smallest width does not count the model name. */
+.bar-right { flex: 1 1 0; min-width: min-content; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .bar-model { font: var(--text-xs) var(--font-mono); color: var(--color-text-muted);
-             /* A long model name, with the Spanish tabs, broke the header in two rows at 1440 px;
-                the full name is in the title. */
-             max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+             /* The name gets the space that is left, up to 140 px: a long one, with the Spanish tabs,
+                broke the header in two rows. The full name is in the title. */
+             flex: 1 1 0; width: 0; max-width: 140px; text-align: right;
+             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-crumb { color: var(--color-text-muted); }
 
 /* The interface-language switch, "EN | ES": two buttons in the right of the header, the current one pressed. */

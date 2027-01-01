@@ -66,8 +66,9 @@ las páginas que solo ellos respaldaban
 ## El historial de una página
 
 **Historial**, en la barra de una página de la pestaña **Leer**, lista los
-puntos que cambiaron esa página. Cada punto muestra la página tal como estaba en
-ese punto, y la compara con el texto actual.
+puntos que cambiaron esa página. **Ver esta versión** abre la página tal como
+estaba en ese punto, solo para leer. Ahí, **Comparar con la versión actual**
+muestra las líneas que cambiaron desde entonces.
 
 ## Ejemplo
 
@@ -87,17 +88,20 @@ el chatbot y con qué textos. Tiene solo las preguntas de la [API de
 respuestas](../servidor_api.md): las conversaciones de la pestaña **Leer** no se registran.
 
 La sección aparece cuando el registro está activo ([capítulo 10](10_configuracion.md)) o tiene
-conversaciones.
+conversaciones. Con el registro apagado y sin conversaciones, la pestaña no la muestra. También
+aparece cuando un valor de `[conversations]` no es válido: un aviso dice que la API de respuestas
+no va a arrancar, y por qué.
 
 - **La lista.** Una fila por conversación, la más reciente primero: la fecha del último mensaje,
   el código de usuario, la primera pregunta, y las cantidades de respuestas, de negativas y de
-  cifras sin respaldo.
-- **Filtros.** El código de usuario exacto, un texto de una pregunta o de una respuesta, y un
-  rango de fechas. Pulsar **Filtrar**.
-- **La auditoría.** Pulsar una pregunta. La página muestra la auditoría de la conversación,
-  como la de una conversación del chat, y además el código de usuario, la fecha, el modelo, la
-  versión de llmwiki, el punto de la wiki y la respuesta que recibió el chatbot. La lista de
-  temas es la del día de la respuesta. Los diagramas son los de la versión instalada.
+  cifras sin respaldo. «sin código» indica que el chatbot no envió ninguno. La lista tiene 50
+  conversaciones por página: **Anterior** y **Siguiente** cambian de página.
+- **Filtros.** **Código de usuario** es el código exacto. **Texto** busca en las preguntas y en
+  las respuestas, sin distinguir mayúsculas. **Desde** y **Hasta** incluyen los dos días. El texto
+  y las fechas se aplican a una misma pregunta con su respuesta. Pulsar **Filtrar**. **Quitar los
+  filtros** vuelve a la lista completa.
+- **La auditoría.** Pulsar una pregunta abre la auditoría de esa conversación, con los datos del
+  registro ([capítulo 11](11_trazas.md#la-auditoría-de-una-conversación-registrada)).
 - **Borrar.** **Borrar** en una fila borra una conversación. Con un código de usuario filtrado,
   **Borrar todas las conversaciones de este código** borra todas las de ese código. Las dos
   acciones piden una confirmación, y ninguna se puede deshacer.

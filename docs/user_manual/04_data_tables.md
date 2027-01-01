@@ -101,7 +101,7 @@ point «datasets: data files edited by hand» ([chapter 9](09_history.md)).
    the rows the model received with the figure of the answer.
 
 ![The answer to «How much protein do lentils have per 100 g?»: «Lentils,
-cooked, have 9.02 g of protein per 100 g, as of 2018-04-01», with the source
+cooked, contain 9.02 g of protein per 100 g (as of 2018-04-01, …)», with the source
 and datasets/legumes.md, and the open block «Data the model received (5
 rows)».](images/04_2-figure.png)
 
@@ -114,7 +114,7 @@ question took ([chapter 11](11_tracing.md)).
 
 The screenshot shows the question «How much protein do lentils have per 100 g?»
 in the wiki `nutrition`, in the pre-retrieval mode. The answer gives «9.02 g of
-protein per 100 g, as of 2018-04-01», and cites `datasets/legumes.md`. The row
+protein per 100 g», with the date 2018-04-01, and cites `datasets/legumes.md`. The row
 `Lentils, cooked` of the file above holds `9.02` in the column `protein`.
 
 ## What a data table does not do

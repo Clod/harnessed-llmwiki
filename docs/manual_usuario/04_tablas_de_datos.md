@@ -123,7 +123,7 @@ muestra cuál de los dos caminos siguió una pregunta
 
 La captura muestra la pregunta «¿Cuánta proteína tienen las lentejas cada 100
 g?» en la wiki `nutricion`, en el modo de recuperación previa. La respuesta da
-«9,02 g de proteína por cada 100 g», con la fecha 2018-04-01, y cita
+«9,02 g de proteína por cada 100 g», con la fecha «abril de 2018», y cita
 `datasets/legumes.md`. La fila `Lentejas cocidas` del archivo de arriba tiene
 `9.02` en la columna `protein`.
 

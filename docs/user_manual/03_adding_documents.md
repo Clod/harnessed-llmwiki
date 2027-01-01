@@ -83,6 +83,10 @@ when it removed hidden text, and lists the lines that read like an instruction.
 Clicking the number of a line selects it in the editor. The warnings do not find
 every case. The protection is the reading of the text before ingesting it.
 
+The editor also counts the hidden text, in a line that reads «N passages that
+the page hid from its visitors were removed», where N is a number. A click on
+the line lists the passages.
+
 **Images.** A line such as `[Image not included: Intake by age]` takes the place
 of each image that has a description. The user can write there the figure that a
 chart shows, or delete the line.
@@ -93,7 +97,8 @@ on.
 
 1. In the editor, click **Show the images of the page**. The application
    downloads the images and shows them in a grid. None is selected.
-2. Tick the images to keep. **Select all** and **Deselect all** change every
+2. Tick the images to keep. The heading «Images of the page» counts the
+   selected ones. **Select all** and **Deselect all** change every
    image at once. Clicking a thumbnail opens the image at its full size: an image
    can also carry a written instruction for the model.
 3. Click **Ingest the page**. The selected images are saved next to the source,

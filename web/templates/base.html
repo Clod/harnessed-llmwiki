@@ -33,8 +33,9 @@
       <a href="/w/{{ wiki_id }}/history" {% if section == 'history' %}aria-current="page"{% endif %} title="{{ _('See the points of the wiki and go back to an earlier one') }}">{{ _("History") }}</a>
       <a href="/w/{{ wiki_id }}/settings" {% if section == 'settings' %}aria-current="page"{% endif %} title="{{ _('See and edit the settings of the wiki: the assistant, the pre-retrieval and the verification') }}">{{ _("Settings") }}</a>
     </nav>
-    {% else %}<span class="bar-crumb">/ wikis</span>{% endif %}
+    {% else %}<span class="bar-crumb">/ {% if section == 'help' %}{{ _("Help") }}{% else %}wikis{% endif %}</span>{% endif %}
     <div class="bar-right">{% block bar_right %}{% endblock %}
+      {% if section != 'help' %}<a class="btn btn-sm help-link" target="_blank" rel="noopener" href="/help/{{ help_chapter(help_section | default(section | default(none))) }}" title="{{ _('Open the chapter of the manual about this screen, in a new tab') }}">{{ _("Help") }}</a>{% endif %}
       <form class="lang-switch" method="post" action="/lang" aria-label="{{ _('Interface language') }}">
         <input type="hidden" name="next" value="{{ current_url(request) }}">
         {% for code, name in languages.items() %}<button class="lang-btn" name="lang" value="{{ code }}" lang="{{ code }}" title="{{ name }}"{% if code == get_language() %} aria-pressed="true"{% endif %}>{{ code | upper }}</button>{% endfor %}

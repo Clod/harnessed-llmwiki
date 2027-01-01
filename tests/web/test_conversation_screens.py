@@ -157,6 +157,16 @@ def test_the_audit_of_a_recorded_conversation_is_the_one_of_its_messages(client,
     assert "37" in html and "Respuesta que recibió el chatbot" in html
 
 
+def test_help_opens_the_chapter_of_each_screen_of_the_record(client, log):
+    add(log, "c1")
+    chapter = re.compile(r'help-link"[^>]*href="/help/(\d+)"')
+    audit = client.get(f"{BASE}/conversations/c1").text
+    assert chapter.findall(audit) == ["11"]
+    assert re.search(rf'<a href="{HISTORY}" aria-current="page"', audit), "the tab is still History"
+    assert chapter.findall(client.get(HISTORY).text) == ["9"]
+    assert chapter.findall(filtered(client, user=CODE)) == ["9"]
+
+
 def test_the_audit_does_not_change_the_conversation_of_the_reading_screen(client, log, tales):
     add(log, "c1")
     html = client.get(f"{BASE}/conversations/c1").text

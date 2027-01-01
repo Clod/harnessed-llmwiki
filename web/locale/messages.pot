@@ -108,8 +108,8 @@ msgstr ""
 
 #: web/deps.py
 msgid ""
-"The Python of this server does not load SQLite extensions, so the vector search cannot run. The manual gives the "
-"remedy."
+"The Python of this server does not load SQLite extensions, so the vector search cannot run. Chapter 7 of Help gives "
+"the remedy."
 msgstr ""
 
 #: web/deps.py
@@ -580,6 +580,14 @@ msgstr ""
 msgid "The data file does not exist."
 msgstr ""
 
+#: web/routes/help.py
+msgid "That chapter does not exist."
+msgstr ""
+
+#: web/routes/help.py web/routes/pages.py web/routes/web_page.py
+msgid "The image does not exist."
+msgstr ""
+
 #: web/routes/history.py
 msgid "⏪ Restoring the pages of "
 msgstr ""
@@ -869,10 +877,6 @@ msgstr ""
 
 #: web/routes/pages.py
 msgid "The document is empty."
-msgstr ""
-
-#: web/routes/pages.py web/routes/web_page.py
-msgid "The image does not exist."
 msgstr ""
 
 #: web/routes/pages.py
@@ -2560,6 +2564,14 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: web/templates/base.html web/templates/help.html
+msgid "Help"
+msgstr ""
+
+#: web/templates/base.html
+msgid "Open the chapter of the manual about this screen, in a new tab"
+msgstr ""
+
 #: web/templates/base.html
 msgid "Interface language"
 msgstr ""
@@ -2670,6 +2682,18 @@ msgstr ""
 
 #: web/templates/edit.html
 msgid "Body of the page in Markdown"
+msgstr ""
+
+#: web/templates/help.html
+msgid "Chapters"
+msgstr ""
+
+#: web/templates/help.html
+msgid "The manual is not in this installation."
+msgstr ""
+
+#: web/templates/help.html
+msgid "Read the manual on GitHub"
 msgstr ""
 
 #: web/templates/history.html

@@ -8,9 +8,10 @@ abrir las páginas una por una. La pestaña **Mantener** encuentra esos problema
 y los repara, página por página o para la wiki entera.
 
 ![La pestaña Mantener de la wiki nutricion: la línea de configuración con el
-modelo, el servidor, Java, LibreOffice, OCR y «Verificador NLI Instalado», los
-paneles «Páginas de resumen», «Verificar páginas», «Lint y reparación»,
-«Páginas obsoletas · 0» e «Índice de la wiki», y la consola
+modelo, el servidor, Java, LibreOffice, OCR, «Verificador NLI Instalado» y
+«Búsqueda vectorial Instalado», los paneles «Páginas de resumen», «Verificar
+páginas», «Lint y reparación», «Páginas obsoletas · 0», «Vectores de los
+fragmentos · 92/92» e «Índice de la wiki», y la consola
 «Progreso».](imagenes/07_1-mantener.png)
 
 ## La línea de configuración
@@ -74,7 +75,8 @@ está obsoleta.
 ## Revisar y reparar la wiki entera
 
 1. Abrir la pestaña **Mantener**.
-2. Pulsar **Revisar y reparar la wiki**, y seguir la consola.
+2. Pulsar **Revisar y reparar la wiki**, después **Revisar y reparar**, y seguir
+   la consola.
 3. Cuando el panel muestra páginas obsoletas, pulsar cada título para leer la
    página. Editar la página si tiene texto del documento borrado, y pulsar
    **Conservar la página**. Editarla no quita la marca.
@@ -177,9 +179,9 @@ La barra de una página en la pestaña **Leer** actúa solo sobre esa página:
 - **Verificar** comprueba cada oración de la página contra sus documentos. Una
   oración que ningún documento respalda recibe un fondo de color, y el texto
   emergente de una oración respaldada nombra su documento.
-- **Borrar** borra la página después de una confirmación. Los enlaces a la
-  página se quitan, y la página queda en el historial. Las páginas `index`,
-  `overview` y `log` no se pueden borrar.
+- **Borrar** pide una confirmación, y **Borrar la página** borra la página. Los
+  enlaces a la página se quitan, y la página queda en el historial. Las páginas
+  `index`, `overview` y `log` no se pueden borrar.
 
 Una página obsoleta tiene un botón más, **Conservar la página**, en el aviso
 encima de su texto. Hace lo mismo que el botón de la pestaña **Mantener**.

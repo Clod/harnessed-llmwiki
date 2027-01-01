@@ -21,6 +21,7 @@ from domain.verify.verifier import Verifier
 from web import i18n
 from web.deps import status_label
 from web.i18n import _
+from web.manual import chapter_of
 from web.routes import (
     audit,
     chat,
@@ -36,6 +37,7 @@ from web.routes import (
     vocabulary,
     web_page,
 )
+from web.routes import help as help_screen
 from web.routes import settings as wiki_settings
 from web.settings import WebSettings
 from web.state import AgentsFactory, AppState, UnknownWiki
@@ -137,7 +139,7 @@ def make_templates() -> Jinja2Templates:
     templates.env.globals.update(languages=i18n.LANGUAGES, status_label=status_label, get_language=i18n.get_language, current_url=current_url,
                                  unprocessed_sources=unprocessed_sources,
                                  nested_sources=nested_sources,
-                                 removed_sources=removed_sources)
+                                 removed_sources=removed_sources, help_chapter=chapter_of)
     return templates
 
 
@@ -170,7 +172,7 @@ def create_app(settings: WebSettings | None = None, *, agents_factory: AgentsFac
     app.state.templates = make_templates()
     app.mount("/static", RevalidatedStaticFiles(directory=str(_HERE / "static")), name="static")
     for module in (picker, pages, chat, audit, conversations, ingest, history, relations, wiki_settings, vocabulary, datasets, tools, lang,
-                   web_page):
+                   web_page, help_screen):
         app.include_router(module.router)
     app.include_router(web_page.images_router)
 

@@ -280,6 +280,7 @@ def conversation_audit(request: Request, wiki_id: str, conversation_id: str, sta
     selected, last = readable[-1] if readable else (0, None)
     context = page_context(state, wiki_id, "", section="history")
     context.update(
+        help_section="audit",   # the tab is History, and the chapter is the one of the audit page
         turns=turns, selected=selected, n=selected, diagrams=turn_diagrams(last) if last else [],
         mode_labels=list(dict.fromkeys(MODE_LABELS[m.mode] for _n, m in readable if m.mode in MODE_LABELS)),
         conversation_id=conversation_id, audit_base=f"/w/{wiki_id}/conversations/{conversation_id}",
