@@ -16,10 +16,12 @@ toda la wiki · 13».](imagenes/05_1-vocabulario.png)
 
 - **Padrón**: los nombres que cubre la wiki. Salen de cuatro lugares: las
   categorías y las claves de las tablas de datos, los títulos de las páginas de
-  concepto, y los temas que declaran las páginas. Cada nombre muestra su origen,
-  como «tema de página» o «clave de dataset». En el modo
-  Recuperación previa con la búsqueda por palabras, una pregunta que no nombra
-  ninguno se rechaza. Las búsquedas vectorial e híbrida buscan igual ([capítulo
+  concepto, y los temas que declaran las páginas. Cada nombre muestra su origen:
+  «dataset», «clave de dataset», «página» o «tema de página». Un clic en un
+  nombre abre su página o su tabla de datos, y el campo «Buscar en el padrón…»
+  filtra los nombres. En el modo Recuperación previa con la búsqueda por
+  palabras, una pregunta que no nombra ninguno se rechaza. Las búsquedas
+  vectorial e híbrida buscan igual ([capítulo
   2](02_hacer_preguntas.md#las-tres-búsquedas)). El padrón solo se lee: cambia
   con las páginas y con las tablas de datos.
 - **Alias**: los otros nombres de cada nombre del padrón. Un alias marcado
@@ -31,7 +33,16 @@ toda la wiki · 13».](imagenes/05_1-vocabulario.png)
   los vuelve a escribir, y el chat no los usa.
 - **Preguntas sobre toda la wiki**: expresiones como «este wiki» o «cada» que
   marcan una pregunta sobre la wiki entera. Una pregunta así recibe el panorama
-  general y el índice de la wiki en lugar de unas pocas páginas.
+  general y el índice de la wiki en lugar de unas pocas páginas. La lista
+  empieza con las expresiones del idioma de la wiki. **Agregar** y **Quitar** la
+  cambian, y el primer cambio escribe la lista entera en `wiki_config.toml`.
+- **Pedidos de cálculo**: expresiones que marcan el pedido de un cálculo. El
+  panel aparece solo cuando lo usa un paquete de dominio habilitado, como en la
+  wiki `finanzas-argentinas` ([capítulo 6](06_paquetes_de_dominio.md)).
+
+Encima de los paneles, «Hallazgos de la revisión del vocabulario» lista los
+problemas que el código encontró en las listas. El bloque aparece solo cuando
+hay alguno.
 
 ## Agregar un alias
 
@@ -52,7 +63,9 @@ nombre equivocado hace que el chat responda sobre otra cosa.
    uno manual.
 
 Un alias descartado pasa al panel «Alias descartados», y la ingesta siguiente no
-lo vuelve a proponer. **Volver a aceptar** lo devuelve a los alias.
+lo vuelve a proponer. **Volver a aceptar** anula el descarte. El alias vuelve
+enseguida al panel «Alias», salvo que haya corrido una ingesta después del
+descarte. En ese caso, vuelve cuando una ingesta lo propone otra vez.
 
 ## Dejar un tema afuera
 

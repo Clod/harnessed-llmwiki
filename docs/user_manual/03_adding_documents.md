@@ -49,7 +49,12 @@ needs a Java runtime, and an office file also needs LibreOffice. The tab
    «Sources» lists the new document when the ingestion ends.
 
 A file with a format the wiki does not read, or with an invalid name, is refused
-with a line in the console.
+with a line in the console. The last line of the console counts the refused
+files: «🏁 Ingestion: 1 ingested, 0 skipped, 0 failed, 2 refused».
+
+A file with the name of a document the wiki already has replaces that document.
+The console says «♻️ … — replaced the previous version», and the ingestion writes
+its summary page again.
 
 ## Add a web page
 
@@ -61,8 +66,11 @@ before the ingestion.
 2. In the panel «Add documents», write the address under «Or add a web page» and
    click **Read page**. An editor opens with the main text of the page, without
    its menus and advertising. Nothing is saved yet.
-3. Read the text and edit it. The preview at the right follows the changes.
-4. Click **Ingest the page**. The text is saved in `sources/` as a Markdown
+3. Read the text and edit it. The preview at the right follows the changes. The
+   field **Title** gives the name of the source file.
+4. Optionally, tick **Full repair with the model, slower** or **Verify the
+   generated pages**. Both boxes do the same as in the upload form.
+5. Click **Ingest the page**. The text is saved in `sources/` as a Markdown
    file, and its ingestion is the one of any other document. **Cancel** saves
    nothing.
 
@@ -117,11 +125,12 @@ The scan runs these steps in order:
    is no longer in `sources/` is deleted from the wiki, with every page that only
    that document supported. The console names each one: «🗑 … is no longer in
    sources/: deleted with N page(s)».
-2. Lists the candidate files. The scan walks `sources/` and its subfolders,
-   and keeps the files of the formats the wiki reads. The scan skips a file or a
-   folder whose name starts with a dot. The scan also skips an image that a
+2. Lists the candidate files. The scan reads the files that are directly in
+   `sources/`, and keeps the ones of the formats the wiki reads. The scan skips a
+   file whose name starts with a dot. The scan also skips an image that a
    Markdown file of `sources/` shows. That image is a figure of the Markdown
-   file, not a document of its own.
+   file, not a document of its own. The console names the documents of the
+   subfolders, which the scan does not read.
 3. Ingests each candidate that needs it. A file is ingested when it is new,
    when its contents changed, or when its last ingestion failed. An unchanged
    file is skipped with the line «⏭ … — already up to date», and costs no call to
@@ -137,8 +146,8 @@ The scan runs these steps in order:
 6. Verifies the pages, only with **Verify the generated pages** ticked. The
    text of the pages does not change.
 
-The console ends with one line of counts: «🏁 Scan complete — ingested: N,
-skipped: N, failed: N».
+The console ends with one line of counts: «🏁 Scan: N ingested, N skipped, N
+failed».
 
 ## What an ingestion writes
 
@@ -166,24 +175,34 @@ point before its first `ingest:` commit ([chapter 9](09_history.md)).
   document: a page does not record which sentence came from which document. The
   same removal runs when the user opens the wiki, and a notice above the page
   names each removed document.
-- **A file renamed in `sources/`.** The wiki knows a document by its path under
-  `sources/`. For the scan, a renamed file is a removed file and a new file. Step
+- **A file renamed in `sources/`.** The wiki knows a document by its file
+  name. For the scan, a renamed file is a removed file and a new file. Step
   1 deletes the document of the old name with its pages, and step 3 ingests the
   file under the new name, with calls to the model. A rename is worth its cost
   only when the new name matters.
 - **A file whose ingestion failed.** The scan tries the file again at every run.
   A failure often comes from the setup, not from the file: a missing Java
   runtime, or a scanned PDF with no OCR engine. Correct the setup and scan again.
+  The line «The PDF could not be read: the file may be damaged or protected by a
+  password» points to the file: replace it with a copy that opens.
 
 ## Delete a document
 
 1. In the table «Sources», click **Delete** in the row of the document.
 2. To also remove the file, tick **Also remove file from sources/** in the
    confirmation. Without that box, the next scan ingests the file again.
-3. Confirm. The console shows each step: the summary page deleted, the pages
-   that cite the document marked stale, and the file removed.
+3. Click **Delete the source**. The console names each page it changes, and the
+   file it removes.
 
-The tab **Maintain** deletes the stale pages ([chapter 7](07_maintaining.md)).
+The deletion treats the pages of the document in two ways:
+
+- **The summary page and the pages that cite only that document** are deleted,
+  with the links to them.
+- **The pages that also cite another document** stay. They are marked stale, and
+  stop citing the deleted document. They can still hold text that came from it.
+
+The tab **Maintain** lists the stale pages, to keep them or delete them
+([chapter 7](07_maintaining.md)).
 
 ## Example
 
@@ -196,6 +215,9 @@ pages such as Calcium and Vitamin D.
 ## What ingestion does not do
 
 - **Watch the folder.** A file copied into `sources/` waits until the user scans.
+- **Read the subfolders of `sources/`.** When a wiki opens with a document in a
+  subfolder, a notice names it: «1 file in a subfolder of sources/ is not read:
+  reports/2025.md. Move it to sources/ to ingest it.»
 - **Ingest in parallel.** The upload form and the scan ingest the files one after
   the other. Each file calls the model to rewrite `overview.md`, and makes its own
   commit: fifty new files mean fifty rewrites of the overview. From Python, a

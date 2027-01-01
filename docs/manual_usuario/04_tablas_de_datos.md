@@ -70,8 +70,11 @@ inglés.
 
 1. Escribir el archivo, con sus ajustes y su tabla. Guardarlo como
    `datasets/<categoría>.md` dentro de la carpeta de la wiki.
-2. Abrir la pestaña **Datos** y comprobar que el archivo aparece en la lista. Un
-   archivo con ajustes inválidos no aparece.
+2. Abrir la pestaña **Datos** y comprobar que el archivo no tiene ninguna marca.
+   La marca «no válido» significa que el chat no usa el archivo. La marca
+   «incompleto» significa que el chat lo usa sin algunos valores. Un clic en el
+   archivo muestra cada razón, como «fecha no válida «abril 2018» (se espera
+   AAAA-MM-DD)».
 3. Abrir la pestaña **Ingestar** y pulsar **Escanear sources/**. El escaneo
    genera los otros nombres de los términos nuevos, para revisarlos en la
    pestaña **Vocabulario** ([capítulo 5](05_vocabulario.md)).
@@ -83,14 +86,18 @@ filas, y ningún modelo las reescribe.
 
 La pestaña **Datos** lista los archivos de datos a la izquierda. Un clic en un
 archivo muestra sus ajustes, tal como los escribe el archivo, y su tabla, una
-fila por clave.
+fila por clave. Las cifras no se redondean: `0.0254` aparece como `0.0254`. Solo
+se quitan los ceros del final, así que `9.50` aparece como `9.5`.
 
 ![La pestaña Datos de la wiki nutricion: la lista «Archivos de datos · 5» a la
 izquierda y, a la derecha, los ajustes de datasets/dairy.md y su tabla, con los
 nombres en castellano de cada alimento y las columnas energy, protein, calcium,
 vitamin_d y fdc_id.](imagenes/04_1-datos.png)
 
-La pestaña **Datos** solo lee. Los archivos se editan con un editor de texto.
+La pestaña **Datos** solo lee. Los archivos se editan con un editor de texto. La
+aplicación registra esos cambios cuando el usuario abre la pestaña
+**Historial**, como el punto «datasets: data files edited by hand» ([capítulo
+9](09_historial.md)).
 
 ## Pedir una cifra
 

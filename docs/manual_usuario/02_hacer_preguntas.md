@@ -11,10 +11,12 @@ oraciones y las cifras que ningún documento respalda.
 La conversación es el panel de la derecha de la pestaña **Leer**.
 
 1. Abrir una página de la wiki en la pestaña **Leer**. La pregunta puede ser
-   sobre esa página o sobre la wiki entera.
+   sobre esa página o sobre la wiki entera. Para preguntar sobre la wiki entera
+   sin una página abierta, usar la pantalla de inicio ([capítulo
+   1](01_primeros_pasos.md#la-pantalla-de-una-wiki)).
 2. Escribir la pregunta en el campo «Preguntá algo…». Enter la envía, y
-   Mayúsculas+Enter agrega una línea. Una conversación vacía también lista
-   preguntas de ejemplo: un clic envía una.
+   Mayúsculas+Enter agrega una línea. Una conversación vacía también lista hasta
+   cuatro preguntas de ejemplo: un clic envía una.
 3. Elegir el **Modo** antes de enviar. La sección siguiente compara los tres
    modos.
 4. Elegir la **Búsqueda**, si la wiki tiene vectores. La sección [Las tres
@@ -44,7 +46,9 @@ la pregunta» agrega una comprobación de la respuesta:
 
 - **Ninguna**: la respuesta se muestra tal como la escribió el modelo.
 - **Cita de evidencia**: el modelo copia la oración de las páginas que responde
-  la pregunta, y el código busca esa oración en las páginas.
+  la pregunta, y el código busca esa oración en las páginas. La respuesta
+  empieza con la oración, en una línea «Evidencia: …». La línea dice «Evidencia:
+  ninguna» cuando el modelo no encontró una oración.
 - **Juez**: una llamada aparte al modelo dice si las páginas responden la
   pregunta.
 
@@ -92,11 +96,12 @@ Para ver el riesgo:
 3. Abrir «Fragmentos que recibió el modelo (N)», debajo de la respuesta.
 
 **Cada búsqueda se equivoca para un lado distinto.** La diferencia se ve en el
-modo **Recuperación previa**, con dos preguntas hechas en la wiki de cuentos:
+modo **Recuperación previa**, con dos preguntas hechas en la wiki de ejemplo
+`cuentos-de-hadas`:
 
 | Pregunta | Por palabras | Vectorial o Híbrida |
 |---|---|---|
-| «¿Quién fue Wilhelm Grimm?» La wiki tiene la página «Hermanos Grimm» | El código rechaza la pregunta antes de buscar, porque no nombra ningún tema de la wiki | La búsqueda encuentra la página, y el modelo puede responder |
+| «¿Quién fue Wilhelm Grimm?» La wiki tiene la página «Hermanos Grimm» | El código rechaza la pregunta antes de buscar, porque no nombra ningún tema de la wiki. La negativa sugiere la página «Hermanos Grimm» | La búsqueda encuentra la página, y el modelo puede responder |
 | «Dame una receta de empanadas.» La wiki no tiene ninguna | El código rechaza la pregunta antes de buscar | La búsqueda trae fragmentos de cuentos, y el modelo decide si responden |
 
 La búsqueda por palabras rechaza de más. La búsqueda vectorial acepta de más: la
@@ -115,7 +120,7 @@ hierro. Los números de cita 1 y 2 siguen a cada oración, y debajo aparece la l
   modelo escribe el nombre del documento, como `ods-calcium.md`, o el de la página,
   como `wiki/concepts/calcio.md`. Los nombres son enlaces.
 - **La línea debajo de la respuesta** nombra el modo y cuenta los tokens del
-  turno y de la conversación entera.
+  turno, con su entrada y su salida, y los de la conversación entera.
 - **Aviso de documento fuente.** En el modo de recuperación previa, cuando el
   modelo no encuentra la respuesta en las páginas, el código busca en los
   documentos de `sources/`. Después llama otra vez al modelo con esos pasajes.
@@ -152,13 +157,26 @@ hierro. Los números de cita 1 y 2 siguen a cada oración, y debajo aparece la l
     cita válida, y el verificador no encontró un texto que la respalde.
 
   Una línea como «1 de 3 oraciones sin confirmar; 1 sin soporte» sigue a la
-  respuesta. En el modo Agente con comprobación de evidencia, la oración sin
-  respaldo aparece en amarillo, y la línea dice «2 de 5 oraciones sin respaldo».
+  respuesta. La línea cuenta además las citas corregidas, es decir, las citas
+  cuyo número pasó a ser el de otro fragmento. En el modo Agente con
+  comprobación de evidencia, la oración sin respaldo aparece en amarillo, y la
+  línea dice «2 de 5 oraciones sin respaldo».
+
+  Una oración con subrayado punteado tiene como único respaldo la descripción de
+  una imagen, un texto que escribió el modelo de visión. Un enlace después de la
+  oración abre la imagen, y la línea cuenta esas oraciones: «1 respaldada por
+  una descripción de imagen».
 - **Cifras sin respaldo.** En los modos Recuperación previa y Agente con
   comprobación de evidencia, una cifra de la respuesta que ningún pasaje, tabla
   ni pregunta respalda aparece con fondo rojo. Su texto emergente nombra la
   cifra más cercana de las fuentes. Una línea como «1 cifra sin respaldo» sigue
-  a la respuesta.
+  a la respuesta. La comprobación tiene tres límites:
+  - No comprueba una fecha, un número escrito en palabras, ni un número entero
+    de 0 a 12 sin signo de porcentaje ni moneda. «10 g» no se comprueba.
+  - Compara la unidad cuando la respuesta y la fuente escriben una: «500 mg» en
+    una página no respalda «500 g».
+  - Acepta una cifra que está en cualquier texto que recibió el modelo, también
+    cuando ese texto habla de otra cosa.
 - **Fragmentos que recibió el modelo.** Un bloque plegado debajo de la respuesta
   lista cada fragmento: su documento, su número, la búsqueda que lo encontró y su
   distancia a la pregunta. Una distancia menor indica un significado más cercano.
@@ -215,7 +233,6 @@ confirmar; 1 sin soporte».](imagenes/02_2-citas.png)
 La respuesta de esta captura está escrita a mano, y el verificador es
 simulado. La captura muestra cada caso, y no es la respuesta de un modelo.
 
-
 ## Guardar una conversación como página
 
 1. Pulsar **Guardar** en el encabezado de la conversación.
@@ -227,8 +244,9 @@ simulado. La captura muestra cada caso, y no es la respuesta de un modelo.
 4. Si se quiere, pulsar **Verificar el borrador**. El verificador marca las
    oraciones del borrador que ningún pasaje leído en la conversación respalda.
    El borrador no cambia.
-5. Pulsar **Guardar en la wiki**. La página se escribe tal como está en el
-   editor, y la wiki hace un commit ([capítulo 9](09_historial.md)).
+5. Pulsar **Guardar en la wiki**. La página se escribe entre las páginas de
+   concepto, tal como está en el editor, y la wiki hace un commit ([capítulo
+   9](09_historial.md)).
 
 Cuando ya existe una página con ese título, el diálogo lo avisa. El borrador
 incorpora la conversación a esa página, y guardar la reemplaza.
@@ -236,11 +254,11 @@ incorpora la conversación a esa página, y guardar la reemplaza.
 ## Ejemplo
 
 La captura muestra la pregunta «¿Por qué conviene tomar el calcio y el hierro en
-momentos diferentes?», hecha en la wiki `nutricion`, en la página Calcio, en el modo
-de recuperación previa. Los números 1 y 2 después de cada oración son enlaces a la
-página Calcio. El modelo escribió además `ods-iron.md`, el documento que cita esa
-página. La línea debajo de la respuesta dice «Recuperación previa · turno: 9.879
-tokens».
+momentos diferentes?», hecha en la wiki `nutricion`, en la página Calcio, en el
+modo de recuperación previa. Los números 1 y 2 después de cada oración son
+enlaces a la página Calcio. El modelo escribió además `ods-iron.md`, el
+documento que cita esa página. La línea debajo de la respuesta empieza con
+«Recuperación previa · turno: 9.879 tokens».
 
 ## Lo que el chat no hace
 

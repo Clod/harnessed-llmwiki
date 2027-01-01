@@ -7,10 +7,15 @@ the old overview lost. The wiki keeps a git history: every ingestion, edit,
 deletion and repair is a point. The tab **History** goes back to the point
 before the scan in one operation.
 
-![The tab History of the wiki nutrition: two points, «edit: concepts/iron»,
-marked «current», and «edit: concepts/calcium», with the button «Go back to
-this point»; each point shows its date, its short identifier, its count of
-pages and «index copy».](images/09_1-history.png)
+![The tab History of the wiki nutrition: three points, «edit: concepts/iron»,
+marked «current», «edit: concepts/calcium» and «start of history: the wiki before
+its first change», the last two with the button «Go back to this point». Each
+point shows its date, its short identifier, its count of pages and «index
+copy».](images/09_1-history.png)
+
+The first time a wiki without a history opens, the application records its state
+as the point «start of history: the wiki before its first change». The first
+change of the wiki can then be undone too.
 
 ## What a point shows
 
@@ -23,7 +28,9 @@ Each row is one point, the newest first:
   or data files. A point that changed no page shows a count of files.
 - **«index copy» or «no copy».** A point with a copy of the search index comes
   back with that copy. A point without one comes back with an index rebuilt
-  from the files.
+  from the files, which needs Java for a PDF or an office file, and also
+  LibreOffice for an office file. The wiki keeps the copies of the newest five
+  points. The variable `WIKI_SNAPSHOT_KEEP` changes that number, and 0 keeps none.
 - **«current»** marks the newest point.
 
 ## Go back to a point
@@ -59,13 +66,16 @@ compares it with the current text.
 ## Example
 
 The screenshot comes from a copy of the wiki `nutrition` in which two pages
-were edited: Calcium, then Iron. The copy started without a history, so the
-first point, «edit: concepts/calcium», holds all its 37 pages. **Go back to this
-point** on that row would undo the edit of the page Iron and keep the edit of
-the page Calcium.
+were edited: Calcium, then Iron. The copy had no history, so its first point,
+«start of history», holds all its 37 pages. **Go back to this point** on the row
+«edit: concepts/calcium» would undo the edit of the page Iron and keep the edit
+of the page Calcium. The same button on the row «start of history» would undo
+both edits.
 
 ## What the history does not do
 
 - **Keep a history without git.** With `WIKI_AUTOCOMMIT=0`, or without git, the
-  wiki makes no commit and the tab has no point.
+  wiki makes no commit and its changes cannot be undone. The tab has no point, and
+  says which of the two is the reason. After installing git, restart the
+  application.
 - **Restore a document file.** A document deleted from `sources/` stays deleted.

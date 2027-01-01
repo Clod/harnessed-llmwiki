@@ -16,12 +16,13 @@ the whole wiki · 13».](images/05_1-vocabulary.png)
 
 - **Roster**: the names the wiki covers. They come from four places: the
   categories and the keys of the data tables, the titles of the concept pages,
-  and the topics the pages declare. Each name shows its origin, such as «page
-  topic» or «dataset key». In the mode Pre-retrieval with the search by
-  keywords, a question that names none of them is refused. The vector and hybrid
-  searches look for fragments anyway ([chapter
-  2](02_asking_questions.md#the-three-searches)). The roster only reads: it
-  changes with the pages and the data tables.
+  and the topics the pages declare. Each name shows its origin: «dataset»,
+  «dataset key», «page» or «page topic». A click on a name opens its page or
+  its data table, and the field «Search the roster…» filters the names. In the
+  mode Pre-retrieval with the search by keywords, a question that names none of
+  them is refused. The vector and hybrid searches look for fragments anyway
+  ([chapter 2](02_asking_questions.md#the-three-searches)). The roster only
+  reads: it changes with the pages and the data tables.
 - **Aliases**: the other names of each name of the roster. An alias marked
   «generated» was proposed by the model during an ingestion. An alias marked
   «hand-written» was written from this tab or in `wiki_config.toml`.
@@ -31,7 +32,15 @@ the whole wiki · 13».](images/05_1-vocabulary.png)
   write them again, and the chat does not use them.
 - **Questions about the whole wiki**: expressions such as «este wiki» or «cada»
   that mark a question about the whole wiki. Such a question receives the
-  overview and the index of the wiki instead of a few pages.
+  overview and the index of the wiki instead of a few pages. The list starts with
+  the expressions of the language of the wiki. **Add** and **Remove** change it,
+  and the first change writes the whole list into `wiki_config.toml`.
+- **Calculation requests**: expressions that mark a request for a calculation.
+  The panel appears only when an enabled domain package uses it, as in the wiki
+  `finanzas-argentinas` ([chapter 6](06_domain_packages.md)).
+
+Above the panels, «Findings of the vocabulary review» lists the problems that the
+code found in the lists. The block appears only when there is one.
 
 ## Add an alias
 
@@ -52,7 +61,9 @@ name makes the chat answer about the wrong thing.
    hand-written one.
 
 A rejected alias moves to the panel «Rejected aliases», and the next ingestion
-does not propose it again. **Accept again** returns it to the aliases.
+does not propose it again. **Accept again** takes back the rejection. The alias
+returns to the panel «Aliases» at once, unless an ingestion ran after the
+rejection. In that case, it returns when an ingestion proposes it again.
 
 ## Keep a subject out
 

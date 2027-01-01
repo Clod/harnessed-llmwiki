@@ -7,10 +7,28 @@ its head can get it wrong, and nothing would show the error. A domain package
 adds calculation tools that the chat calls. The code computes the figures from
 the tables, and appends the result to the answer as a table.
 
+## The tab Tools
+
+The tab **Tools** lists the tools the model can call, in two groups:
+
+- **Generic tools**: the four tools of every wiki. They read a page, search the
+  pages, search the documents and read a data table.
+- **One section per domain package**: the tools the package adds, its data
+  requirements and its calculation functions, with their code.
+
+Each tool shows its state, its description and a table with its arguments. An
+«Inactive» tool says why. For example, `query_dataset`, which reads a data table,
+is inactive in a wiki with no data tables, and in a wiki whose domain package
+brings its own tools to read them.
+
+The application ships with two packages. This chapter describes `nutrition`. The
+other one, `finance_argentina`, compares Argentine investments, and the example
+wiki `finanzas-argentinas` enables it. Its section in the tab **Tools** describes
+its tools and the data each one needs.
+
 ## What the nutrition package adds
 
-The nutrition package adds four tools. The tab **Tools** lists them, each with
-its description and its arguments.
+The nutrition package adds four tools.
 
 | Tool | What it computes | Question it answers |
 |---|---|---|

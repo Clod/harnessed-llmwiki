@@ -8,10 +8,32 @@ paquete de dominio agrega herramientas de cálculo que el chat llama. El código
 calcula las cifras con las tablas, y agrega el resultado a la respuesta como una
 tabla.
 
+## La pestaña Herramientas
+
+La pestaña **Herramientas** lista las herramientas que el modelo puede llamar,
+en dos grupos:
+
+- **Herramientas genéricas**: las cuatro herramientas de toda wiki. Leen una
+  página, buscan en las páginas, buscan en los documentos y leen una tabla de
+  datos.
+- **Una sección por paquete de dominio**: las herramientas que agrega el
+  paquete, sus requisitos de los datos y sus funciones de cálculo, con su
+  código.
+
+Cada herramienta muestra su estado, su descripción y una tabla con sus
+argumentos. Una herramienta «Inactiva» dice la razón. Por ejemplo,
+`query_dataset`, que lee una tabla de datos, está inactiva en una wiki sin
+tablas de datos, y en una wiki cuyo paquete de dominio trae sus propias
+herramientas para leerlas.
+
+La aplicación viene con dos paquetes. Este capítulo describe `nutrition`. El
+otro, `finance_argentina`, compara inversiones argentinas, y la wiki de ejemplo
+`finanzas-argentinas` lo habilita. Su sección en la pestaña **Herramientas**
+describe sus herramientas y los datos que necesita cada una.
+
 ## Qué agrega el paquete de nutrición
 
-El paquete de nutrición agrega cuatro herramientas. La pestaña **Herramientas**
-las lista, cada una con su descripción y sus argumentos.
+El paquete de nutrición agrega cuatro herramientas.
 
 | Herramienta | Qué calcula | Pregunta que responde |
 |---|---|---|

@@ -39,8 +39,9 @@ Fuente.](imagenes/08_1-relaciones.png)
 **Relaciones**, en la barra de una página de la pestaña **Leer**, muestra solo
 esa página y las páginas relacionadas con ella. **Profundidad 1** deja las
 páginas enlazadas en forma directa. **Profundidad 2** agrega las páginas a las
-que enlazan esas páginas. **Ver todo el grafo** vuelve al grafo de la wiki, y
-**Leer la página** vuelve a la página.
+que enlazan esas páginas. Este grafo muestra los documentos desde el principio:
+desmarcar **Mostrar fuentes** los oculta. **Ver todo el grafo** vuelve al grafo
+de la wiki, y **Leer la página** vuelve a la página.
 
 ## Ejemplo
 

@@ -33,20 +33,36 @@ their language and their counts of sources and pages.
 and below it the table «Example wikis» with five examples and the links «Open»
 and «Open a copy».](images/01_1-picker.png)
 
-1. Click **Open** in the row of a wiki.
+1. Click **Open** in the row of a wiki. The tag «last opened» marks the wiki
+   opened most recently.
 2. To try an example, click **Open a copy** in the table «Example wikis». The
    application copies the example into the wikis folder and opens the copy. The
-   original example does not change.
+   original example does not change. Once the copy exists, the button says
+   **Open** and opens that copy.
 3. To open a wiki that is not in the list, click **Open another folder…** and
-   choose its folder.
+   choose its folder. Write the path of the folder in the field, or click the
+   subfolders, and then click **Open this folder**. **Create folder** makes a new
+   folder inside the one shown.
+
+A wiki opened from another folder stays in the list. **Remove from the list**
+takes it out, and its folder stays on the disk.
 
 A folder with no wiki yet shows **Create a wiki here…** in that dialog. The
 dialog asks the language of the wiki, and **Create the wiki** creates the
-folders `wiki/`, `sources/` and `.llmwiki/` and a git repository.
+folders `wiki/`, `sources/` and `.llmwiki/` and the file `wiki_config.toml`.
+
+The first time a wiki opens, the application also creates a git repository in
+its folder, for the tab **History** ([chapter 9](09_history.md)). A wiki that
+has its own repository keeps it.
 
 ## The screen of a wiki
 
-A wiki opens on the tab **Read**, at its page `overview`.
+A wiki opens on the tab **Read**, at its Home screen. The Home screen shows the
+name of the wiki and the conversation. A question asked there is about the whole
+wiki: the chat sends no open page with it. **Home**, in the toolbar of a page,
+returns to that screen. A wiki with no pages opens on the tab **Ingest**.
+
+The screenshot shows the same tab with a page open.
 
 ![The tab Read of the wiki nutrition: the header with the wiki selector and nine
 tabs, the page Calcium in the middle, with citations such as
@@ -72,9 +88,13 @@ The header holds, from left to right:
   | Settings | sets the models and the options of the wiki | [10](10_settings.md) |
 
 - **The name of the chat model**, then the buttons **Index** and **Chat**, which
-  show or hide the index of pages and the conversation.
+  show or hide the index of pages and the conversation. Only the tab **Read**
+  shows the name and the two buttons.
 - **EN | ES**: the language of the interface. The language of the interface does
   not change the language of the wiki.
+
+The line between two panels changes their width: drag it, or select it and use
+the arrow keys. A double click restores the width.
 
 ## Find a page
 
@@ -89,7 +109,7 @@ Definition, with a fragment where «absorption» is highlighted.](images/01_3-se
 
 1. If the index is hidden, click **Index** in the header.
 2. Type a word in the field «Search titles…». The index keeps the pages whose
-   title contains it.
+   title contains it. Accents and case do not count.
 3. To search the text of the pages, tick **Text**. The field becomes «Search the
    text…», and a list of pages replaces the index.
 4. Click an entry of the list to open its page. The page opened shows the same
@@ -120,6 +140,7 @@ is a link to the document the sentence came from.
 - **The pages index, overview and log.** The switch **Text** does not search
   them.
 - **Users.** The application has no accounts and no password. It listens on
-  `localhost` only, for one user on one machine.
+  `localhost` only, for one user on one machine. It refuses a change that a
+  page of another website requests.
 - **The language of a wiki.** The language is chosen when the wiki is created.
   The tab **Settings** shows it and does not change it.

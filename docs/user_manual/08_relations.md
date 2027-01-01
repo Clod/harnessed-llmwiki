@@ -36,7 +36,8 @@ sources», and the legend Concept, Summary and Source.](images/08_1-relations.pn
 
 **Relations** in the toolbar of a page, in the tab **Read**, shows only that
 page and the pages related to it. **Depth 1** keeps the pages linked to it
-directly. **Depth 2** adds the pages those pages link to. **See the whole
+directly. **Depth 2** adds the pages those pages link to. This graph shows the
+documents from the start: untick **Show sources** to hide them. **See the whole
 graph** returns to the graph of the wiki, and **Read the page** returns to the
 page.
 

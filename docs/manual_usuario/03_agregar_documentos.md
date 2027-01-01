@@ -53,7 +53,13 @@ instalados ([capítulo 7](07_mantener.md)).
    «Fuentes» lista el documento nuevo cuando termina la ingesta.
 
 Un archivo con un formato que la wiki no lee, o con un nombre inválido, se
-rechaza con una línea en la consola.
+rechaza con una línea en la consola. La última línea de la consola cuenta los
+archivos rechazados: «🏁 Ingesta: 1 ingestados, 0 omitidos, 0 fallidos, 2
+rechazados».
+
+Un archivo con el nombre de un documento que la wiki ya tiene reemplaza ese
+documento. La consola dice «♻️ … — se reemplazó la versión anterior», y la
+ingesta escribe otra vez su página de resumen.
 
 ## Agregar una página web
 
@@ -66,8 +72,12 @@ texto antes de la ingesta.
    una página web» y pulsar **Leer página**. Se abre un editor con el texto
    principal de la página, sin sus menús ni su publicidad. Todavía no se guarda
    nada.
-3. Leer el texto y editarlo. La vista previa de la derecha sigue los cambios.
-4. Pulsar **Ingerir la página**. El texto se guarda en `sources/` como un
+3. Leer el texto y editarlo. La vista previa de la derecha sigue los cambios. El
+   campo **Título** da el nombre del archivo de la fuente.
+4. Si se quiere, marcar **Reparación completa con el modelo, más lenta** o
+   **Verificar las páginas generadas**. Las dos casillas hacen lo mismo que en
+   el formulario de carga.
+5. Pulsar **Ingerir la página**. El texto se guarda en `sources/` como un
    archivo Markdown, y su ingesta es la de cualquier otro documento.
    **Cancelar** no guarda nada.
 
@@ -126,11 +136,12 @@ El escaneo corre estos pasos en orden:
    archivo ya no está en `sources/` se borra de la wiki, con cada página que
    solo ese documento respaldaba. La consola nombra cada uno: «🗑 … ya no está
    en sources/: se borró con N página(s)».
-2. Lista los archivos candidatos. El escaneo recorre `sources/` y sus
-   subcarpetas, y se queda con los archivos de los formatos que la wiki lee. El
-   escaneo saltea un archivo o una carpeta cuyo nombre empieza con un punto.
-   También saltea una imagen que muestra un archivo Markdown de `sources/`. Esa
-   imagen es una figura del archivo Markdown, no un documento aparte.
+2. Lista los archivos candidatos. El escaneo lee los archivos que están
+   directamente en `sources/`, y se queda con los de los formatos que la wiki
+   lee. El escaneo saltea un archivo cuyo nombre empieza con un punto. También
+   saltea una imagen que muestra un archivo Markdown de `sources/`. Esa imagen
+   es una figura del archivo Markdown, no un documento aparte. La consola nombra
+   los documentos de las subcarpetas, que el escaneo no lee.
 3. Ingiere cada candidato que lo necesita. Un archivo se ingiere cuando es
    nuevo, cuando su contenido cambió, o cuando su última ingesta falló. Un
    archivo sin cambios se saltea con la línea «⏭ …: ya está al día», y no
@@ -147,8 +158,8 @@ El escaneo corre estos pasos en orden:
 6. Verifica las páginas, solo con **Verificar las páginas generadas** marcado.
    El texto de las páginas no cambia.
 
-La consola termina con una línea de cantidades: «🏁 Revisión terminada:
-ingeridos N, omitidos N, fallidos N».
+La consola termina con una línea de cantidades: «🏁 Escaneo: N ingestados, N
+omitidos, N fallidos».
 
 ## Lo que escribe una ingesta
 
@@ -178,16 +189,17 @@ se vuelve al punto anterior a su primer commit `ingest:`
   documento quitado: una página no registra qué oración salió de qué documento.
   El mismo borrado corre cuando el usuario abre la wiki, y un aviso encima de la
   página nombra cada documento borrado.
-- **Un archivo renombrado en `sources/`.** La wiki conoce un documento por su
-  ruta dentro de `sources/`. Para el escaneo, un archivo renombrado es un
-  archivo quitado y un archivo nuevo. El paso 1 borra el documento del nombre
-  viejo con sus páginas. El paso 3 ingiere el archivo con el nombre nuevo, con
-  llamadas al modelo. Renombrar se justifica solo cuando el nombre nuevo
-  importa.
+- **Un archivo renombrado en `sources/`.** La wiki conoce un documento por el
+  nombre de su archivo. Para el escaneo, un archivo renombrado es un archivo
+  quitado y un archivo nuevo. El paso 1 borra el documento del nombre viejo con
+  sus páginas. El paso 3 ingiere el archivo con el nombre nuevo, con llamadas al
+  modelo. Renombrar se justifica solo cuando el nombre nuevo importa.
 - **Un archivo cuya ingesta falló.** El escaneo vuelve a intentar el archivo en
   cada corrida. Una falla suele venir de la instalación, no del archivo: falta
   Java, o un PDF escaneado no tiene motor de OCR. Se corrige la instalación y se
-  escanea de nuevo.
+  escanea de nuevo. La línea «No se pudo leer el PDF: el archivo puede estar
+  dañado o protegido con contraseña» señala el archivo: se reemplaza por una
+  copia que se pueda abrir.
 
 ## Borrar un documento
 
@@ -195,11 +207,19 @@ se vuelve al punto anterior a su primer commit `ingest:`
 2. Para quitar también el archivo, marcar **Borrar también el archivo de
    sources/** en la confirmación. Sin esa casilla, el escaneo siguiente vuelve
    a ingerir el archivo.
-3. Confirmar. La consola muestra cada paso: la página de resumen borrada, las
-   páginas que citan el documento marcadas como obsoletas, y el archivo quitado.
+3. Pulsar **Borrar la fuente**. La consola nombra cada página que cambia, y el
+   archivo que quita.
 
-La pestaña **Mantener** borra las páginas obsoletas
-([capítulo 7](07_mantener.md)).
+El borrado trata las páginas del documento de dos maneras:
+
+- **La página de resumen y las páginas que citan solo ese documento** se borran,
+  con los enlaces a ellas.
+- **Las páginas que citan además otro documento** quedan. Se marcan como
+  obsoletas y dejan de citar el documento borrado. Todavía pueden tener texto
+  que salió de ese documento.
+
+La pestaña **Mantener** lista las páginas obsoletas, para conservarlas o
+borrarlas ([capítulo 7](07_mantener.md)).
 
 ## Ejemplo
 
@@ -213,6 +233,9 @@ y 27 páginas de concepto como Calcio y Vitamina D.
 
 - **Vigilar la carpeta.** Un archivo copiado en `sources/` espera hasta que el
   usuario escanea.
+- **Leer las subcarpetas de `sources/`.** Cuando se abre una wiki con un
+  documento en una subcarpeta, un aviso lo nombra: «1 archivo en una subcarpeta
+  de sources/ no se lee: informes/2025.md. Movelo a sources/ para ingerirlo.»
 - **Ingerir en paralelo.** El formulario de carga y el escaneo ingieren los
   archivos uno después del otro. Cada archivo llama al modelo para reescribir
   `overview.md`, y hace su propio commit. Cincuenta archivos nuevos son
