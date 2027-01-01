@@ -3,8 +3,9 @@
 A user deletes a document from the tab **Ingest**. Three concept pages cited
 that document and also cite others, so the three pages stay, marked stale. A
 month later, a link of another page points to a page that no longer exists.
-Nothing in the tab **Read** shows either problem. The tab **Maintain** finds
-those problems and repairs them, page by page or for the whole wiki.
+A reader notices neither problem without opening the pages one by one. The tab
+**Maintain** finds those problems and repairs them, page by page or for the whole
+wiki.
 
 ![The tab Maintain of the wiki nutrition: the configuration line with the
 model, the server, Java, LibreOffice, OCR and «NLI verifier Installed», then the
@@ -26,8 +27,9 @@ A missing program shows why an ingestion can fail ([chapter
 
 The local verifier is a model that runs on the computer and checks whether a
 passage supports a sentence. When the line says «Not installed», **Install the
-verifier** downloads it, about 550 MB, after a confirmation. The buttons that
-verify are enabled on the next load of each screen, without a restart.
+verifier** downloads it after a confirmation: its packages, between 0.5 and 1
+GB, and its model, about 550 MB. The buttons that verify are enabled on the
+next load of each screen, without a restart.
 
 ## The panels
 
@@ -37,24 +39,41 @@ console «Progress» shows each step.
 
 | Panel | Button | What it does | Calls the model |
 |---|---|---|---|
-| Summary pages | **Regenerate summary pages** | writes again the summary page of each document, from the text already extracted. The concept pages do not change | yes |
+| Summary pages | **Regenerate summary pages** | writes again the summary page of each document, from the text already extracted. The changes made by hand to those pages are lost. The concept pages do not change | yes |
 | Verify pages | **Verify all pages** | checks each sentence of each page against the text of its documents. The text of the pages does not change | no: the local verifier only |
-| Lint and repair | **Run Wiki Lint & Repair** | reviews every page of the wiki and repairs the problems it finds, such as a link to a page that does not exist | yes |
+| Lint and repair | **Run Wiki Lint & Repair** | reviews every page of the wiki and repairs the problems it finds, such as a link to a page that does not exist. The repair can rewrite and delete pages | yes |
+| Stale pages | **Keep the page**, one per page | removes the stale mark of that page. Its text does not change | no |
 | Stale pages | **Delete N stale pages** | deletes the pages marked stale | no |
 | Vectors of the fragments | **Compute the vectors** | computes the vector of each fragment that has none. The title of the panel counts the fragments with a vector and all of them | no: only the local model that computes the vectors |
-| Index of the wiki | **Rebuild the index** | rebuilds the search index from `sources/` and `wiki/`. The previous index is kept as a copy | no |
+| Images | **Describe the images** | asks the vision model for a description of each image that has none, and adds it to the text of its document. The panel counts the images kept, described and left out, with the reason | yes: one call to the vision model per image |
+| Index of the wiki | **Rebuild the index** | rebuilds the search index from `sources/` and `wiki/`. The previous index is kept as `.llmwiki/index.db.bak` | no |
+
+The confirmations of **Regenerate summary pages** and **Run Wiki Lint & Repair**
+have the box **Verify the generated pages**. With the box ticked, the local
+verifier checks the pages that the operation wrote.
+
+The panel «Images» appears only when the wiki keeps the images of its documents
+([chapter 10](10_settings.md)).
+
+**Rebuilding the index loses three data.** The stale pages stop being marked, and
+the counters and the creation dates of the pages start again. The rebuild extracts
+the text of each document again. It needs Java for a PDF or an office file, and
+also LibreOffice for an office file.
 
 A stale page is a page that cites a deleted document and was not written again
 afterwards. The page can still rely on its other documents. Its text can also
-still hold sentences from the deleted document.
+still hold sentences from the deleted document. In the tab **Read**, a notice
+above the page says since when it is stale.
 
 ## Check and repair the whole wiki
 
 1. Open the tab **Maintain**.
 2. Click **Run Wiki Lint & Repair**, and follow the console.
-3. When the panel shows stale pages, read them in the tab **Read**. Then click
-   **Delete N stale pages**, or edit each page to keep it.
-4. To mark the sentences that no document supports, click **Verify all pages**.
+3. When the panel shows stale pages, click each title to read the page. Edit
+   the page if it holds text of the deleted document, and click **Keep the
+   page**. An edit alone does not remove the mark.
+4. Click **Delete N stale pages** to delete the pages that still have the mark.
+5. To mark the sentences that no document supports, click **Verify all pages**.
    A verified page shows its marks in the tab **Read**.
 
 Each operation that changes pages makes a commit, which is a point of the tab
@@ -70,7 +89,7 @@ To use it in a wiki that already has documents:
 
 1. Click **Install the vector search** in the configuration line, and confirm.
    The installation downloads the model that computes the vectors, about 470 MB,
-   and the same packages that the verifier uses.
+   and the same packages that the verifier uses, when they are not installed.
 2. Reload the tab and click **Compute the vectors**. The operation runs on the
    computer and does not call the language model.
 3. Tick **Compute the vectors** in the tab **Settings**. From then on, each
@@ -144,10 +163,24 @@ The toolbar of a page in the tab **Read** acts on that page only:
 
 - **Edit** opens the editor: the Markdown at the left, a preview at the right,
   and the topics of the page. **Save** writes the page as one commit.
-- **Verify** checks each sentence of the page against its documents.
+- **Verify** checks each sentence of the page against its documents. A sentence
+  that no document supports gets a colored background, and the tooltip of a
+  supported sentence names its document.
 - **Delete** deletes the page after a confirmation. The links to the page are
   removed, and the page stays in the history. The pages `index`, `overview` and
   `log` cannot be deleted.
+
+A stale page has one more button, **Keep the page**, in the notice above its
+text. It does the same as the button of the tab **Maintain**.
+
+Below the toolbar, a line gives the state of the verification:
+
+| Line | What it means |
+|---|---|
+| «Not verified» | no one has verified the page |
+| «1 of 9 sentences without support» | the result of the last verification |
+| «Verification outdated…» | the page or one of its documents changed after the verification: verify the page again |
+| «No sources to verify» | the page cites no document |
 
 ## Example
 
@@ -162,5 +195,6 @@ verifier Installed», so **Verify all pages** is enabled.
   model that wrote the page. **Verify all pages** marks the sentences that no
   passage supports, and the verifier can be wrong.
 - **Remove the text of a deleted document.** A stale page does not record which
-  sentence came from which document. The user edits the page, or deletes it.
+  sentence came from which document. The user edits the page and keeps it, or
+  deletes it.
 - **Change `sources/`.** No button of this tab edits or deletes a document file.

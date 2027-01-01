@@ -17,8 +17,9 @@ page of the conversation in a new tab, each at its own section:
 - **Criterion**: the path of the question, node by node, with what each node
   decided, and the tokens of the turn.
 - **Sources (N)**: the passages the wiki gave the model, N of them.
-- **Model answer**: the text of the model before the code changed it, when the
-  code changed it.
+- **Model answer**: the text of the model, when the code replaced it. When the
+  answer shown holds that text, the section says «The code did not change the
+  answer of the model».
 
 ![The audit page of a conversation of the wiki nutrition: the summary of the
 conversation with the question «What is heme iron?» and the answer shown, the

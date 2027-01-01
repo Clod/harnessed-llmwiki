@@ -47,9 +47,11 @@ The page never shows a saved key. An empty key field keeps the saved key.
 
 The test of the reading model asks three questions on a small wiki of two
 pages. The model must answer from a page and cite it, and decline when no page
-has the answer. The model must also search the wiki with the tools. The test of the ingestion model
-ingests a short document and checks the pages it writes. Passing the test is
-necessary, not sufficient: a model gives different results in two runs.
+has the answer. The model must also search the wiki with the tools. The test of
+the ingestion model ingests a short document and checks the pages it writes.
+The test of the vision model sends one scanned page: the model must read its
+data and describe it as an image. Passing a test is necessary, not sufficient:
+a model gives different results in two runs.
 
 ## The settings of the wiki
 
@@ -57,20 +59,22 @@ Below the models, the tab shows the settings of the open wiki, from its file
 `wiki_config.toml`. Each setting shows its value, its default and a line of
 help.
 
-| Section | Setting | What it changes |
-|---|---|---|
-| `[wiki]` | Content language | the language of the pages. Read only: the search index keeps the words reduced to their stems in that language |
-| `[assistant]` | System prompt | the instructions the chat model receives. **Restore the default** fills the field with the default text |
-| `[assistant]` | Suggested prompts | the example questions of an empty conversation, one per line |
-| `[pre_retrieval]` | Minimum coverage | from 0 to 1: the fraction of the words of an answer that must appear in the passage it came from |
-| `[pre_retrieval]` | Condense the question | a follow-up that names no topic, such as «and for women?», is rewritten by the model into a question that stands alone |
-| `[pre_retrieval]` | Fragments of the pages, Fragments of the documents | how many fragments the model receives, at most, in the Pre-retrieval mode: from 1 to 20. More fragments take more tokens. In the agent mode, the model chooses the number |
-| `[vectors]` | Compute the vectors | whether each operation that writes pages or documents ends by computing the vectors of the new fragments ([chapter 7](07_maintaining.md#the-vector-search)) |
-| `[vectors]` | Initial search | the search the chat starts with, and the one of the MCP server |
-| `[verify]` | Threshold | from 0 to 1: how sure the verifier must be that a passage supports a sentence. A higher threshold marks more sentences. The default, 0.5, is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences |
-| `[verify]` | Candidates | how many passages the verifier compares with each sentence of a page |
-| `[verify]` | Figure tolerance | from 0 to 1: how far a rounded figure of an answer may be from the figure of the data before it is marked |
-| `[images]` | Ignore the images, Describe the images, and three limits | whether the ingestion keeps the images of the documents, and which ones the vision model describes |
+| Section | Setting | What it changes | Default |
+|---|---|---|---|
+| `[wiki]` | Content language | the language of the pages. Read only: the search index keeps the words reduced to their stems in that language | the language chosen when the wiki was created |
+| `[assistant]` | System prompt | the instructions the chat model receives. **Restore the default** fills the field with the default text | a general prompt |
+| `[assistant]` | Suggested prompts | the example questions of an empty conversation, one per line. The chat shows the first four | four general questions |
+| `[pre_retrieval]` | Minimum coverage | from 0 to 1: the fraction of the words of an answer that must appear in the passage it came from | 0.2 |
+| `[pre_retrieval]` | Condense the question | a follow-up that names no topic, such as «and for women?», is rewritten by the model into a question that stands alone | yes |
+| `[pre_retrieval]` | Fragments of the pages, Fragments of the documents | how many fragments the model receives, at most, in the Pre-retrieval mode: from 1 to 20. More fragments take more tokens. In the agent mode, the model chooses the number | 6 and 4 |
+| `[vectors]` | Compute the vectors | whether each operation that writes pages or documents ends by computing the vectors of the new fragments ([chapter 7](07_maintaining.md#the-vector-search)) | no |
+| `[vectors]` | Initial search | the search the chat starts with, and the one of the MCP server | By keywords |
+| `[verify]` | Threshold | from 0 to 1: how sure the verifier must be that a passage supports a sentence. A higher threshold marks more sentences. The default is a starting value, not a measured one. No one has compared the marks of the verifier with the marks of a person on the same sentences | 0.5 |
+| `[verify]` | Candidates | how many passages the verifier compares with each sentence of a page | 5 |
+| `[verify]` | Figure tolerance | from 0 to 1: how far a rounded figure of an answer may be from the figure of the data before it is marked | 0.05 |
+| `[images]` | Ignore the images | whether the ingestion leaves out the images of the documents | yes |
+| `[images]` | Describe the images | whether the vision model describes the images kept | no |
+| `[images]` | Three limits | the smallest side in pixels, the smallest size in bytes, and how many images of one document the model describes | 64, 5,000 and 40 |
 
 One setting is not on the screen: the citation numbers of the answers ([chapter
 2](02_asking_questions.md#read-the-answer)). They are on by default. To turn
@@ -107,6 +111,6 @@ of [chapter 2](02_asking_questions.md) ends with that sentence.
 - **Hold one model per wiki.** The models of `.env` are the same for every wiki.
 - **Enable a domain package.** The tab **Tools** does that
   ([chapter 6](06_domain_packages.md)).
-- **Show its changes in the tab History.** A save is a commit, but the tab
-  **History** lists only the commits that change a page
-  ([chapter 9](09_history.md)).
+- **Keep the models in the history.** A save of the settings of the wiki is a
+  point of the tab **History**. A save of the models writes `.env`, which is
+  outside the wiki, and makes no point ([chapter 9](09_history.md)).

@@ -11,10 +11,11 @@ and the figures that no document supports.
 The conversation is the panel at the right of the tab **Read**.
 
 1. Open a page of the wiki in the tab **Read**. The question can be about that
-   page or about the whole wiki.
+   page or about the whole wiki. To ask about the whole wiki with no page open,
+   use the Home screen ([chapter 1](01_getting_started.md#the-screen-of-a-wiki)).
 2. Type the question in the field «Ask something…». Enter sends it, and
-   Shift+Enter adds a line. An empty conversation also lists example questions:
-   a click sends one.
+   Shift+Enter adds a line. An empty conversation also lists up to four example
+   questions: a click sends one.
 3. Choose the **Mode** before sending (the next section compares the three
    modes).
 4. Choose the **Search**, if the wiki has vectors. The section [The three
@@ -43,7 +44,9 @@ adds one check of the answer:
 
 - **No check**: the answer is shown as the model wrote it.
 - **Evidence quote**: the model copies the sentence of the pages that answers
-  the question, and the code looks for that sentence in the pages.
+  the question, and the code looks for that sentence in the pages. The answer
+  opens with the sentence, in a line «Evidence: …». The line says «Evidence:
+  none» when the model found no sentence.
 - **Judge**: a separate call to the model says whether the pages answer the
   question.
 
@@ -90,11 +93,12 @@ To see the risk:
 3. Open «Fragments the model received (N)», under the answer.
 
 **Each search fails in a different direction.** The mode **Pre-retrieval** shows
-the difference, with two questions asked in the wiki of fairy tales:
+the difference with two questions. The first one is asked in the Spanish example
+`cuentos-de-hadas`, and the second one in `fairy-tales`:
 
 | Question | By keywords | Vector or Hybrid |
 |---|---|---|
-| «Who was Wilhelm Grimm?» The wiki has the page «Hermanos Grimm» | The code refuses the question before it searches, because it names no topic of the wiki | The search finds the page, and the model can answer |
+| «Who was Wilhelm Grimm?» The wiki has the page «Hermanos Grimm» | The code refuses the question before it searches, because it names no topic of the wiki. The refusal suggests the page «Hermanos Grimm» | The search finds the page, and the model can answer |
 | «Give me a recipe for empanadas.» The wiki has none | The code refuses the question before it searches | The search brings fragments of tales, and the model decides whether they answer |
 
 The search by keywords refuses too much. The vector search accepts too much: the
@@ -113,7 +117,7 @@ to the model's citations: calcium.md».](images/02_1-answer.png)
   document, such as `ods-calcium.md`, or of the page, such as
   `wiki/concepts/calcium.md`. The names are links.
 - **The line under the answer** names the mode and counts the tokens of the
-  turn and of the whole conversation.
+  turn, with its input and its output, and of the whole conversation.
 - **Source document warning.** In the pre-retrieval mode, when the model does
   not find the answer in the pages, the code searches the documents of
   `sources/`. Then it calls the model again with those passages. The answer then
@@ -148,13 +152,26 @@ to the model's citations: calcium.md».](images/02_1-answer.png)
     citation, and the verifier found no text that supports it.
 
   A line such as «1 of 3 sentences unconfirmed; 1 without support» follows the
-  answer. In the mode Agent with evidence check, a sentence without support is
-  yellow, and the line says «2 of 5 sentences without support».
+  answer. The line also counts the corrected citations, the ones whose number
+  changed to another fragment. In the mode Agent with evidence check, a sentence
+  without support is yellow, and the line says «2 of 5 sentences without
+  support».
+
+  A sentence with a dotted underline is supported only by the description of an
+  image, a text that the vision model wrote. A link after the sentence opens the
+  image, and the line counts these sentences: «1 supported by an image
+  description».
 - **Unsupported figures.** In the modes Pre-retrieval and Agent with evidence
   check, a figure of the answer that no passage, table or question supports
   appears with a red background. Its
   tooltip names the nearest figure of the sources. A line such as «1 figure
-  without support» follows the answer.
+  without support» follows the answer. The check has three limits:
+  - It does not check a date, a number written in words, nor a whole number from
+    0 to 12 with no percent sign and no currency. «10 g» is not checked.
+  - It compares the unit when the answer and the source write one: «500 mg» in a
+    page does not support «500 g».
+  - It accepts a figure found in any text the model received, also when that text
+    speaks of another thing.
 - **Fragments the model received.** A folded block under the answer lists each
   fragment: its document, its number, the search that found it and its distance to
   the question. A lower distance means a nearer meaning. A wrong answer with the
@@ -210,7 +227,6 @@ support».](images/02_2-citations.png)
 The answer in this screenshot is written by hand, and the verifier is
 simulated. The screenshot shows each case, and it is not the answer of a model.
 
-
 ## Save a conversation as a page
 
 1. Click **Save** in the header of the conversation.
@@ -221,8 +237,9 @@ simulated. The screenshot shows each case, and it is not the answer of a model.
 4. Optionally, click **Verify the draft**: the verifier marks the sentences of
    the draft that no passage read during the conversation supports. The draft
    does not change.
-5. Click **Save to wiki**. The page is written exactly as it is in the editor,
-   and the wiki makes one commit ([chapter 9](09_history.md)).
+5. Click **Save to wiki**. The page is written among the concept pages exactly as
+   it is in the editor, and the wiki makes one commit ([chapter
+   9](09_history.md)).
 
 When a page with that title already exists, the dialog says so: the draft merges
 the conversation into that page, and saving replaces it.
@@ -232,7 +249,8 @@ the conversation into that page, and saving replaces it.
 The screenshot shows the question «How much calcium do adults need each day?»,
 asked in the wiki `nutrition`, on the page Calcium, in the pre-retrieval mode. The
 number 1 after «1,000 mg of calcium per day» and after «1,200 mg per day» links to the
-page Calcium. The line under the answer reads «Pre-retrieval · turn: 7,811 tokens».
+page Calcium. The line under the answer starts with «Pre-retrieval · turn: 7,811
+tokens».
 
 ## What the chat does not do
 

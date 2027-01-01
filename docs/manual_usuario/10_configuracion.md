@@ -53,8 +53,10 @@ La prueba del modelo de lectura hace tres preguntas sobre una wiki chica de dos
 páginas. El modelo tiene que responder con una página y citarla, y negarse
 cuando ninguna página tiene la respuesta. El modelo también tiene que buscar en
 la wiki con las herramientas. La prueba del modelo de ingesta ingiere un
-documento corto y comprueba las páginas que escribe. Pasar la prueba es
-necesario, no suficiente: un modelo da resultados distintos en dos corridas.
+documento corto y comprueba las páginas que escribe. La prueba del modelo de
+visión envía una página escaneada: el modelo tiene que leer sus datos y
+describirla como imagen. Pasar una prueba es necesario, no suficiente: un modelo
+da resultados distintos en dos corridas.
 
 ## La configuración de la wiki
 
@@ -62,20 +64,22 @@ Debajo de los modelos, la pestaña muestra la configuración de la wiki abierta,
 tomada de su archivo `wiki_config.toml`. Cada ajuste muestra su valor, su valor
 por defecto y una línea de ayuda.
 
-| Sección | Ajuste | Qué cambia |
-|---|---|---|
-| `[wiki]` | Idioma del contenido | el idioma de las páginas. Solo lectura: el índice de búsqueda guarda las palabras reducidas a sus raíces en ese idioma |
-| `[assistant]` | Prompt del sistema | las instrucciones que recibe el modelo del chat. **Restaurar el valor por defecto** llena el campo con el texto por defecto |
-| `[assistant]` | Preguntas sugeridas | las preguntas de ejemplo de una conversación vacía, una por línea |
-| `[pre_retrieval]` | Cobertura mínima | de 0 a 1: la fracción de las palabras de una respuesta que tiene que aparecer en el pasaje del que salió |
-| `[pre_retrieval]` | Condensar la pregunta | una pregunta de seguimiento que no nombra ningún tema, como «¿y para las mujeres?», la reescribe el modelo como una pregunta completa |
-| `[pre_retrieval]` | Fragmentos de las páginas, Fragmentos de los documentos | cuántos fragmentos recibe el modelo, como máximo, en el modo Recuperación previa: de 1 a 20. Más fragmentos gastan más tokens. En el modo agente, el modelo elige la cantidad |
-| `[vectors]` | Calcular los vectores | si cada operación que escribe páginas o documentos termina calculando los vectores de los fragmentos nuevos ([capítulo 7](07_mantener.md#la-búsqueda-vectorial)) |
-| `[vectors]` | Búsqueda inicial | la búsqueda con la que empieza el chat, y la que usa el servidor MCP |
-| `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones. El valor por defecto, 0,5, es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones |
-| `[verify]` | Candidatos | cuántos pasajes compara el verificador con cada oración de una página |
-| `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca |
-| `[images]` | Ignorar las imágenes, Describir las imágenes, y tres límites | si la ingesta conserva las imágenes de los documentos, y cuáles describe el modelo de visión |
+| Sección | Ajuste | Qué cambia | Valor por defecto |
+|---|---|---|---|
+| `[wiki]` | Idioma del contenido | el idioma de las páginas. Solo lectura: el índice de búsqueda guarda las palabras reducidas a sus raíces en ese idioma | el idioma elegido al crear la wiki |
+| `[assistant]` | Prompt del sistema | las instrucciones que recibe el modelo del chat. **Restaurar el valor por defecto** llena el campo con el texto por defecto | un prompt general |
+| `[assistant]` | Preguntas sugeridas | las preguntas de ejemplo de una conversación vacía, una por línea. El chat muestra las cuatro primeras | cuatro preguntas generales |
+| `[pre_retrieval]` | Cobertura mínima | de 0 a 1: la fracción de las palabras de una respuesta que tiene que aparecer en el pasaje del que salió | 0,2 |
+| `[pre_retrieval]` | Condensar la pregunta | una pregunta de seguimiento que no nombra ningún tema, como «¿y para las mujeres?», la reescribe el modelo como una pregunta completa | sí |
+| `[pre_retrieval]` | Fragmentos de las páginas, Fragmentos de los documentos | cuántos fragmentos recibe el modelo, como máximo, en el modo Recuperación previa: de 1 a 20. Más fragmentos gastan más tokens. En el modo agente, el modelo elige la cantidad | 6 y 4 |
+| `[vectors]` | Calcular los vectores | si cada operación que escribe páginas o documentos termina calculando los vectores de los fragmentos nuevos ([capítulo 7](07_mantener.md#la-búsqueda-vectorial)) | no |
+| `[vectors]` | Búsqueda inicial | la búsqueda con la que empieza el chat, y la que usa el servidor MCP | Por palabras |
+| `[verify]` | Umbral | de 0 a 1: cuán seguro tiene que estar el verificador de que un pasaje respalda una oración. Un umbral más alto marca más oraciones. El valor por defecto es un valor de partida, no uno medido. Nadie comparó las marcas del verificador con las marcas de una persona sobre las mismas oraciones | 0,5 |
+| `[verify]` | Candidatos | cuántos pasajes compara el verificador con cada oración de una página | 5 |
+| `[verify]` | Tolerancia de las cifras | de 0 a 1: cuánto puede alejarse una cifra redondeada de una respuesta de la cifra de los datos antes de recibir la marca | 0,05 |
+| `[images]` | Ignorar las imágenes | si la ingesta deja afuera las imágenes de los documentos | sí |
+| `[images]` | Describir las imágenes | si el modelo de visión describe las imágenes conservadas | no |
+| `[images]` | Tres límites | el lado menor en píxeles, el tamaño mínimo en bytes, y cuántas imágenes de un documento describe el modelo | 64, 5.000 y 40 |
 
 Un ajuste no está en la pantalla: los números de cita de las respuestas
 ([capítulo 2](02_hacer_preguntas.md#leer-la-respuesta)). Están encendidos por
@@ -114,6 +118,7 @@ oración.
   las wikis.
 - **Habilitar un paquete de dominio.** Eso lo hace la pestaña **Herramientas**
   ([capítulo 6](06_paquetes_de_dominio.md)).
-- **Mostrar sus cambios en la pestaña Historial.** Guardar es un commit, pero la
-  pestaña **Historial** lista solo los commits que cambian una página
-  ([capítulo 9](09_historial.md)).
+- **Guardar los modelos en el historial.** Guardar la configuración de la wiki
+  crea un punto de la pestaña **Historial**. Guardar los modelos escribe `.env`,
+  que está fuera de la wiki, y no crea ningún punto ([capítulo
+  9](09_historial.md)).

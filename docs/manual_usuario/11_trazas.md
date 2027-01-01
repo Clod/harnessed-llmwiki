@@ -19,8 +19,9 @@ pestaña nueva, en su propia sección:
 - **Criterio**: el recorrido de la pregunta, nodo por nodo, con lo que decidió
   cada nodo, y los tokens del turno.
 - **Fuentes (N)**: los pasajes que la wiki le pasó al modelo, N pasajes.
-- **Respuesta**: el texto del modelo antes de que el código lo cambiara, cuando
-  el código lo cambió.
+- **Respuesta**: el texto del modelo, cuando el código lo reemplazó. Cuando la
+  respuesta mostrada tiene ese texto, la sección dice «El código no modificó la
+  respuesta del modelo».
 
 ![La página de auditoría de una conversación de la wiki nutricion: el resumen de
 la conversación con la pregunta «¿Qué es el hierro hemo?» y la respuesta

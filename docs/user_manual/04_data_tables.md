@@ -66,8 +66,10 @@ The programmer reference of the format is
 
 1. Write the file, with its settings and its table, and save it as
    `datasets/<category>.md` inside the folder of the wiki.
-2. Open the tab **Data** and check that the file is listed. A file whose
-   settings are not valid is not listed.
+2. Open the tab **Data** and check that the file has no mark. The mark «not
+   valid» means that the chat does not use the file. The mark «incomplete» means
+   that the chat uses it without some values. A click on the file shows each
+   reason, such as «invalid date “april 2018” (expected YYYY-MM-DD)».
 3. Open the tab **Ingest** and click **Scan sources/ for changes**. The scan
    generates the other names of the new terms, for review in the tab
    **Vocabulary** ([chapter 5](05_vocabulary.md)).
@@ -78,13 +80,17 @@ rows, and no model rewrites them.
 ## Read a table in the tab Data
 
 The tab **Data** lists the data files at the left. A click on a file shows its
-settings, as the file writes them, and its table, one row per key.
+settings, as the file writes them, and its table, one row per key. The figures
+are not rounded: `0.0254` is shown as `0.0254`. Only the zeros at the end are
+left out, so `9.50` is shown as `9.5`.
 
 ![The tab Data of the wiki nutrition: the list «Data files · 5» at the left
 and, at the right, the settings of datasets/dairy.md and its table, with the
 columns energy, protein, calcium, vitamin_d and fdc_id.](images/04_1-data.png)
 
-The tab **Data** only reads. The files are edited with a text editor.
+The tab **Data** only reads. The files are edited with a text editor. The
+application records those edits when the user opens the tab **History**, as the
+point «datasets: data files edited by hand» ([chapter 9](09_history.md)).
 
 ## Ask for a figure
 

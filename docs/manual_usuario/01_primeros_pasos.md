@@ -33,20 +33,37 @@ con su idioma y sus cantidades de fuentes y de páginas.
 y debajo la tabla «Wikis de ejemplo» con cinco ejemplos y los enlaces «Abrir» y
 «Abrir una copia».](imagenes/01_1-selector.png)
 
-1. Pulsar **Abrir** en la fila de una wiki.
+1. Pulsar **Abrir** en la fila de una wiki. El rótulo «última abierta» marca la
+   wiki que se abrió más recientemente.
 2. Para probar un ejemplo, pulsar **Abrir una copia** en la tabla «Wikis de
    ejemplo». La aplicación copia el ejemplo en la carpeta de wikis y abre la
-   copia. El ejemplo original no cambia.
+   copia. El ejemplo original no cambia. Cuando la copia ya existe, el botón
+   dice **Abrir** y abre esa copia.
 3. Para abrir una wiki que no está en la lista, pulsar **Abrir otra carpeta…** y
-   elegir su carpeta.
+   elegir su carpeta. Escribir la ruta de la carpeta en el campo, o pulsar las
+   subcarpetas, y después pulsar **Abrir esta carpeta**. **Crear carpeta** crea
+   una carpeta dentro de la que se muestra.
+
+Una wiki abierta desde otra carpeta queda en la lista. **Quitar de la lista** la
+saca de la lista, y su carpeta sigue en el disco.
 
 Una carpeta que todavía no tiene una wiki muestra **Crear una wiki aquí…** en
 ese diálogo. El diálogo pregunta el idioma de la wiki. **Crear la wiki** crea
-las carpetas `wiki/`, `sources/` y `.llmwiki/` y un repositorio git.
+las carpetas `wiki/`, `sources/` y `.llmwiki/` y el archivo `wiki_config.toml`.
+
+La primera vez que se abre una wiki, la aplicación crea además un repositorio
+git en su carpeta, para la pestaña **Historial** ([capítulo
+9](09_historial.md)). Una wiki que tiene su propio repositorio lo conserva.
 
 ## La pantalla de una wiki
 
-Una wiki abre en la pestaña **Leer**, en su página `overview`.
+Una wiki abre en la pestaña **Leer**, en su pantalla de inicio. La pantalla de
+inicio muestra el nombre de la wiki y la conversación. Una pregunta hecha ahí es
+sobre la wiki entera: el chat no envía con ella ninguna página abierta.
+**Inicio**, en la barra de una página, vuelve a esa pantalla. Una wiki sin
+páginas abre en la pestaña **Ingestar**.
+
+La captura muestra la misma pestaña con una página abierta.
 
 ![La pestaña Leer de la wiki nutricion: el encabezado con el selector de wiki y
 nueve pestañas, la página Calcio en el centro, con citas como
@@ -72,9 +89,13 @@ El encabezado tiene, de izquierda a derecha:
   | Configuración | fija los modelos y las opciones de la wiki | [10](10_configuracion.md) |
 
 - **El nombre del modelo del chat**, y después los botones **Índice** y
-  **Chat**, que muestran u ocultan el índice de páginas y la conversación.
+  **Chat**, que muestran u ocultan el índice de páginas y la conversación. Solo
+  la pestaña **Leer** muestra el nombre y los dos botones.
 - **EN | ES**: el idioma de la interfaz. El idioma de la interfaz no cambia el
   idioma de la wiki.
+
+La línea entre dos paneles cambia su ancho: se arrastra, o se selecciona y se
+mueve con las flechas del teclado. Un doble clic restaura el ancho.
 
 ## Buscar una página
 
@@ -90,7 +111,7 @@ resaltada.](imagenes/01_3-buscar.png)
 
 1. Si el índice está oculto, hacer clic en **Índice** en el encabezado.
 2. Escribir una palabra en el campo «Buscar títulos…». El índice deja las
-   páginas cuyo título la contiene.
+   páginas cuyo título la contiene. Los tildes y las mayúsculas no cuentan.
 3. Para buscar en el texto de las páginas, marcar **Texto**. El campo pasa a
    decir «Buscar en texto…», y una lista de páginas reemplaza al índice.
 4. Hacer clic en una entrada de la lista para abrir su página. La página abierta
@@ -125,6 +146,7 @@ documento del que salió la oración.
 
 - **Las páginas index, overview y log.** El switch **Texto** no busca en ellas.
 - **Usuarios.** La aplicación no tiene cuentas ni contraseña. Escucha solo en
-  `localhost`, para un usuario en una máquina.
+  `localhost`, para un usuario en una máquina. Rechaza un cambio que pide una
+  página de otro sitio web.
 - **El idioma de una wiki.** El idioma se elige al crear la wiki. La pestaña
   **Configuración** lo muestra y no lo cambia.
