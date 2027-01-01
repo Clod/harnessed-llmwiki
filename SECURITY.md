@@ -76,6 +76,14 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
   injection phrases in the text of an image. The images are sent to the provider
   of the vision model: choose a provider that matches the sensitivity of the images,
   or a local model.
+- **The answers API.** `scripts/api_server.py` answers questions about one wiki over HTTP,
+  and listens only on this machine unless `--host` says otherwise. Each question needs the key
+  of `LLMWIKI_API_KEY`: whoever has it can ask about the whole wiki, and spends the tokens of
+  your model up to the limit of `LLMWIKI_API_RATE`. The server has no users and no
+  permissions per page. **It does not encrypt the connection**: from another machine, put a
+  proxy with HTTPS in front of it or use a private network. Do not publish the port of the web
+  interface instead: the web interface has no sign-in. See
+  [Answers API](docs/api_server.md).
 
 ## Reporting a vulnerability
 

@@ -217,6 +217,7 @@ La lista completa, con la razón de cada recorte, está en la [referencia](docs/
 | --- | --- |
 | [Manual del usuario](docs/manual_usuario/README.md) ([inglés](docs/user_manual/README.md)) | La persona que lee una wiki, hace preguntas y agrega documentos |
 | [Servidor MCP](docs/servidor_mcp.md) ([inglés](docs/mcp_server.md)) | La persona que consulta una wiki desde Claude Desktop, Claude Code u otro cliente MCP |
+| [API de respuestas](docs/servidor_api.md) ([inglés](docs/api_server.md)) | El programador que conecta un chatbot u otro programa a una wiki por HTTP |
 | [Referencia](docs/referencia.md) ([inglés](docs/reference.md)) | Modelos, configuración, formatos de documento, archivos en disco, tests |
 | [Evaluación de la búsqueda](docs/evaluacion_busqueda.md) ([inglés](docs/search_evaluation.md)) | El lector que busca la medición de las búsquedas por palabras, vectorial e híbrida |
 | [Manual del programador](docs/manual/programmer_manual.md) (en inglés) | La persona que cambia el código |

@@ -171,6 +171,48 @@ def render(refusal: Refusal, language: str | None) -> str:
     return "\n\n".join(blocks)
 
 
+def without_suggestions(text: str) -> str:
+    """The message of `render` without the suggested pages and without the line on the
+    index of the wiki, for a reader who cannot open the wiki."""
+    headers = {*_SUGGEST_REWORD.values(), *_SUGGEST.values()}
+    kept: list[str] = []
+    previous = ""
+    for block in text.split("\n\n"):
+        if block not in headers and block not in _INDEX.values() and previous not in headers:
+            kept.append(block)
+        previous = block
+    return "\n\n".join(kept)
+
+
+# What the user of a chatbot reads: no text names the wiki, its documents or the model.
+_NO_INFORMATION = {"es": "No tengo información para responder esa pregunta.",
+                   "en": "I have no information to answer that question."}
+# How the model says that a datum is missing (`prompts/client_answer.<lang>.md`).
+_MISSING = {"es": "No tengo información", "en": "I have no information"}
+_FOR_CLIENT = {
+    "es": {RefusalCause.BLACKLIST: "No puedo responder preguntas sobre ese tema.",
+           RefusalCause.UNSUPPORTED: "No tengo información suficiente para responder esa pregunta con seguridad."},
+    "en": {RefusalCause.BLACKLIST: "I cannot answer questions about that subject.",
+           RefusalCause.UNSUPPORTED: "I do not have enough information to answer that question reliably."},
+}
+
+
+def for_client(text: str, cause: RefusalCause, language: str | None) -> str:
+    """The message of `render` for a reader who does not see the wiki. A cause of the code
+    has a text of its own. In cause 5 the fixed sentence of the model changes, and the rest
+    of the model's text stays. When that rest opens by saying which information is missing,
+    it already states the cause, and the opening would repeat it."""
+    lang = _lang(language)
+    opening = _FOR_CLIENT[lang].get(cause, _NO_INFORMATION[lang])
+    if cause is not RefusalCause.MODEL:
+        return opening
+    message = without_suggestions(text)
+    rest = without_fixed_sentence(message)
+    if not rest or message == _OPENING[lang][cause]:
+        return opening
+    return rest if rest.startswith(_MISSING[lang]) else f"{opening}\n\n{rest}"
+
+
 # ── Recognising a refusal (decision 14) ──────────────────────────────────────
 
 def _code_openings() -> tuple[str, ...]:
