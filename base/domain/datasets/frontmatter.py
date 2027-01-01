@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import yaml
 
+from domain.messages import M_
+
 
 class _IndentedListDumper(yaml.SafeDumper):
     """SafeDumper that indents block-sequence items under their parent key.
@@ -177,7 +179,7 @@ def normalize_dataset_keys(meta: dict[str, object]) -> dict[str, object]:
     """
     conflicts = [f"{en}/{es}" for en, es in DATASET_KEY_NAMES.items() if en in meta and es in meta]
     if conflicts:
-        raise ValueError(f"key written in English and in Spanish: {', '.join(conflicts)}")
+        raise ValueError(M_("key written in English and in Spanish: %(keys)s", keys=", ".join(conflicts)))
     normalized = {DATASET_KEY_NAMES.get(key, key): value for key, value in meta.items()}
     formato = normalized.get("formato")
     if isinstance(formato, str) and formato in _FORMAT_VALUES:

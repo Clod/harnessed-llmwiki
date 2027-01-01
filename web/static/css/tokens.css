@@ -7,6 +7,21 @@
    and the sentences of an answer that no page supports (the flag).
    Red is for destruction and for the figures of an answer that no data supports. Each text/background pair meets WCAG AA (4.5:1);
    tests/web/test_design.py checks them. */
+/* The fonts are files of the application (web/static/fonts/, licence in Geist.LICENSE):
+   no request leaves for an external host. One variable file per family covers every weight. */
+@font-face {
+  font-family: "Geist";
+  src: url("/static/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/static/fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   /* Surfaces: the canvas behind the panels, the panels, the heads of the panels */
   --color-canvas: #eef4fb;

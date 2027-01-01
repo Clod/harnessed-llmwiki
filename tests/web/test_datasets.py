@@ -86,3 +86,44 @@ def test_the_screen_writes_nothing(client, data_wiki):
     client.get(URL, params={"category": "caucion"})
     assert {p: p.read_bytes() for p in (data_wiki.path / "datasets").iterdir()} == before
     assert client.post(URL).status_code == 405
+
+
+# ── files that are not valid, or only in part ─────────────────────────────────
+
+HEAD = "---\ntype: dataset\ncategoria: {name}\nformato: largo\nclave: food\nmetricas: {{iron: mg}}\nas_of: {as_of}\nfuente: usda\n---\n\n"
+
+
+def _write(wiki, name: str, text: str) -> None:
+    (wiki.path / "datasets" / f"{name}.md").write_text(text, encoding="utf-8")
+
+
+def test_a_file_that_is_not_valid_is_listed_with_its_reason(client, data_wiki):
+    _write(data_wiki, "oils", HEAD.format(name="oils", as_of="april 2018") + "| food | iron |\n|---|---|\n| Olive | 1 |\n")
+    html = client.get(URL).text
+    assert "Archivos de datos · 6" in html
+    assert f'href="{URL}?category=oils"' in html and "no válido" in html
+    response = client.get(URL, params={"category": "oils"})
+    assert response.status_code == 200
+    assert "fecha no válida «april 2018»" in response.text
+    assert '<section class="dataset-table"' not in response.text
+
+
+def test_a_file_without_the_dataset_type_is_listed(client, data_wiki):
+    _write(data_wiki, "notes", "| food | iron |\n|---|---|\n| Olive | 1 |\n")
+    html = client.get(URL, params={"category": "notes"}).text
+    assert "no válido" in html and "type: dataset" in html
+
+
+def test_a_file_with_some_rows_left_out_says_which(client, data_wiki):
+    _write(data_wiki, "oils", HEAD.format(name="oils", as_of="2026-01-01")
+           + "| food | iron |\n|---|---|\n| Olive | 0.5 |\n| Corn | 3% |\n| Soy |\n")
+    html = client.get(URL, params={"category": "oils"}).text
+    assert '<th scope="row">Olive</th>' in html and "incompleto" in html
+    assert "«3%»" in html and "Corn" in html and "Soy" in html
+
+
+def test_a_data_screen_with_only_an_invalid_file_does_not_say_it_has_none(client, wiki):
+    (wiki.path / "datasets").mkdir()
+    _write(wiki, "oils", HEAD.format(name="oils", as_of="april 2018") + "| food | iron |\n|---|---|\n| Olive | 1 |\n")
+    html = client.get(URL).text
+    assert "Esta wiki no tiene archivos de datos." not in html and "fecha no válida" in html

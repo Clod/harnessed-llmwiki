@@ -89,7 +89,7 @@
           <li><span><b>{{ alias }}</b> <span class="muted">↛ {{ canonical }}</span></span>
             <form hx-post="/w/{{ wiki_id }}/vocabulary/rejected-remove" hx-target="#vocab-body" hx-swap="outerHTML">
               <input type="hidden" name="canonical" value="{{ canonical }}"><input type="hidden" name="term" value="{{ alias }}">
-              <button class="btn-link" title="{{ _('Accept the alias again: the next ingestion may propose it') }}">{{ _("Accept again") }}</button>
+              <button class="btn-link" title="{{ _('Accept the alias again. A generated alias returns to the list at once. If an ingestion ran after the rejection, the alias returns only when an ingestion proposes it again') }}">{{ _("Accept again") }}</button>
             </form></li>
           {% else %}<li class="vocab-empty muted">{{ _("No alias has been rejected.") }}</li>{% endfor %}
         </ul>

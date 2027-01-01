@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from domain.tools.git_ops import auto_commit, autocommit_enabled, init_wiki_repo
+from domain.tools.git_ops import auto_commit, autocommit_enabled, ensure_history, init_wiki_repo
 
 
 def _git(args: list[str], cwd: Path) -> str:
@@ -116,3 +116,62 @@ def test_git_command_error_is_swallowed(monkeypatch, tmp_path: Path) -> None:
 
     init_wiki_repo(tmp_path)   # must not raise
     auto_commit(tmp_path, "x")  # must not raise
+
+
+# ── ensure_history: the point before the first change ────────────────────────
+
+def _wiki_folder(root: Path) -> Path:
+    (root / "wiki").mkdir(parents=True)
+    (root / "wiki" / "page.md").write_text("# Page\n", encoding="utf-8")
+    return root
+
+
+def test_ensure_history_commits_the_current_state_once(tmp_path: Path) -> None:
+    workspace = _wiki_folder(tmp_path)
+    ensure_history(workspace)
+    (workspace / "wiki" / "page.md").write_text("# Changed\n", encoding="utf-8")
+    ensure_history(workspace)
+    assert _git(["log", "--format=%s"], workspace) == "start of history: the wiki before its first change"
+    assert _git(["show", "HEAD:wiki/page.md"], workspace) == "# Page"
+
+
+def test_ensure_history_leaves_a_repository_with_commits_alone(tmp_path: Path) -> None:
+    workspace = _wiki_folder(tmp_path)
+    init_wiki_repo(workspace)
+    auto_commit(workspace, "own commit")
+    (workspace / "wiki" / "page.md").write_text("# Changed\n", encoding="utf-8")
+    ensure_history(workspace)
+    assert _git(["log", "--format=%s"], workspace) == "own commit"
+
+
+def test_ensure_history_inside_another_repository_creates_the_wikis_own(tmp_path: Path) -> None:
+    """Without its own `.git`, git reports the HEAD of the enclosing repository."""
+    init_wiki_repo(tmp_path)
+    _git(["add", ".gitignore"], tmp_path)
+    _git(["commit", "-m", "outer"], tmp_path)
+    (tmp_path / "README").write_text("staged by the user\n", encoding="utf-8")
+    _git(["add", "README"], tmp_path)
+    outer = _git(["rev-parse", "HEAD"], tmp_path)
+    workspace = _wiki_folder(tmp_path / "wikis" / "tales")
+
+    ensure_history(workspace)
+
+    assert (workspace / ".git").is_dir()
+    assert _git(["show", "HEAD:wiki/page.md"], workspace) == "# Page"
+    assert _git(["rev-parse", "HEAD"], tmp_path) == outer
+    assert _git(["diff", "--cached", "--name-only"], tmp_path) == "README"
+
+
+def test_ensure_history_creates_no_repository_with_autocommit_off(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("WIKI_AUTOCOMMIT", "0")
+    ensure_history(_wiki_folder(tmp_path))
+    assert not (tmp_path / ".git").exists()
+
+
+def test_ensure_history_does_not_commit_when_the_repository_cannot_be_created(monkeypatch, tmp_path: Path) -> None:
+    """A failed `git init` must not leave the commit to an enclosing repository."""
+    commits: list[str] = []
+    monkeypatch.setattr("domain.tools.git_ops.init_wiki_repo", lambda _workspace: None)
+    monkeypatch.setattr("domain.tools.git_ops.auto_commit", lambda _workspace, message: commits.append(message))
+    ensure_history(_wiki_folder(tmp_path))
+    assert commits == []

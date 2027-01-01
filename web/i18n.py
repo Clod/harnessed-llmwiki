@@ -110,7 +110,10 @@ def translate_message(text):
     written with `M_()`); any other text as it is. Read by duck typing, so this module
     imports nothing from `base/`."""
     msgid = getattr(text, "msgid", None)
-    return gettext(msgid, **text.params) if msgid is not None else text
+    if msgid is None:
+        return text
+    # A value can be a `Message` too: the error of a line that reports a failure.
+    return gettext(msgid, **{name: translate_message(value) for name, value in text.params.items()})
 
 
 def pgettext(context: str, message: str, **variables) -> str:

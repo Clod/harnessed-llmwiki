@@ -141,7 +141,7 @@ def test_a_refusal_has_no_sentences_to_verify(client):
     assert "0 de 0 oraciones sin respaldo" in events[1][1] and "<mark" not in events[1][1]
 
 
-def test_a_failed_verification_leaves_the_answer_and_says_so(settings, agents):
+def test_a_failed_verification_leaves_the_answer_and_says_so(settings, agents, caplog):
     class Broken(FakeVerifier):
         def entailment(self, pairs):
             raise RuntimeError("model not loaded")
@@ -152,6 +152,20 @@ def test_a_failed_verification_leaves_the_answer_and_says_so(settings, agents):
     assert [name for name, _ in events] == ["chunk", "verification", "done"]
     assert SUPPORTED in events[1][1] and "<mark" not in events[1][1]
     assert "No se pudo verificar" in events[1][1]
+    assert "model not loaded" in caplog.text     # the cause reaches the server log
+
+
+def test_a_failed_verification_of_a_draft_is_logged(settings, agents, caplog):
+    class Broken(FakeVerifier):
+        def entailment(self, pairs):
+            raise RuntimeError("model not loaded")
+
+    client = TestClient(create_app(settings, agents_factory=lambda wiki: agents, verifier=Broken()), cookies=SPANISH)
+    stream(client, ask_verified(client, verify=""))
+    response = client.post(f"/w/{WIKI_ID}/chat/verify-draft",
+                           data={"conversation_id": "c1", "markdown": INVENTED, "page": ""})
+    assert "No se pudo verificar" in response.text
+    assert "model not loaded" in caplog.text
 
 
 def test_the_threshold_of_the_wiki_config_decides(settings, agents, home):

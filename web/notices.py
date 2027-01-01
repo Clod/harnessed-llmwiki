@@ -21,6 +21,7 @@ NOTICES: dict[str, str | Callable[..., str]] = {
     "verifier-missing": N_("The local verifier is not installed."),
     "verify-failed": N_("Could not verify: %(error)s"),
     "page-conflict": N_("%(page)s changed since it was opened (version %(version)s)"),
+    "stale-kept": N_("Kept the page “%(title)s”. It is no longer marked as stale."),
     "stale-deleted": lambda n, **values: ngettext("Deleted %(n)s stale page.", "Deleted %(n)s stale pages.", n,
                                                   **values),
 }

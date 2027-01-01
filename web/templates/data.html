@@ -5,11 +5,11 @@
 <main class="data-screen">
   <h1 class="sr-only">{{ pgettext("tab", "Data") }}</h1>
   <section class="panel data-panel" aria-labelledby="data-files-title">
-    <header class="panel-head"><h2 id="data-files-title">{{ _("Data files") }} · {{ categories|length }}</h2></header>
-    {% if categories %}
+    <header class="panel-head"><h2 id="data-files-title">{{ _("Data files") }} · {{ files|length }}</h2></header>
+    {% if files %}
     <ul class="data-files">
-      {% for c in categories %}
-      <li><a class="mono" href="/w/{{ wiki_id }}/data?category={{ c|urlencode }}" {% if c == selected %}aria-current="page"{% endif %} title="{{ _('Show the content of this data file') }}">{{ c }}.md</a></li>
+      {% for c in files %}
+      <li><a class="mono" href="/w/{{ wiki_id }}/data?category={{ c|urlencode }}" {% if c == selected %}aria-current="page"{% endif %} title="{{ _('Show the content of this data file') }}">{{ c }}.md</a>{% if c in problems %} <span class="tag">{% if c in categories %}{{ _("incomplete") }}{% else %}{{ _("not valid") }}{% endif %}</span>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -20,6 +20,15 @@
     <header class="panel-head"><h2 id="data-file-title" class="mono">{% if selected %}datasets/{{ selected }}.md{% else %}{{ _("No data file") }}{% endif %}</h2></header>
     {% if selected %}
     <div class="data-file">
+      {% if reasons %}
+      <div class="notice data-problems">
+        <p>{% if selected in categories %}{{ _("Part of this file is not read as written:") }}{% else %}{{ _("This file is not valid, and the chat does not use it:") }}{% endif %}</p>
+        <ul>
+          {% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}
+          {% if more_reasons %}<li>{{ _("and %(n)s more", n=more_reasons) }}</li>{% endif %}
+        </ul>
+      </div>
+      {% endif %}
       {% if attributes %}
       <dl class="data-attributes" aria-label="{{ _('Metadata of the data file') }}">
         {% for name, value in attributes %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}

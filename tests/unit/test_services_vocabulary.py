@@ -145,6 +145,21 @@ def test_the_data_screen_shows_the_front_matter_keys_as_the_file_writes_them(tmp
     assert vocab.dataset_attributes(open_wiki(workspace), "../wiki_config") == {}
 
 
+@pytest.mark.parametrize("written, shown", [
+    ("0.0254", "0.0254"), ("1234567.891", "1234567.891"), ("9.50", "9.5"), ("10", "10"), ("100", "100"),
+    ("1e-7", "0.0000001"), ("1e16", "10000000000000000"), ("-3.25", "-3.25"), ("NaN", ""),
+])
+def test_a_table_shows_the_value_of_the_file_without_rounding(tmp_path, written, shown):
+    workspace = tmp_path / "oils"
+    (workspace / "datasets").mkdir(parents=True)
+    (workspace / "datasets" / "oils.md").write_text(
+        "---\ntype: dataset\ncategory: oils\nformat: long\nas_of: 2027-01-01\nsource: test\n"
+        f"key: food\nmetrics:\n  iron: mg\n---\n\n| food | iron |\n|---|---|\n| Paprika | {written} |\n",
+        encoding="utf-8")
+    (table,) = vocab.dataset_tables(open_wiki(workspace), category="oils")
+    assert table.rows == (("Paprika", (shown,)),)
+
+
 def test_an_unknown_key_or_category_has_no_table(wiki):
     assert vocab.dataset_tables(wiki, key="Banco Inexistente") == ()
     assert vocab.dataset_tables(wiki, category="../wiki_config") == ()

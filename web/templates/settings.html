@@ -94,7 +94,7 @@
       <div class="setting{% if errors.suggested_prompts %} invalid{% endif %}">
         <div class="setting-head"><label for="f-suggested_prompts">{{ _("Suggested prompts") }}</label><code>suggested_prompts</code></div>
         <textarea class="field" id="f-suggested_prompts" name="suggested_prompts" rows="5">{{ values.suggested_prompts }}</textarea>
-        <p class="setting-help muted">{{ _("The questions the chat offers as buttons. One per line.") }}</p>
+        <p class="setting-help muted">{{ _("The questions the chat offers as buttons. One per line. The chat shows the first four.") }}</p>
         <details class="setting-default"><summary>{{ _("Default value") }}</summary><pre>{{ defaults.suggested_prompts }}</pre></details>
         {% if errors.suggested_prompts %}<p class="field-error" role="alert">{{ errors.suggested_prompts }}</p>{% endif %}
       </div>

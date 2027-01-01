@@ -56,7 +56,9 @@ def _commit(wiki: Wiki, sha: str) -> Commit:
 def _list_context(wiki: Wiki, wiki_id: str) -> dict:
     # `uncommitted` first: it commits the data files edited by hand, and that commit is a point of the list.
     dirty = wiki_service.uncommitted(wiki)
-    return {"wiki_id": wiki_id, "commits": wiki_service.history(wiki), "dirty": dirty}
+    commits = wiki_service.history(wiki)
+    return {"wiki_id": wiki_id, "commits": commits, "dirty": dirty,
+            "no_history": "" if commits else wiki_service.no_history_reason()}
 
 
 @router.get("/w/{wiki_id}/history", response_class=HTMLResponse)

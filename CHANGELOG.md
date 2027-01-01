@@ -27,6 +27,45 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   although the data has those terms. The data file writes them as `60d`, and the figure check
   did not read a number with its unit attached. It now reads it, in the data and in the answer:
   an invented "700mg", which nothing marked, is now a figure without support.
+- **A file in a subfolder of `sources/` is not ingested and then lost.** The scan ingested
+  `sources/reports/2025.md`, and the next opening of the wiki deleted that source with its
+  pages. The scan now reads only the files that are directly in `sources/`. The console and a
+  warning name the files of the subfolders, so that the user can move them.
+- **The first change of a wiki can be undone.** The user opened a wiki with no history, such as a
+  copied example, and deleted a page: the History tab had no earlier point to return to. Opening
+  such a wiki now records its state first. The wiki gets its own git repository at that moment,
+  not at the first change.
+- **The History tab opens on a computer without git.** It answered "Internal Server Error". It now
+  says that git is not installed and that the changes of the wiki cannot be undone.
+- **A stale page can be kept.** The user reviewed and edited a page marked as stale, and "Delete
+  stale pages" still deleted it. The page now says that it is stale, and **Keep the page**, on the
+  page and in Maintain, removes the mark. An edit alone does not remove it.
+- **Another website cannot change a wiki.** A form in a page of another site could delete a page
+  while the application was running. A request that changes something and comes from another site
+  now gets a 403.
+- **The verification no longer stays broken until a restart.** A question with the vector search
+  and a verification, both right after the start of the application, could answer "Could not
+  verify", in some cases for every answer until the server was restarted. The two local models now
+  load one at a time, and a failed verification is written to the log of the server.
+- **The Data tab shows each value as the file gives it.** `0.0254` appeared as `0.03`. The table
+  of the Vocabulary screen had the same rounding.
+- **The Data tab lists the files it cannot read.** A data file with `as_of: april 2018` was
+  missing from the tab, with no reason. It is now listed as "not valid", with the reason, and a
+  file with values left out is listed as "incomplete". A row with fewer cells than the header no
+  longer breaks the tab.
+- **A damaged PDF gives a readable error.** The console showed the whole Java command. It now says
+  that the file could not be read and may be damaged or protected by a password.
+- **An upload with every file refused runs no final review.** The review ran on nothing and
+  reported no problem. The closing line now also counts the refused files.
+- **A quick click in a dialog is not lost.** The dialog that edits a web page appeared about 30 ms
+  before its buttons worked, and a click on "Show the images of the page" in that time did
+  nothing. The same happened in every part of a screen that the server updates.
+- **The title filter ignores accents.** "fibra dietetica" did not find "Fibra dietética".
+- **The interface requests nothing from Google.** Every screen asked Google for its fonts. The
+  fonts are now files of the application.
+- **Interface texts that did not match the application.** They are the help of the relevance
+  check, of "Accept again" and of the suggested prompts. Two errors that appeared in Spanish in
+  the English interface are now translated.
 
 ## [0.9.2] - 2026-12-30
 

@@ -165,6 +165,15 @@ def test_cancelling_deletes_the_downloaded_images(page, live, texts, with_images
     assert list(live.app.state.web.web_images_dir().iterdir()) == [] and texts == []
 
 
+def test_a_button_answers_from_the_moment_the_dialog_is_shown(page, live, texts, with_images):
+    """htmx waits 20 ms by default between showing a fragment and making its buttons work."""
+    page.add_init_script("""document.addEventListener("htmx:afterSwap", e => {
+        if (e.detail.target.id === "web-page")
+          setTimeout(() => document.querySelector("#web-page-images button").click(), 0);
+    })""")
+    expect(open_page(page, live).locator("[name=chosen]")).to_have_count(5)
+
+
 @pytest.mark.parametrize("width", [1440, 700])
 def test_the_grid_fits_the_window(page, live, texts, with_images, width):
     page.set_viewport_size({"width": width, "height": 900})

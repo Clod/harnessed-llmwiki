@@ -15,6 +15,10 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #: web/app.py
+msgid "The request comes from another site and the application refused it."
+msgstr "La petición viene de otro sitio y la aplicación la rechazó."
+
+#: web/app.py
 #, python-format
 msgid "That wiki does not exist: %(wiki)s"
 msgstr "Esa wiki no existe: %(wiki)s"
@@ -161,7 +165,7 @@ msgstr "fallida"
 msgid "Page"
 msgstr "Página"
 
-#: web/notices.py web/routes/chat.py
+#: web/notices.py web/routes/chat.py web/routes/ingest.py
 msgid "The local verifier is not installed."
 msgstr "El verificador local no está instalado."
 
@@ -174,6 +178,11 @@ msgstr "No se pudo verificar: %(error)s"
 #, python-format
 msgid "%(page)s changed since it was opened (version %(version)s)"
 msgstr "%(page)s cambió desde que se abrió (versión %(version)s)"
+
+#: web/notices.py
+#, python-format
+msgid "Kept the page “%(title)s”. It is no longer marked as stale."
+msgstr "Se conservó la página «%(title)s». Ya no está marcada como obsoleta."
 
 #: web/notices.py
 #, python-format
@@ -640,7 +649,7 @@ msgstr "Las páginas ya eran idénticas, así que no se agregó ningún punto."
 msgid "🏁 The wiki went back to point %(sha)s: %(pages)s pages; index %(index)s."
 msgstr "🏁 La wiki volvió al punto %(sha)s: %(pages)s páginas; índice %(index)s."
 
-#: web/routes/history.py web/routes/pages.py web/routes/relations.py web/templates/page.html
+#: web/routes/history.py web/routes/ingest.py web/routes/pages.py web/routes/relations.py web/templates/page.html
 msgid "The page does not exist."
 msgstr "La página no existe."
 
@@ -653,6 +662,13 @@ msgstr "%(formats)s o %(last)s"
 #, python-format
 msgid "🏁 %(label)s: %(ingested)s ingested, %(skipped)s skipped, %(failed)s failed"
 msgstr "🏁 %(label)s: %(ingested)s ingestados, %(skipped)s omitidos, %(failed)s fallidos"
+
+#: web/routes/ingest.py
+#, python-format
+msgid ", %(n)s refused"
+msgid_plural ", %(n)s refused"
+msgstr[0] ", %(n)s rechazado"
+msgstr[1] ", %(n)s rechazados"
 
 #: web/routes/ingest.py
 #, python-format
@@ -1528,11 +1544,19 @@ msgstr "Ver qué cambia si la wiki vuelve a este punto; pide confirmación"
 
 #: web/templates/_history_list.html
 msgid ""
-"The wiki has no history yet. It appears with the first ingestion, or does not exist if the variable "
-"<code>WIKI_AUTOCOMMIT</code> is 0."
+"Git is not installed, so the wiki keeps no history and its changes cannot be undone. Install git and restart the "
+"application."
 msgstr ""
-"La wiki todavía no tiene historial. Aparece con la primera ingesta, o no existe si la variable "
-"<code>WIKI_AUTOCOMMIT</code> está en 0."
+"Git no está instalado, así que la wiki no guarda historial y sus cambios no se pueden deshacer. Instalá git y "
+"reiniciá la aplicación."
+
+#: web/templates/_history_list.html
+msgid "The wiki keeps no history, because the variable <code>WIKI_AUTOCOMMIT</code> is 0. Its changes cannot be undone."
+msgstr "La wiki no guarda historial, porque la variable <code>WIKI_AUTOCOMMIT</code> es 0. Sus cambios no se pueden deshacer."
+
+#: web/templates/_history_list.html
+msgid "The wiki has no history: git could not record a point. The log of the server has the reason."
+msgstr "La wiki no tiene historial: git no pudo registrar un punto. La razón está en el log del servidor."
 
 #: web/templates/_model_confirm.html web/templates/settings.html
 msgid "Write this model to .env. It applies from the next question"
@@ -1541,6 +1565,21 @@ msgstr "Escribe este modelo en .env. Vale desde la próxima pregunta"
 #: web/templates/_model_confirm.html
 msgid "Save anyway"
 msgstr "Guardar igual"
+
+#: web/templates/_nested_warning.html
+#, python-format
+msgid "%(num)s file in a subfolder of sources/ is not read: %(files)s. Move it to sources/ to ingest it."
+msgid_plural "%(num)s files in subfolders of sources/ are not read: %(files)s. Move them to sources/ to ingest them."
+msgstr[0] "%(num)s archivo en una subcarpeta de sources/ no se lee: %(files)s. Movelo a sources/ para ingerirlo."
+msgstr[1] "%(num)s archivos en subcarpetas de sources/ no se leen: %(files)s. Movelos a sources/ para ingerirlos."
+
+#: web/templates/_nested_warning.html web/templates/_unprocessed_warning.html
+msgid "Hide this warning until you choose the wiki again"
+msgstr "Ocultar esta advertencia hasta que vuelvas a elegir la wiki"
+
+#: web/templates/_nested_warning.html web/templates/_removed_sources_notice.html web/templates/_unprocessed_warning.html
+msgid "Dismiss"
+msgstr "Descartar"
 
 #: web/templates/_removed_sources_notice.html
 #, python-format
@@ -1575,10 +1614,6 @@ msgstr ""
 #: web/templates/_removed_sources_notice.html
 msgid "Hide this notice until you choose the wiki again"
 msgstr "Ocultar este aviso hasta que vuelvas a elegir la wiki"
-
-#: web/templates/_removed_sources_notice.html web/templates/_unprocessed_warning.html
-msgid "Dismiss"
-msgstr "Descartar"
 
 #: web/templates/_review_dialog.html
 msgid "Review the page"
@@ -1779,10 +1814,6 @@ msgstr[1] "%(num)s documentos de sources/ sin ingestar: %(files)s."
 msgid "Ingest them from the Ingest tab"
 msgstr "Ingestalos desde la pestaña Ingestar"
 
-#: web/templates/_unprocessed_warning.html
-msgid "Hide this warning until you choose the wiki again"
-msgstr "Ocultar esta advertencia hasta que vuelvas a elegir la wiki"
-
 #: web/templates/_vocabulary_body.html
 msgid "Findings of the vocabulary review"
 msgstr "Hallazgos de la revisión del vocabulario"
@@ -1958,8 +1989,12 @@ msgid "Rejected aliases"
 msgstr "Alias descartados"
 
 #: web/templates/_vocabulary_body.html
-msgid "Accept the alias again: the next ingestion may propose it"
-msgstr "Volver a aceptar el alias: la próxima ingesta puede proponerlo"
+msgid ""
+"Accept the alias again. A generated alias returns to the list at once. If an ingestion ran after the rejection, the "
+"alias returns only when an ingestion proposes it again"
+msgstr ""
+"Volver a aceptar el alias. Un alias generado vuelve a la lista en el momento. Si hubo una ingesta después del "
+"descarte, el alias vuelve recién cuando una ingesta lo propone otra vez"
 
 #: web/templates/_vocabulary_body.html
 msgid "Accept again"
@@ -2411,6 +2446,14 @@ msgid "Show the content of this data file"
 msgstr "Mostrar el contenido de este archivo de datos"
 
 #: web/templates/data.html
+msgid "incomplete"
+msgstr "incompleto"
+
+#: web/templates/data.html
+msgid "not valid"
+msgstr "no válido"
+
+#: web/templates/data.html
 msgid ""
 "This wiki has no data files. A data file is a markdown table with its front-matter in the <code>datasets/</code> "
 "folder of the wiki."
@@ -2421,6 +2464,19 @@ msgstr ""
 #: web/templates/data.html
 msgid "No data file"
 msgstr "Ningún archivo de datos"
+
+#: web/templates/data.html
+msgid "Part of this file is not read as written:"
+msgstr "Una parte de este archivo no se lee como está escrita:"
+
+#: web/templates/data.html
+msgid "This file is not valid, and the chat does not use it:"
+msgstr "Este archivo no es válido y el chat no lo usa:"
+
+#: web/templates/data.html
+#, python-format
+msgid "and %(n)s more"
+msgstr "y %(n)s más"
 
 #: web/templates/data.html
 msgid "Metadata of the data file"
@@ -2977,6 +3033,14 @@ msgstr "Abrir la página para revisarla"
 msgid "since %(date)s"
 msgstr "desde %(date)s"
 
+#: web/templates/maintain.html web/templates/page.html
+msgid "Remove the stale mark; the text of the page does not change"
+msgstr "Quitar la marca de obsoleta; el texto de la página no cambia"
+
+#: web/templates/maintain.html web/templates/page.html
+msgid "Keep the page"
+msgstr "Conservar la página"
+
 #: web/templates/maintain.html
 msgid "Delete all the stale pages; asks for confirmation"
 msgstr "Borrar todas las páginas obsoletas; pide confirmación"
@@ -3278,6 +3342,11 @@ msgid "Deleted the page “%(title)s”."
 msgstr "Se borró la página «%(title)s»."
 
 #: web/templates/page.html
+#, python-format
+msgid "This page has been stale since %(date)s: a source it cites was deleted, and the page was not regenerated afterwards."
+msgstr "Esta página está obsoleta desde el %(date)s: se borró una fuente que cita, y la página no se regeneró después."
+
+#: web/templates/page.html
 msgid "No sources to verify"
 msgstr "Sin fuentes para verificar"
 
@@ -3428,10 +3497,10 @@ msgstr "Verificar las oraciones"
 #: web/templates/page.html
 msgid ""
 "After an answer from the wiki pages, how the code checks that the pages answer the question. When the check fails, "
-"the code searches the source documents"
+"the answer stays, with a warning"
 msgstr ""
 "Después de una respuesta con las páginas de la wiki, cómo comprueba el código que las páginas responden la pregunta. "
-"Si la comprobación falla, el código busca en los documentos originales"
+"Si la comprobación falla, la respuesta se conserva, con un aviso"
 
 #: web/templates/page.html
 msgid "Only the Pre-retrieval mode checks that the wiki pages answer the question"
@@ -3894,8 +3963,8 @@ msgid "Suggested prompts"
 msgstr "Preguntas sugeridas"
 
 #: web/templates/settings.html
-msgid "The questions the chat offers as buttons. One per line."
-msgstr "Las preguntas que el chat ofrece como botones. Una por línea."
+msgid "The questions the chat offers as buttons. One per line. The chat shows the first four."
+msgstr "Las preguntas que el chat ofrece como botones. Una por línea. El chat muestra las primeras cuatro."
 
 #: web/templates/settings.html
 msgid "Default value"
@@ -4816,6 +4885,101 @@ msgstr "ninguna herramienta devolvió evidencia"
 msgid "a tool returned evidence"
 msgstr "una herramienta devolvió evidencia"
 
+#: base/domain/datasets/frontmatter.py
+#, python-format
+msgid "key written in English and in Spanish: %(keys)s"
+msgstr "clave escrita en inglés y en castellano: %(keys)s"
+
+#: base/domain/datasets/parser.py
+msgid "there is no front matter with “type: dataset”"
+msgstr "no tiene un front-matter con «type: dataset»"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "unparseable front matter: %(error)s"
+msgstr "el front-matter no se puede leer: %(error)s"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "missing required key(s): %(keys)s"
+msgstr "faltan claves obligatorias: %(keys)s"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "unknown formato “%(formato)s” (expected matriz/matrix or largo/long)"
+msgstr "formato «%(formato)s» desconocido (se espera matriz/matrix o largo/long)"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "invalid date “%(date)s” (expected YYYY-MM-DD)"
+msgstr "fecha no válida «%(date)s» (se espera AAAA-MM-DD)"
+
+#: base/domain/datasets/parser.py
+msgid "no markdown table found"
+msgstr "no hay ninguna tabla markdown"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "the row of “%(key)s” has fewer cells than the header"
+msgstr "la fila de «%(key)s» tiene menos celdas que el encabezado"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "matriz missing key(s): %(keys)s"
+msgstr "faltan claves de una tabla matriz: %(keys)s"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "clave column “%(column)s” absent from table header"
+msgstr "la columna clave «%(column)s» no está en el encabezado de la tabla"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "largo missing key(s): %(keys)s"
+msgstr "faltan claves de una tabla larga: %(keys)s"
+
+#: base/domain/datasets/parser.py
+msgid "largo “metricas” must be a non-empty mapping"
+msgstr "«metricas» de una tabla larga tiene que asignar a cada columna su unidad"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "declared metric column “%(column)s” absent from table header"
+msgstr "la columna de métrica «%(column)s» no está en el encabezado de la tabla"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "invalid date “%(date)s” in the row of “%(key)s”: the date of the file is used"
+msgstr "fecha no válida «%(date)s» en la fila de «%(key)s»: se usa la fecha del archivo"
+
+#: base/domain/datasets/parser.py
+msgid "claves_idioma must map language codes to column names"
+msgstr "claves_idioma tiene que asignar a cada código de idioma el nombre de una columna"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "claves_idioma column(s) %(columns)s absent from table header"
+msgstr "columnas de claves_idioma que no están en el encabezado de la tabla: %(columns)s"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "non-numeric cell “%(value)s” in the row of “%(key)s”, column “%(column)s”"
+msgstr "celda no numérica «%(value)s» en la fila de «%(key)s», columna «%(column)s»"
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "two values of “%(column)s” for “%(key)s”: the last one is used"
+msgstr "dos valores de «%(column)s» para «%(key)s»: se usa el último"
+
+#: base/domain/datasets/source.py
+msgid "the table has no row with a number"
+msgstr "la tabla no tiene ninguna fila con un número"
+
+#: base/domain/datasets/source.py
+#, python-format
+msgid "the file cannot be read: %(error)s"
+msgstr "el archivo no se puede leer: %(error)s"
+
 #: base/domain/ingestion/batch.py
 #, python-format
 msgid "📦 Batch ingesting %(n)s file(s)..."
@@ -4853,6 +5017,10 @@ msgstr "⚠️ El OCR falló en la página %(page)s de %(file)s: %(error)s"
 msgid "🔍 OCR (%(engine)s) on %(n)s pages of %(file)s"
 msgstr "🔍 OCR (%(engine)s) en %(n)s páginas de %(file)s"
 
+#: base/domain/ingestion/pdf_extract.py
+msgid "The PDF could not be read: the file may be damaged or protected by a password"
+msgstr "No se pudo leer el PDF: el archivo puede estar dañado o protegido con contraseña"
+
 #: base/domain/ingestion/pipeline.py
 #, python-format
 msgid "↩️ Rolled back %(n)s partial wiki page(s)"
@@ -4886,6 +5054,11 @@ msgstr "🔎 Revisando sources/..."
 #, python-format
 msgid "🔎 Found %(n)s candidate file(s)"
 msgstr "🔎 Se encontraron %(n)s archivo(s) para ingerir"
+
+#: base/domain/ingestion/pipeline.py
+#, python-format
+msgid "⚠️ %(n)s file(s) in subfolders of sources/ are not read: %(files)s. Move them to sources/ to ingest them."
+msgstr "⚠️ %(n)s archivo(s) en subcarpetas de sources/ no se leen: %(files)s. Movelos a sources/ para ingerirlos."
 
 #: base/domain/ingestion/pipeline.py
 #, python-format
@@ -5348,4 +5521,29 @@ msgstr "%(filename)s no es una fuente de esta wiki"
 
 #~ msgid "See which pages this point changed"
 #~ msgstr "Ver qué páginas cambió este punto"
+
+#~ msgid "Accept the alias again: the next ingestion may propose it"
+#~ msgstr "Volver a aceptar el alias: la próxima ingesta puede proponerlo"
+
+#~ msgid ""
+#~ "After an answer from the wiki pages, how the code "
+#~ "checks that the pages answer the question. When the check"
+#~ " fails, the code searches the source documents"
+#~ msgstr ""
+#~ "Después de una respuesta con las páginas de la wiki, "
+#~ "cómo comprueba el código que las páginas responden la "
+#~ "pregunta. Si la comprobación falla, el código busca en los"
+#~ " documentos originales"
+
+#~ msgid "The questions the chat offers as buttons. One per line."
+#~ msgstr "Las preguntas que el chat ofrece como botones. Una por línea."
+
+#~ msgid ""
+#~ "The wiki has no history yet. It appears with the first"
+#~ " ingestion, or does not exist if the variable "
+#~ "<code>WIKI_AUTOCOMMIT</code> is 0."
+#~ msgstr ""
+#~ "La wiki todavía no tiene historial. Aparece con la primera"
+#~ " ingesta, o no existe si la variable <code>WIKI_AUTOCOMMIT</code> "
+#~ "está en 0."
 

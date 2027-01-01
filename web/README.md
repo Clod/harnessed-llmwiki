@@ -15,7 +15,11 @@ WIKI_PATH=/path/to/wiki WIKI_HOME=/path/to/folder-of-wikis \
 ```
 
 Open http://localhost:8765. The server listens on `localhost` and has no
-authentication: it is for one user on one machine.
+authentication: it is for one user on one machine. A request that changes something
+and that a page of another site sends is answered with 403 (`web/app.py`,
+`SameOrigin`). A reverse proxy must pass the `Host` header of the browser: over
+plain HTTP to an address that is not `localhost`, the browser sends no
+`Sec-Fetch-Site`, and the application compares `Origin` with `Host`.
 
 ## Environment variables
 
@@ -53,11 +57,11 @@ The application reads the `.env` file at the repository root.
 | `routes/relations.py` | The relations screen and the graph it draws (`relations.json`). |
 | `routes/settings.py` | The Settings screen (`/w/{wiki_id}/settings`): the scalar keys of `wiki_config.toml` (`[assistant]`, `[pre_retrieval]`, `[verify]`, `[images]`), read with their defaults and saved through `services.settings` (one commit of the wiki). `[wiki] language` is shown read only. A save drops the cached agents of the wiki (`AppState.reset_agents`), as every change of the vocabulary does. The block Models edits the reading, ingestion and vision models of `.env` and the OCR engine, with the API keys as password fields that never show a saved key. Each group has three buttons. Test (`POST /w/{wiki_id}/settings/models/{group}/test`) runs the model test of the group (`services.model_test`) with the values of the form, as a streamed operation, one at a time in the server (`AppState.model_test_lock`), and writes nothing. The ? button opens a dialog with the explanation of the test (`static/js/settings.js`). Save (`POST /w/{wiki_id}/settings/models/{group}`) writes only the keys of its group (`web.settings.write_models`) and applies them to every open wiki without a restart (`AppState.set_models`). The vision group also writes `OCR_ENGINE`. `AppState.set_models` assigns the values to `config.settings` (`config.apply_values`), which the OCR engine and the vision model read at each ingestion. Save asks for a confirmation when those values were not tested or failed their last test (`AppState.model_tests`, in memory). |
 | `routes/vocabulary.py` | The Vocabulary screen: the roster, the aliases, the rejected aliases and the blacklist of a wiki (`services.vocabulary`), and one route per change (`POST …/vocabulary/{op}`). |
-| `routes/datasets.py` | The Data screen (`/w/{wiki_id}/data`): the data files of the wiki (`datasets/*.md`), and the front matter and the table of one of them. Read only. |
+| `routes/datasets.py` | The Data screen (`/w/{wiki_id}/data`): the data files of the wiki (`datasets/*.md`), and the front matter and the table of one of them. A file that cannot be read, or only in part, is listed with its reasons. Read only. |
 | `routes/tools.py` | The Tools screen (`/w/{wiki_id}/tools`): every tool the chat can use, active or not in the open wiki, and the calculation functions behind the tools of each domain. The checkbox of a domain section enables the domain in the wiki (`POST /w/{wiki_id}/tools/domains/{name}`, `[domains] enabled` of `wiki_config.toml`). |
 | `render.py` | `render_markdown`: markdown to HTML with every internal reference rewritten to an application URL, including the links to kept images (`.llmwiki/cache/local/<id>/images/<file>` becomes the images route). No FastAPI import. |
 | `templates/` | The Jinja2 templates. |
-| `static/` | The CSS (design B, blue and yellow: every colour, size and spacing step is a custom property of `css/tokens.css`; `tests/web/test_design.py` checks the contrast) and the JavaScript, including `htmx.min.js` (htmx 2.0.4) and `htmx-ext-sse.js` (htmx-ext-sse 2.2.2) and `mermaid.min.js` (Mermaid 12.1.0, MIT; see `NOTICE`). The Geist and Geist Mono stylesheet loads from Google Fonts; the page works without it, in the fallback fonts. |
+| `static/` | The CSS (design B, blue and yellow: every colour, size and spacing step is a custom property of `css/tokens.css`; `tests/web/test_design.py` checks the contrast) and the JavaScript, including `htmx.min.js` (htmx 2.0.4) and `htmx-ext-sse.js` (htmx-ext-sse 2.2.2) and `mermaid.min.js` (Mermaid 12.1.0, MIT; see `NOTICE`). `fonts/` holds the Geist and Geist Mono files (SIL Open Font License 1.1; see `NOTICE`): no screen requests anything from an external host. |
 
 ## Sentence verification
 

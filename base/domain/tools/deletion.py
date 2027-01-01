@@ -121,17 +121,19 @@ def delete_source(
     of its ingestion folder (`wiki_fs.strip_links_to`). The generated aliases of the
     deleted pages go too. `wiki_config.toml`, written by hand, is not edited: the
     deleted titles and paths it still names are returned in `config_mentions`.
-    No model is called. The whole deletion is one commit of the wiki.
+    No model is called. The whole deletion is one commit of the wiki; a wiki without
+    history first gets a commit of its state before the deletion (`ensure_history`).
 
     Returns a `SourceDeletion` (a `RepairResult`) describing the outcome and its steps.
     """
     from domain.ingestion.text_extract import referenced_images
     from domain.tools.db import get_connection
-    from domain.tools.git_ops import auto_commit
+    from domain.tools.git_ops import auto_commit, ensure_history
     from domain.tools.references import update_references
     from domain.tools.wiki_fs import delete_page, strip_links_to, write_page_content
 
     try:
+        ensure_history(workspace)
         with get_connection(db_path) as conn:
             row = conn.execute(
                 "SELECT id, filename, relative_path, source_kind FROM documents WHERE id=?",

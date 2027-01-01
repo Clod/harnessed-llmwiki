@@ -16,6 +16,7 @@ from domain.tools.wiki_fs import page_topics
 from domain.verify.models import split_source
 from domain.verify.store import State
 from services import verification as verification_service
+from services.ingest import stale_since
 from services.web_page import web_source
 from services.wiki import (
     FIXED_PAGES,
@@ -112,7 +113,7 @@ def view_page(request: Request, wiki_id: str, page: str, deleted: str = "", noti
     check = _verification_view(wiki, page, text, wiki_id, context["pages"]) if text else {"status": None}
     context.update(
         deleted=deleted, notice=notice_text(notice, request.query_params), deletable=page not in FIXED_PAGES,
-        html=check.get("html") or html, check=check,
+        html=check.get("html") or html, check=check, stale_since=stale_since(wiki, page),
         title=page_title(text, page) if text else page)
     return templates.TemplateResponse(request, "page.html", context, status_code=200 if text else 404)
 
@@ -205,7 +206,7 @@ def kept_image_file(wiki_id: str, document_id: str, file: str, state: AppState =
     try:
         path = kept_image(state.get_wiki(wiki_id).wiki, document_id, file)
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="La imagen no existe.") from exc
+        raise HTTPException(status_code=404, detail=_("The image does not exist.")) from exc
     return FileResponse(path, headers={"Cache-Control": "no-cache"})
 
 

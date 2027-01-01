@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 
 from domain.tools.db import SchemaMismatchError
 from domain.vectors.embedder import Embedder
@@ -64,6 +64,45 @@ class InterfaceLanguage:
         await self.app(scope, receive, send_with_vary)
 
 
+# The methods that change nothing: a request with one of them is served whoever sent it.
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def _from_another_site(headers: Headers) -> bool:
+    """Whether a browser says that a page of another origin sent the request.
+
+    `Sec-Fetch-Site` decides when it is present. A browser omits it over plain HTTP to an address
+    that is not `localhost`; there the host of `Origin` is compared with `Host`. The scheme is not
+    compared, because a proxy can terminate TLS. A request with neither header does not come from
+    a page of a current browser (curl, a script)."""
+    site = headers.get("sec-fetch-site")
+    if site is not None:
+        return site not in ("same-origin", "none")
+    origin = headers.get("origin")
+    if origin is None:
+        return False
+    return urllib.parse.urlsplit(origin).netloc.lower() != headers.get("host", "").lower()
+
+
+class SameOrigin:
+    """Answer 403 to a request that changes something and that a page of another site sent.
+
+    The application has no authentication: without this check, a form in any page that the user
+    visits can delete or change a wiki. It does not cover DNS rebinding (a foreign domain that
+    resolves to 127.0.0.1) nor the effects of a GET."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and scope["method"] not in _SAFE_METHODS and _from_another_site(Headers(scope=scope)):
+            response = PlainTextResponse(_("The request comes from another site and the application refused it."),
+                                         status_code=403)
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
 def current_url(request: Request) -> str:
     """The URL of the page being shown, for the language switch to return to. A
     one-time `notice` is left out: it was written in the language of the action."""
@@ -74,6 +113,11 @@ def current_url(request: Request) -> str:
 def unprocessed_sources(request: Request, wiki_id: str) -> tuple[str, ...]:
     """The files of sources/ the warning of the wiki names (`AppState.unprocessed`)."""
     return request.app.state.web.unprocessed(wiki_id)
+
+
+def nested_sources(request: Request, wiki_id: str) -> tuple[str, ...]:
+    """The files of the subfolders of sources/ the warning names (`AppState.nested`)."""
+    return request.app.state.web.nested(wiki_id)
 
 
 def removed_sources(request: Request, wiki_id: str) -> tuple:
@@ -91,6 +135,7 @@ def make_templates() -> Jinja2Templates:
                                             pgettext=i18n.raw_pgettext, npgettext=i18n.raw_npgettext)
     templates.env.globals.update(languages=i18n.LANGUAGES, status_label=status_label, get_language=i18n.get_language, current_url=current_url,
                                  unprocessed_sources=unprocessed_sources,
+                                 nested_sources=nested_sources,
                                  removed_sources=removed_sources)
     return templates
 
@@ -128,6 +173,9 @@ def create_app(settings: WebSettings | None = None, *, agents_factory: AgentsFac
         app.include_router(module.router)
     app.include_router(web_page.images_router)
 
+    # The middleware added last runs first: the refusal of `SameOrigin` is written in the
+    # language that `InterfaceLanguage` sets.
+    app.add_middleware(SameOrigin)
     app.add_middleware(InterfaceLanguage)
 
     @app.exception_handler(UnknownWiki)

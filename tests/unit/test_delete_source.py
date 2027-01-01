@@ -1,5 +1,6 @@
 """Tests for delete_source() (task 11.3)."""
 
+import subprocess
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -104,6 +105,15 @@ def test_delete_source_removes_db_row(tmp_workspace: WorkspaceFixture) -> None:
     with get_connection(tmp_workspace.db_path) as conn:
         row = conn.execute("SELECT id FROM documents WHERE id=?", (doc_id,)).fetchone()
     assert row is None
+
+
+def test_delete_source_on_a_wiki_without_history_keeps_the_previous_state(tmp_workspace: WorkspaceFixture) -> None:
+    doc_id = _insert_source(tmp_workspace.db_path, tmp_workspace.workspace, "paper.pdf")
+    _insert_wiki_page(tmp_workspace.db_path, tmp_workspace.workspace, "paper-summary.md", doc_id)
+    delete_source(tmp_workspace.db_path, tmp_workspace.workspace, doc_id)
+    before = subprocess.run(["git", "show", "HEAD~1:wiki/summaries/paper-summary.md"],
+                            cwd=tmp_workspace.workspace, capture_output=True, text=True)
+    assert before.returncode == 0, before.stderr
 
 
 def test_delete_source_cascades_chunks(tmp_workspace: WorkspaceFixture) -> None:

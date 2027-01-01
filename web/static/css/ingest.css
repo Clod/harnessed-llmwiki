@@ -34,6 +34,8 @@
 .task > .confirm { align-self: stretch; }
 .stale-list { margin: 0; padding-left: var(--space-4); }
 .stale-list small { color: var(--color-text-muted); font-size: inherit; }
+.stale-list li + li { margin-top: var(--space-2); }
+.stale-list .inline-form { display: inline; margin: 0 0 0 var(--space-2); }
 
 /* Once an operation writes to the console, it stays at the bottom of the window while the
    page scrolls, so the progress is in view whatever the user is reading. Idle, it is a

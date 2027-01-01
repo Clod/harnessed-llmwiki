@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import logging
 import re
 from dataclasses import replace
 
@@ -38,6 +39,8 @@ from web.render import (
     retrieved_html,
 )
 from web.state import AppState, Message, RunningTurn, Turn, Verification
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -387,7 +390,8 @@ async def chat_stream(request: Request, wiki_id: str, turn_id: str, state: AppSt
                 marked = render_marked(wiki_id, text, marks, pages, sources, described=described,
                                        chips=citation_chips(wiki_id, checked, pages))
                 body = marked + summary + figure_note + tables
-            except Exception:  # noqa: BLE001 — the answer stays as it is
+            except Exception:  # the answer stays as it is
+                logger.exception("Could not verify the answer")
                 # A Tier-2 answer that skipped Q_IS_GROUNDED was compared with nothing.
                 note = (_("Could not verify. The answer was not compared with the fragments "
                           "of the original documents.") if _skipped_containment(path)
@@ -518,7 +522,8 @@ async def chat_verify_draft(wiki_id: str, conversation_id: str = Form(...), mark
         threshold = getattr(agents.config, "verify_threshold", DEFAULT_VERIFY_THRESHOLD)
         report = await asyncio.to_thread(verify_answer, markdown, list(passages), state.get_verifier(),
                                          threshold=threshold, language=entry.wiki.language)
-    except Exception:  # noqa: BLE001 — the draft stays as it is
+    except Exception:  # the draft stays as it is
+        logger.exception("Could not verify the draft")
         return rendered + _verify_note(_("Could not verify"), failed=True)
     marked = render_verified(wiki_id, markdown, [(s.start, s.end) for s in report.unsupported_sentences()],
                              pages, sources, described=described_marks(entry.wiki, wiki_id, report))

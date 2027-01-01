@@ -23,7 +23,7 @@ from typing import Literal
 from domain import tracing
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.i18n import get_locale
-from domain.messages import M_
+from domain.messages import M_, Message
 from domain.text.stemming import stem_text
 from domain.tools.db import get_connection, open_db
 from domain.tools.git_ops import auto_commit, init_wiki_repo  # noqa: F401
@@ -269,7 +269,10 @@ def _ingest_file(
                 (str(exc)[:500], run.doc_id),
             )
             run.conn.commit()
-            _cb(M_("❌ Failed: %(file)s — %(error)s", file=file_path.name, error=exc))
+            # `str(exc)` drops the message id of an `M_()` message; the argument keeps it, so the
+            # interface translates the error too.
+            error = exc.args[0] if exc.args and isinstance(exc.args[0], Message) else exc
+            _cb(M_("❌ Failed: %(file)s — %(error)s", file=file_path.name, error=error))
             return IngestResult(file_path, "failed", str(exc), run.doc_id)
     finally:
         if run.conn is not None:
@@ -445,25 +448,52 @@ def _first_definition_sentence(text: str, heading: str) -> str:
 
 def scan_candidates(workspace: Path) -> list[Path]:
     """The files of workspace/sources/ the scan considers, sorted: the types the wiki
-    reads, no hidden entry below sources/, and no image a Markdown source references.
-    An empty list when sources/ does not exist."""
+    reads, no hidden file, and no image a Markdown source references. The subfolders
+    are not read (`nested_sources`): the index identifies a source by its file name,
+    as `sources/<name>`. An empty list when sources/ does not exist."""
     sources_dir = workspace / "sources"
     if not sources_dir.is_dir():
         return []
     # A wiki that ignores images (`[images] ignore = true`) takes no image file as a source.
     supported = supported_extensions(not load_images_config(workspace).ignore)
     candidates = [
-        p for p in sorted(sources_dir.rglob("*"))
-        if p.is_file()
-        and p.suffix.lower() in supported
-        # Only consider the path *below* sources/ when skipping hidden entries —
-        # otherwise a workspace under a dot-directory (e.g. ~/.local/share/ws)
-        # would make every source look hidden and be skipped.
-        and not any(part.startswith(".") for part in p.relative_to(sources_dir).parts)
+        p for p in sorted(sources_dir.glob("*"))
+        if p.is_file() and p.suffix.lower() in supported and not p.name.startswith(".")
     ]
     # An image a Markdown source references is a figure of that source, not a source (D11).
     referenced = referenced_images([p for p in candidates if p.suffix.lower() == ".md"])
     return [p for p in candidates if p.resolve() not in referenced]
+
+
+def nested_sources(workspace: Path) -> list[Path]:
+    """The files of the subfolders of workspace/sources/ of a type the wiki reads, sorted.
+    The scan does not read them, so the user is told to move them. Left out: hidden
+    entries, the images a Markdown file references and the images of the folder of a
+    web page (`<name>-images/`), because they are figures and not documents."""
+    sources_dir = workspace / "sources"
+    if not sources_dir.is_dir():
+        return []
+    supported = supported_extensions(not load_images_config(workspace).ignore)
+
+    def _figure_of_a_web_page(path: Path) -> bool:
+        folder = path.relative_to(sources_dir).parts[0]
+        return (path.suffix.lower() in IMAGE_EXTENSIONS and folder.endswith("-images")
+                and (sources_dir / f"{folder.removesuffix('-images')}.md").is_file())
+
+    nested = [
+        p for p in sorted(sources_dir.rglob("*"))
+        if p.parent != sources_dir
+        and p.is_file()
+        and p.suffix.lower() in supported
+        # Only the path below sources/ counts: a workspace may be under a dot-directory.
+        and not any(part.startswith(".") for part in p.relative_to(sources_dir).parts)
+        and not _figure_of_a_web_page(p)
+    ]
+    if not nested:
+        return []
+    markdown = [p for p in [*scan_candidates(workspace), *nested] if p.suffix.lower() == ".md"]
+    referenced = referenced_images(markdown)
+    return [p for p in nested if p.resolve() not in referenced]
 
 
 def scan_and_ingest(
@@ -485,6 +515,11 @@ def scan_and_ingest(
     _cb(M_("🔎 Scanning sources/..."))
     candidates = scan_candidates(workspace)
     _cb(M_("🔎 Found %(n)s candidate file(s)", n=len(candidates)))
+    nested = nested_sources(workspace)
+    if nested:
+        _cb(M_("⚠️ %(n)s file(s) in subfolders of sources/ are not read: %(files)s. "
+               "Move them to sources/ to ingest them.", n=len(nested),
+               files=", ".join(p.relative_to(workspace / "sources").as_posix() for p in nested)))
 
     if not candidates:
         return []

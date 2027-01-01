@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from pathlib import Path
 
 from domain.chat import config_writer
@@ -31,6 +32,7 @@ from domain.chat.vocabulary import normalize
 from domain.datasets.frontmatter import parse_frontmatter, split_frontmatter
 from domain.datasets.source import LocalMarkdownSource
 from domain.lint.checks import vocabulary_check
+from domain.messages import Message
 from domain.tools.wiki_fs import topic_pages
 from services.wiki import Wiki
 
@@ -270,7 +272,9 @@ class DatasetTable:
 
 
 def _number(value: float) -> str:
-    return f"{value:.2f}".rstrip("0").rstrip(".") if value == value else ""   # NaN → ""
+    """`value` without rounding, in positional notation and without trailing zeros:
+    0.0254 → "0.0254", 1e-07 → "0.0000001", 10.0 → "10". NaN → ""."""
+    return format(Decimal(repr(value)).normalize(), "f") if value == value else ""
 
 
 def _key_dimensions(rows) -> tuple[str, ...]:
@@ -337,6 +341,11 @@ def dataset_categories(wiki: Wiki) -> tuple[str, ...]:
     """The categories of the files under `datasets/` that parse as datasets, sorted.
     Empty when the wiki has no `datasets/` folder."""
     return tuple(LocalMarkdownSource(Path(wiki.path) / "datasets").categories())
+
+
+def dataset_problems(wiki: Wiki) -> dict[str, list[Message]]:
+    """What is wrong with the files under `datasets/`, by filename without `.md`."""
+    return LocalMarkdownSource(Path(wiki.path) / "datasets").problems()
 
 
 def dataset_attributes(wiki: Wiki, category: str) -> dict[str, object]:

@@ -510,6 +510,17 @@ def test_ingest_uploads_cannot_write_outside_sources(wiki, monkeypatch, tmp_path
     assert not (wiki.sources_dir.parent.parent / "x.pdf").exists()
 
 
+@pytest.mark.parametrize("status", [None, "skipped", "failed"])
+def test_an_upload_that_ingests_nothing_runs_no_final_review(wiki, monkeypatch, status):
+    """With every upload refused, skipped or failed, there is no new page to review."""
+    import domain.ingestion as ingestion
+
+    monkeypatch.setattr(ingestion, "ingest_file", lambda *a, **k: SimpleNamespace(status=status, doc_id=None))
+    log = []
+    ingest.ingest_uploads(wiki, [ingest.Upload("a.pdf", b"x")] if status else [], None, "m", progress=log.append)
+    assert not any("lint" in line or "consistent" in line for line in log)
+
+
 def test_an_upload_with_the_name_of_a_source_replaces_it_when_the_contents_differ(wiki, monkeypatch):
     """A new version of a source, uploaded with the same name, replaces the file on disk,
     so the ingestion sees the change. It was dropped, and the log said «already up to date»."""
@@ -788,3 +799,38 @@ def test_the_upload_review_is_committed(wiki, monkeypatch):
     ingest.ingest_uploads(wiki, [ingest.Upload("informe.pdf", b"%PDF")], None, "m")
     assert _linked(wiki)
     assert _wiki_tree_is_clean(wiki)
+
+
+# ── Subfolders of sources/ ───────────────────────────────────────────────────
+def test_a_scan_does_not_ingest_the_files_of_a_subfolder_and_names_them(wiki):
+    """A document of a subfolder was stored as sources/<name>, and the next opening of
+    the wiki deleted it with its pages (`remove_missing_sources`)."""
+    for folder in ("a", "b"):
+        (wiki.sources_dir / folder).mkdir()
+        (wiki.sources_dir / folder / "notes.md").write_text(f"# Notes {folder}\n")
+    from tests.helpers.fake_llm import FakeLLMClient
+
+    lines: list[str] = []
+
+    results = ingest.scan_sources(wiki, FakeLLMClient(), "m", progress=lines.append)
+
+    assert results == []
+    assert ingest.remove_missing_sources(wiki) == []
+    assert ingest.wiki_stats(wiki)["sources"] == 0
+    assert ingest.unprocessed_sources(wiki) == []
+    assert any("a/notes.md, b/notes.md" in line for line in lines)
+
+
+def test_nested_sources_lists_the_readable_files_of_the_subfolders(wiki):
+    """Hidden entries, types the wiki does not read and the images of a web page or of a
+    Markdown source are not listed: none of them was going to be a source."""
+    src = wiki.sources_dir
+    (wiki.path / "wiki_config.toml").write_text("[images]\nignore = false\n", encoding="utf-8")
+    for name in ("top.md", "sub/deep/goose.md", "sub/table.csv", "sub/.hidden.md", ".git/x.md",
+                 "calcio-images/grafico.png", "figures/shown.png", "photos/loose.png"):
+        (src / name).parent.mkdir(parents=True, exist_ok=True)
+        (src / name).write_bytes(b"x")
+    (src / "calcio.md").write_text("# Calcio\n")
+    (src / "top.md").write_text("![Shown](figures/shown.png)\n")
+
+    assert ingest.nested_sources(wiki) == ["photos/loose.png", "sub/deep/goose.md"]

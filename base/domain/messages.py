@@ -12,7 +12,8 @@ web translates it (`web.i18n.translate_message`). `web/i18n_extract.py` extracts
 the ids of `M_()` into the catalogs of the interface.
 
 A text that the code builds by joining pieces loses the `Message` and stays in
-English, as do the values themselves (a file name, an exception, a lint summary).
+English, as do the values themselves (a file name, an exception, a lint summary),
+except a value that is a `Message`, which the web translates too.
 No import of `web/`.
 """
 

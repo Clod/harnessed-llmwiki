@@ -21,6 +21,7 @@ from pathlib import Path
 
 from domain.chat.citations import CitationReport
 from domain.datasets.source import datasets_fingerprint
+from domain.tools.git_ops import ensure_history
 from domain.tools.retrieval import Report
 from domain.vectors import install as vectors_install
 from domain.vectors.embedder import Embedder, LocalEmbedder
@@ -104,6 +105,10 @@ class OpenWiki:
     # (`services.ingest.unprocessed_sources`). Every screen of the wiki warns about
     # them until the user dismisses the warning or a scan or an upload ends.
     unprocessed: tuple[str, ...] = ()
+    # The files of the subfolders of `sources/`, which the wiki does not read
+    # (`services.ingest.nested_sources`): looked up when the user chooses the wiki and
+    # after a scan. Every screen of the wiki warns about them until the user dismisses.
+    nested: tuple[str, ...] = ()
     # The sources removed from `sources/` by hand and deleted from the wiki when the
     # user chose it (`services.ingest.remove_missing_sources`), one `SourceDeletion`
     # each. Every screen of the wiki reports them until the user dismisses the notice.
@@ -259,6 +264,11 @@ class AppState:
         entry = self._open.get(wiki_id)
         return entry.unprocessed if entry is not None else ()
 
+    def nested(self, wiki_id: str) -> tuple[str, ...]:
+        """The files of the subfolder warning of an open wiki; empty for a wiki not open."""
+        entry = self._open.get(wiki_id)
+        return entry.nested if entry is not None else ()
+
     def removed(self, wiki_id: str) -> tuple:
         """The deletions of the notice of an open wiki; empty for a wiki not open."""
         entry = self._open.get(wiki_id)
@@ -285,7 +295,9 @@ class AppState:
         # folder is no longer the one of its id is opened again, from the folder of the id.
         entry = self._open.get(wiki_id)
         if entry is None or entry.wiki.path != Path(path).expanduser().resolve():
-            entry = self._open[wiki_id] = OpenWiki(wiki=open_wiki(path))
+            wiki = open_wiki(path)
+            ensure_history(wiki.path)   # before any operation, the removal of missing sources included
+            entry = self._open[wiki_id] = OpenWiki(wiki=wiki)
         return entry
 
     def get_agents(self, entry: OpenWiki) -> chat_service.ChatAgents:

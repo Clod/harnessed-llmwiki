@@ -19,11 +19,13 @@ const narrow = matchMedia("(max-width: 1100px)");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && narrow.matches && document.body.classList.contains("index-open")) toggle("index-open", indexBtn, "llmwiki.index");
 });
+// The title filter ignores case and accents, as the text search does.
 function filterIndex(q) {
-  q = q.trim().toLowerCase();
+  const fold = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+  q = fold(q);
   document.querySelectorAll(".index-group").forEach(g => {
     let any = false;
-    g.querySelectorAll("a").forEach(a => { const hit = !q || a.textContent.toLowerCase().includes(q); a.hidden = !hit; any ||= hit; });
+    g.querySelectorAll("a").forEach(a => { const hit = !q || fold(a.textContent).includes(q); a.hidden = !hit; any ||= hit; });
     g.hidden = !any;
   });
 }
