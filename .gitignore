@@ -88,8 +88,7 @@ eval_reports/
 # Understand-Anything knowledge graph (regenerable)
 .ua/
 
-# Demo videos — regenerate with `uv run --group web python scripts/record_demo.py`.
-# Not committed: the READMEs point at YouTube (GitHub will not play a
+# Demo videos. Not committed: the READMEs point at YouTube (GitHub will not play a
 # repo-relative mp4 inline), so a binary per revision would buy nothing.
 docs/assets/*.mp4
 

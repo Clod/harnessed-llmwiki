@@ -213,7 +213,7 @@ def written_answer(prompt: str) -> str:
 def serve_written(work: Path, wiki: str) -> Iterator[str]:
     """The application over another copy of `wiki`, with the written answer and the
     simulated verifier: no setting of `.env` is read and no model is called."""
-    from tests.web.conftest import fake_agents  # as `record_demo.py --dry-run`
+    from tests.web.conftest import fake_agents
 
     home = work / "written"
     shutil.copytree(_PROJECT_ROOT / "examples" / wiki, home / wiki, ignore=shutil.ignore_patterns(".git"))
