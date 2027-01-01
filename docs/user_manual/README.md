@@ -7,6 +7,9 @@ documents to it. It names no route, template or function of the code. The
 for the person who changes the code. The user manual is also available
 [in Spanish](../manual_usuario/README.md).
 
+The application shows these chapters too. **Help**, in the header, opens the
+chapter about the current screen in a new tab of the browser.
+
 The examples use the two nutrition example wikis: `nutrition`, in English, and
 `nutricion`, in Spanish. Both ship with the application, already ingested.
 

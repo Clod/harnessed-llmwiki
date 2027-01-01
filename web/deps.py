@@ -42,7 +42,7 @@ SEARCHES = (
 # Why the vector and the hybrid search are disabled (`AppState.vector_search_problem`).
 SEARCH_PROBLEMS = {
     "missing": N_("The vector search is not installed. Install it from Maintain, in the line “Vector search”."),
-    "unsupported": N_("The Python of this server does not load SQLite extensions, so the vector search cannot run. The manual gives the remedy."),
+    "unsupported": N_("The Python of this server does not load SQLite extensions, so the vector search cannot run. Chapter 7 of Help gives the remedy."),
     "no-vectors": N_("The fragments of this wiki have no vectors yet. Compute them from Maintain, in “Vectors of the fragments”."),
 }
 

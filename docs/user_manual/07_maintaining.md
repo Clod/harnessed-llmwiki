@@ -7,10 +7,11 @@ A reader notices neither problem without opening the pages one by one. The tab
 **Maintain** finds those problems and repairs them, page by page or for the whole
 wiki.
 
-![The tab Maintain of the wiki nutrition: the configuration line with the
-model, the server, Java, LibreOffice, OCR and «NLI verifier Installed», then the
-panels «Summary pages», «Verify pages», «Lint and repair», «Stale pages · 0» and
-«Index of the wiki», and the console «Progress».](images/07_1-maintain.png)
+![The tab Maintain of the wiki nutrition: the configuration line with the model,
+the server, Java, LibreOffice, OCR, «NLI verifier Installed» and «Vector search
+Installed», then the panels «Summary pages», «Verify pages», «Lint and repair»,
+«Stale pages · 0», «Vectors of the fragments · 92/92» and «Index of the wiki»,
+and the console «Progress».](images/07_1-maintain.png)
 
 ## The configuration line
 
@@ -68,7 +69,8 @@ above the page says since when it is stale.
 ## Check and repair the whole wiki
 
 1. Open the tab **Maintain**.
-2. Click **Run Wiki Lint & Repair**, and follow the console.
+2. Click **Run Wiki Lint & Repair**, then **Review and repair**, and follow the
+   console.
 3. When the panel shows stale pages, click each title to read the page. Edit
    the page if it holds text of the deleted document, and click **Keep the
    page**. An edit alone does not remove the mark.
@@ -166,9 +168,9 @@ The toolbar of a page in the tab **Read** acts on that page only:
 - **Verify** checks each sentence of the page against its documents. A sentence
   that no document supports gets a colored background, and the tooltip of a
   supported sentence names its document.
-- **Delete** deletes the page after a confirmation. The links to the page are
-  removed, and the page stays in the history. The pages `index`, `overview` and
-  `log` cannot be deleted.
+- **Delete** asks for a confirmation, and **Delete the page** deletes the page.
+  The links to the page are removed, and the page stays in the history. The pages
+  `index`, `overview` and `log` cannot be deleted.
 
 A stale page has one more button, **Keep the page**, in the notice above its
 text. It does the same as the button of the tab **Maintain**.

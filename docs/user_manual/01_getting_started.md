@@ -48,7 +48,7 @@ A wiki opened from another folder stays in the list. **Remove from the list**
 takes it out, and its folder stays on the disk.
 
 A folder with no wiki yet shows **Create a wiki here…** in that dialog. The
-dialog asks the language of the wiki, and **Create the wiki** creates the
+dialog asks for the **Language of the wiki**. **Create the wiki** creates the
 folders `wiki/`, `sources/` and `.llmwiki/` and the file `wiki_config.toml`.
 
 The first time a wiki opens, the application also creates a git repository in
@@ -90,6 +90,8 @@ The header holds, from left to right:
 - **The name of the chat model**, then the buttons **Index** and **Chat**, which
   show or hide the index of pages and the conversation. Only the tab **Read**
   shows the name and the two buttons.
+- **Help**: opens the chapter of this manual about the current screen, in a new
+  tab of the browser. The list of wikis has this link too.
 - **EN | ES**: the language of the interface. The language of the interface does
   not change the language of the wiki.
 

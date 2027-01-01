@@ -36,9 +36,47 @@ recorrido.](imagenes/11_1-auditoria.png)
    respuesta en el diagrama de la derecha.
 
 La página de auditoría no necesita ningún ajuste: la aplicación registra el
-recorrido de cada respuesta. La aplicación guarda las conversaciones en memoria,
-así que la página de auditoría de una conversación dura hasta que la aplicación
-se detiene.
+recorrido de cada respuesta. La aplicación guarda en memoria las conversaciones
+de la pestaña **Leer**. La página de auditoría de una de ellas dura hasta que la
+aplicación se detiene.
+
+## La auditoría de una conversación registrada
+
+Un empleado reclama por una respuesta que el chatbot de su empresa le dio hace un
+mes. Esa conversación no pasó por la pestaña **Leer**: la guardó el registro de
+la [API de respuestas](../servidor_api.md). Su página de auditoría se abre desde
+la pestaña **Historial**:
+
+1. Abrir la pestaña **Historial**.
+2. En la sección **Conversaciones de la API**, pulsar la primera pregunta de la
+   conversación ([capítulo 9](09_historial.md#conversaciones-de-la-api)).
+3. Leer el resumen, y después la sección de cada respuesta.
+
+La página tiene las mismas secciones que la de una conversación del chat, y
+agrega estos datos:
+
+- **El código de usuario y la fecha de inicio**, al principio de la página. «sin
+  código» indica que el chatbot no envió ninguno.
+- **Registro**, en cada respuesta: la fecha, el modelo, la versión de llmwiki y el
+  punto de la wiki de ese momento. Muestra también la causa de la negativa, las
+  fuentes enviadas y las cifras sin respaldo, cuando la respuesta las tiene.
+- **Respuesta que recibió el chatbot.** Es el texto que envió la API.
+- **Respuesta del chat, antes de adaptarla para el chatbot.** Aparece cuando los
+  dos textos difieren. La API quita del suyo los nombres de los archivos de la
+  wiki, por ejemplo.
+
+Parte de la página es del día de la respuesta, y parte es actual:
+
+- La lista de temas y los textos que recibió el modelo son los de ese día.
+- Una página que ya no existe en la wiki aparece sin enlace.
+- Los diagramas son los de la versión instalada de llmwiki.
+
+Un aviso reemplaza las secciones de una respuesta cuyos datos no se pueden leer, o
+que tiene un formato que esta versión no conoce. La respuesta no se borra.
+
+Abrir esta página no cambia la conversación de la pestaña **Leer**. **Volver a
+Historial** regresa a la lista. La página dura mientras el registro conserve la
+conversación ([capítulo 10](10_configuracion.md)).
 
 ## La traza
 
@@ -111,8 +149,8 @@ del chat están en [`docs/query_nodes.md`](../query_nodes.md), en inglés.
 
 - **Repetir una pregunta.** La traza es un registro para leer. No puede correr
   una pregunta otra vez con las mismas respuestas del modelo.
-- **Conservar la página de auditoría.** Una conversación que la aplicación ya no
-  tiene no tiene página de auditoría. La traza queda en su archivo.
+- **Conservar la página de auditoría.** Una conversación que ni la aplicación ni
+  el registro tienen ya no tiene página de auditoría. La traza queda en su archivo.
 - **Trazar cada operación.** La traza cubre las preguntas y las ingestas. Lint y
   reparación no se trazan.
 - **Quedar chica.** La traza guarda los prompts y las respuestas enteros, y

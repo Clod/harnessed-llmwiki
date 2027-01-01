@@ -91,6 +91,10 @@ instrucción. Al pulsar el número de una línea, el editor la selecciona. Los
 avisos no encuentran todos los casos. La protección es leer el texto antes de
 ingerirlo.
 
+El editor también cuenta el texto oculto, en una línea que dice «Se quitaron N
+pasajes que la página ocultaba a sus visitantes», donde N es un número. Al pulsar
+la línea se listan los pasajes.
+
 **Imágenes.** Una línea como `[Imagen no incluida: Consumo por edad]` ocupa el
 lugar de cada imagen que tiene una descripción. El usuario puede escribir ahí el
 dato que muestra un gráfico, o borrar la línea.
@@ -101,7 +105,8 @@ desactivado y **Describir las imágenes**, activado.
 
 1. En el editor, pulsar **Mostrar las imágenes de la página**. La aplicación
    descarga las imágenes y las muestra en una grilla. Ninguna está seleccionada.
-2. Marcar las imágenes que se quieren guardar. **Seleccionar todas** y
+2. Marcar las imágenes que se quieren guardar. El encabezado «Imágenes de la
+   página» cuenta las seleccionadas. **Seleccionar todas** y
    **Deseleccionar todas** cambian todas las imágenes a la vez. Al pulsar una
    miniatura se abre la imagen en su tamaño completo: una imagen también puede
    traer escrita una instrucción para el modelo.

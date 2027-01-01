@@ -33,8 +33,46 @@ diagram of the input workflow with each node of the path.](images/11_1-audit.png
    diagram at the right.
 
 The audit page needs no setting: the application records the path of every
-answer. The application keeps the conversations in memory, so the audit page of
-a conversation lasts until the application stops.
+answer. The application keeps the conversations of the tab **Read** in memory.
+The audit page of one of them lasts until the application stops.
+
+## The audit of a recorded conversation
+
+An employee complains about an answer that the chatbot of the company gave a
+month ago. That conversation did not go through the tab **Read**: the record of
+the [answers API](../api_server.md) saved it. Its audit page opens from the tab
+**History**:
+
+1. Open the tab **History**.
+2. In the section **API conversations**, click the first question of the
+   conversation ([chapter 9](09_history.md#api-conversations)).
+3. Read the summary, then the section of each answer.
+
+The page has the same sections as the one of a conversation of the chat, and adds
+these data:
+
+- **The user code and the start date**, at the top of the page. «no code» means
+  that the chatbot sent none.
+- **Record**, in each answer: the date, the model, the version of llmwiki and the
+  point of the wiki at that moment. It also shows the cause of the refusal, the
+  sources sent and the figures without support, when the answer has them.
+- **Answer the chatbot received.** It is the text that the API sent.
+- **Answer of the chat, before it was adapted for the chatbot.** It appears when
+  the two texts differ. The API takes the names of the files of the wiki out of
+  its text, for example.
+
+Part of the page is from the day of the answer, and part is current:
+
+- The roster of topics and the texts the model received are the ones of that day.
+- A page that no longer exists in the wiki appears without a link.
+- The diagrams are the ones of the installed version of llmwiki.
+
+A warning replaces the sections of an answer whose data cannot be read, or whose
+format this version does not know. The answer is not deleted.
+
+Opening this page does not change the conversation of the tab **Read**. **Back to
+History** returns to the list. The page lasts as long as the record keeps the
+conversation ([chapter 10](10_settings.md)).
 
 ## The trace
 
@@ -105,8 +143,8 @@ The node names of the chat are listed in
 
 - **Replay a question.** The trace is a record to read. It cannot run a
   question again with the same answers of the model.
-- **Keep the audit page.** A conversation that the application no longer holds
-  has no audit page. The trace stays in its file.
+- **Keep the audit page.** A conversation that neither the application nor the
+  record holds any more has no audit page. The trace stays in its file.
 - **Trace every operation.** The trace covers the questions and the
   ingestions. Lint and repair are not traced.
 - **Stay small.** The trace holds the whole prompts and answers, and grows

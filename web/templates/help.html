@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% if chapter %}{{ chapter.title }} — {% endif %}{{ _("Help") }} — llmwiki{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/prose.css"><link rel="stylesheet" href="/static/css/help.css">{% endblock %}
+{% block body %}
+{% if chapter %}
+<main class="help-screen">
+  <nav class="help-list" aria-label="{{ _('Chapters') }}">
+    <ol>
+      {% for c in chapters %}
+      <li><a href="/help/{{ c.number }}"{% if c.number == number %} aria-current="page"{% endif %}>{{ c.number }}. {{ c.title }}</a>
+        {% if c.number == number %}
+        <ul>{% for anchor, title in sections %}<li><a href="#{{ anchor }}">{{ title }}</a></li>{% endfor %}</ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </nav>
+  <div class="help-chapter"><article class="prose">{{ body | safe }}</article></div>
+</main>
+{% else %}
+<main class="container">
+  <h1>{{ _("Help") }}</h1>
+  <p>{{ _("The manual is not in this installation.") }} <a href="{{ online }}" target="_blank" rel="noopener">{{ _("Read the manual on GitHub") }}</a></p>
+</main>
+{% endif %}
+{% endblock %}

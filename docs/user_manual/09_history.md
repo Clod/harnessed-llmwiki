@@ -62,8 +62,9 @@ again, with the pages only they supported ([chapter 3](03_adding_documents.md)).
 ## The history of one page
 
 **History** in the toolbar of a page, in the tab **Read**, lists the points
-that changed that page. Each one shows the page as it was at that point, and
-compares it with the current text.
+that changed that page. **See this version** opens the page as it was at that
+point, read-only. There, **Compare with the current version** shows the lines
+that changed since then.
 
 ## Example
 
@@ -82,17 +83,20 @@ chatbot answered and with which texts. It holds only the questions of the [answe
 API](../api_server.md): the conversations of the tab **Read** are not recorded.
 
 The section appears when the record is enabled ([chapter 10](10_settings.md)) or holds
-conversations.
+conversations. With the record disabled and no conversation, the tab does not show it. It also
+appears when a value of `[conversations]` is not valid: a warning says that the answers API will
+not start, and why.
 
 - **The list.** One row per conversation, the most recent first: the date of the last message,
   the user code, the first question, and the counts of answers, refusals and figures without
-  support.
-- **Filters.** The exact user code, a text of a question or of an answer, and a range of dates.
-  Click **Filter**.
-- **The audit.** Click a question. The page shows the audit of the conversation, as for a
-  conversation of the chat, and also the user code, the date, the model, the version of
-  llmwiki, the point of the wiki and the answer that the chatbot received. The roster of topics
-  is the one of the day of the answer. The diagrams are the ones of the installed version.
+  support. «no code» means that the chatbot sent none. The list has 50 conversations per page:
+  **Previous** and **Next** change the page.
+- **Filters.** **User code** is the exact code. **Text** searches the questions and the answers,
+  and ignores the case. **From** and **To** include both days. The text and the dates apply to one
+  same question with its answer. Click **Filter**. **Remove the filters** goes back to the whole
+  list.
+- **The audit.** A click on a question opens the audit of that conversation, with the data of the
+  record ([chapter 11](11_tracing.md#the-audit-of-a-recorded-conversation)).
 - **Delete.** **Delete** in a row deletes one conversation. With a user code filtered, **Delete
   all the conversations of this code** deletes every conversation of that code. Both ask for a
   confirmation, and neither can be undone.

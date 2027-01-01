@@ -7,6 +7,9 @@ agrega documentos. No nombra ninguna ruta, plantilla ni función del código. El
 las mismas pantallas para la persona que cambia el código. El manual del
 usuario también está [en inglés](../user_manual/README.md).
 
+La aplicación también muestra estos capítulos. **Ayuda**, en el encabezado, abre
+en otra pestaña del navegador el capítulo sobre la pantalla actual.
+
 Las capturas muestran la interfaz en castellano y la wiki de ejemplo
 `nutricion`, que viene con la aplicación, ya ingerida.
 

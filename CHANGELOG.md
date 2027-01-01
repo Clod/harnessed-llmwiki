@@ -13,6 +13,12 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ### Added
 
+- **Help inside the application.** The user had to leave the application for GitHub to read the
+  manual. **Help**, in the header of every screen, opens in a new browser tab the chapter about
+  that screen, in the language of the interface. The audit of a recorded conversation has its
+  section in chapter 11. The chapters are the files of the user manual.
+  A test fails when a button or a setting of the interface is not named in both manuals, and the
+  manuals now name the ones that were missing.
 - **An answers API.** A company has a chatbot and wants it to answer with the content of a
   wiki, and the web interface gives the answer only as HTML. `scripts/api_server.py` serves one
   wiki over HTTP: `POST /v1/answers` returns the answer of the pre-retrieval mode as JSON, with

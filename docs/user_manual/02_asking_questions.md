@@ -108,9 +108,9 @@ refuses the question in the three searches.
 ## Read the answer
 
 ![The question «How much calcium do adults need each day?» and its answer: 1,000
-mg per day for most adults and 1,200 mg for women over 50 and adults over 70,
-each sentence followed by the citation number 1, and the line «Reference according
-to the model's citations: calcium.md».](images/02_1-answer.png)
+mg per day for most adults and 1,200 mg for women over 50 and adults over 70. The
+citation number 1 appears once, after the second sentence. Below is the line
+«Reference according to the model's citations: calcium.md».](images/02_1-answer.png)
 
 - **Citations.** In the Pre-retrieval mode, a small number after a sentence links
   to its page or document. In the other two modes, the model writes the name of the

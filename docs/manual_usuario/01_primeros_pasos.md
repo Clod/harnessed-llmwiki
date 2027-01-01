@@ -48,7 +48,7 @@ Una wiki abierta desde otra carpeta queda en la lista. **Quitar de la lista** la
 saca de la lista, y su carpeta sigue en el disco.
 
 Una carpeta que todavía no tiene una wiki muestra **Crear una wiki aquí…** en
-ese diálogo. El diálogo pregunta el idioma de la wiki. **Crear la wiki** crea
+ese diálogo. El diálogo pide el **Idioma de la wiki**. **Crear la wiki** crea
 las carpetas `wiki/`, `sources/` y `.llmwiki/` y el archivo `wiki_config.toml`.
 
 La primera vez que se abre una wiki, la aplicación crea además un repositorio
@@ -91,6 +91,8 @@ El encabezado tiene, de izquierda a derecha:
 - **El nombre del modelo del chat**, y después los botones **Índice** y
   **Chat**, que muestran u ocultan el índice de páginas y la conversación. Solo
   la pestaña **Leer** muestra el nombre y los dos botones.
+- **Ayuda**: abre, en otra pestaña del navegador, el capítulo de este manual
+  sobre la pantalla actual. La lista de wikis también tiene este enlace.
 - **EN | ES**: el idioma de la interfaz. El idioma de la interfaz no cambia el
   idioma de la wiki.
 
