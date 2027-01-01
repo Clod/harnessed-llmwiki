@@ -39,7 +39,7 @@ Thumbs.db
 
 # LLM Wiki local workspace artifacts
 .llmwiki/
-workspace/
+/workspace/
 /wiki/
 /mcp/wiki/
 /emails/

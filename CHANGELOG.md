@@ -11,6 +11,8 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
 ### Added
 
 - **Help inside the application.** The user had to leave the application for GitHub to read the
@@ -24,12 +26,15 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   wiki over HTTP: `POST /v1/answers` returns the answer of the pre-retrieval mode as JSON, with
   its refusal cause, its sources, its figures without support and its tokens. It requires a
   key (`LLMWIKI_API_KEY`), limits the questions per minute (`LLMWIKI_API_RATE`) and keeps the
-  conversations in memory. The answer is written for the user of the chatbot: it does not name
-  the wiki, its files or its tools. Guide: [Answers API](docs/api_server.md).
+  conversations in memory. The answer is written for the user of the chatbot. The code removes
+  the reference lines and the links of the wiki. The server asks the model not to name the wiki
+  or its tools, and no check verifies that the model does that. Guide:
+  [Answers API](docs/api_server.md).
 - **A record of the conversations of the answers API.** A user complains about an answer a
   month later, and nothing said what the chatbot had answered. A wiki can now record each
   question and its answer (`[conversations] enabled`, disabled by default), and deletes a
-  conversation after `keep_days`. A request carries an optional `user` code, and the response
+  conversation after `keep_days`. The Settings screen has the two values of `[conversations]`,
+  and the API reads them when it starts. A request carries an optional `user` code, and the response
   says whether it was `recorded`. The tab History lists the conversations, filters them, shows
   their audit, downloads them as CSV or JSON Lines and deletes them. Going back to a point of
   the wiki does not change `[conversations]`, and a copy of an example wiki leaves the record out.
@@ -2778,7 +2783,8 @@ Initial public release — a local-first, agentic LLM-wiki.
 - **Local-first & provider-agnostic** — runs on-device against any
   OpenAI-compatible endpoint; split chat/ingestion models via `.env`.
 
-[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.3...master
+[Unreleased]: https://github.com/Clod/harnessed-llmwiki/compare/v0.10.0...master
+[0.10.0]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Clod/harnessed-llmwiki/compare/v0.9.0...v0.9.1

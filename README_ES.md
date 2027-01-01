@@ -21,7 +21,7 @@
 
 🧩 **[Agregá tu propia salvaguarda con un pedido](skills/README.md)** (en inglés): describís la regla en lenguaje natural, y un agente la agrega al flujo de trabajo siguiendo una skill, hasta que pasan los tests. Ejemplo: rechazar toda pregunta que lleve un número de tarjeta de crédito.
 
-![La pantalla de lectura de la interfaz web sobre la wiki de ejemplo de nutrición: el índice de páginas a la izquierda, la página "Calcio" en el centro con una cita después de cada oración y, a la derecha, una conversación que pregunta para qué sirve el calcio y qué alimentos lo aportan, respondida con un número de cita después de cada oración y una tabla de lácteos](docs/assets/web_read_chat_es.png)
+![La pantalla de lectura de la interfaz web sobre la wiki de ejemplo de nutrición: el índice de páginas a la izquierda, la página "Calcio" en el centro con las citas de sus documentos de origen y, a la derecha, una conversación que pregunta para qué sirve el calcio y qué alimentos lo aportan, respondida con números de cita que enlazan a las páginas de la wiki y con una lista de lácteos](docs/assets/web_read_chat_es.png)
 
 [Qué es](#qué-es) · [Dos maneras de usarla](#dos-maneras-de-usarla) · [Inicio rápido](#inicio-rápido) · [Uso](#uso-básico) · [Cómo funciona](#cómo-funciona) · [Limitaciones](#limitaciones-y-objetivos-excluidos) · [Documentación](#documentación) · [Contribuir](#contribuir) · [Autor](#autor)
 
@@ -158,7 +158,7 @@ El selector **Modo**, bajo el campo de la pregunta, elige quién busca en la wik
 | **Agente con comprobación de evidencia** | El modelo, con herramientas de búsqueda | La respuesta lleva un aviso cuando ninguna herramienta devolvió evidencia |
 | **Sin verificación** | El modelo, con herramientas de búsqueda | El código no comprueba la respuesta |
 
-![La pestaña Historial de la interfaz web: una lista de cuatro puntos de la wiki, cada uno con su fecha, su mensaje, su identificador corto de git, el número de páginas que cambió y un botón para volver a ese punto; el punto más nuevo está marcado como actual](docs/assets/web_history_es.png)
+![La pestaña Historial de la interfaz web: una lista de cinco puntos de la wiki, cada uno con su fecha, su mensaje, su identificador corto de git, el número de páginas que cambió y un botón para volver a ese punto; el punto más nuevo está marcado como actual](docs/assets/web_history_es.png)
 
 La pestaña **Historial** después de editar cuatro páginas del ejemplo de nutrición. Cada punto es una operación que cambió la wiki, y **Volver a este punto** devuelve la wiki a ese punto.
 

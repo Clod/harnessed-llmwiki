@@ -49,11 +49,14 @@ confidence it uses for a real fact.
 don't have that", you get a round, convincing number — recalled, stale, or
 invented — and nothing tells you which.
 
-**How this project seals it.** In the default mode, code inspects the finished
-conversation before you see it. If **no tool returned anything substantive**, the
-answer is thrown away and replaced with a refusal. That leaves the
-trickier case — it found *something*, but that something does not support the
-answer — which is the next point.
+**How this project seals it.** In the default mode, **Pre-retrieval**, code searches
+the wiki before it calls the model. When it finds nothing to answer from, it refuses and
+the model is not called. Some questions about data reach the model with no text from the
+code. If no data tool then returns anything, code replaces the answer with a refusal. The
+mode **Agent with evidence check** lets the model search with tools. If no tool returns
+evidence, code asks once more and then shows the answer with a warning. The mode **No
+verification** runs no check. That leaves the trickier case — it found *something*, but
+that something does not support the answer — which is the next point.
 
 In Pre-retrieval mode, the model says with a fixed sentence that the pages it received do
 not hold the answer. That notice starts another search, in the source documents, before any
@@ -80,47 +83,36 @@ buying?"* of a wiki with **no CEDEAR page**. The agent found a document about
 bonds that named the word once, in passing, and used it as licence to explain
 CEDEARs from memory. Citation present, grounding absent.
 
-**How this project seals it.** Two gates, both in the code-retrieves-first mode.
-A **coverage roster** — the list of subjects the wiki admits to covering, read
-from its own concept-page titles — decides whether the model is called at all;
-a question naming nothing on it is refused before any search runs. And for what
-does get through from a raw document, a second check compares the **answer
-against the source** it came from: if the answer does not actually follow from
-it, it is not shown.
+**How this project seals it.** Two gates, both in the code-retrieves-first mode
+(**Pre-retrieval**, the default). A **coverage roster** decides whether the model is
+called. The roster is the list of names that the wiki covers: concept-page titles, page
+topics, dataset categories and keys, and aliases. A question that names nothing on the
+roster is refused. An open page, a question about the whole wiki or about data, and the
+optional search by vectors can pass without a name. For an answer built on source
+documents, a second check counts the words that the **answer shares with the source**.
+Below one fifth (`min_coverage = 0.2`), the answer is not shown. The check counts words
+and does not read meaning. With the optional sentence verifier on, it is skipped.
 
-**Limits, both measured on the shipped demo.**
+**Measured on the shipped finance demo, with a simulated model.** The demo answers in
+Spanish. «¿qué son los CEDEARs y conviene comprarlos?» is refused with no model call,
+because `cedears` is on the hand-written blacklist. With the blacklist emptied, the roster
+refuses it too. One source document still names CEDEARs in passing.
 
-The roster test runs in the direction nobody expects: it asks *is one of my page
-titles contained in this question?* — not *does this question mention a word from
-one of my titles?* The finance wiki has three pages about the risks of a
-`caución` (a short-dated secured loan traded on the exchange):
+**Limits, measured the same way.** The roster matches names, not questions. Among its
+names are general topics such as `liquidez` (liquidity). «¿las criptomonedas tienen
+liquidez?» — "are cryptocurrencies liquid?" — passes both gates. The blacklist lists
+`cripto`, and it matches whole words only. The roster finds `liquidez`. The model receives
+six wiki pages about other instruments. The prompt tells it to refuse, and a prompt
+guarantees nothing. The checks of this path do not remove an answer that the pages do not
+support.
 
-```
-Caución Bursátil · Riesgo Inflacionario en Cauciones · Riesgo de Crédito en Cauciones
-```
-
-Ask it *"¿las cauciones son riesgosas?"* — "are cauciones risky?" — and it is
-turned away, because no whole title fits inside that sentence. Even the bare
-`caución` from the dataset misses, because the match is by whole word and
-`caución` is not a whole word inside `cauciones`. Nothing chose those titles
-deliberately: a language model named the pages while writing them, and it named
-*statements* rather than *subjects*.
-
-The hand-written blacklist that complements the roster has the same shape:
-`cripto` is listed and does not catch `criptomonedas`.
-
-The clearest way to put it is that **one system holds two notions of "the same
-word"**: the search index stems, so `caución` and `cauciones` are identical to
-it; the coverage gate does not, so they are two different terms.
-
-This is solvable and the routes are written down —
-[`ROADMAP.md`](../ROADMAP.md#known-limits-and-open-questions) lays out three,
-with the reason the most obvious one is refused: matching on shared *words*
-instead of whole titles would let a question about one instrument match a page
-about another because both say *riesgo*, which is precisely the leak this point
-is about. The direction that treats the cause rather than the symptom is to have
-ingestion declare what each page covers, instead of inferring it from whatever
-title the model happened to choose.
+The first roster erred in the opposite direction. It compared whole page titles, word for
+word. It refused «¿las cauciones son riesgosas?» — "are cauciones risky?" — about a
+secured short-term loan that the wiki covers. Today that question reaches the model, with
+`cauciones-bursatiles.md` among the pages. The roster compares word stems, and each page
+declares its topics.
+[`ROADMAP.md`](../ROADMAP.md#known-limits-and-open-questions) records the routes that were
+built, the one that was refused, and what is still open.
 
 ---
 
@@ -189,9 +181,11 @@ figure it estimated.
 pages: **data you refresh**, taken verbatim, always with its date — rates,
 prices, statistics. And the arithmetic is done by **a program that does not
 improvise** — the same formula every time, never the model. What cannot be
-computed with certainty (equities, inflation, exchange rates) is marked **"not
-estimable"** rather than guessed. This is the point that separates this project
-from a plain encyclopedia, and everything in "Beyond finance" hangs off it.
+computed with certainty, such as the gain on equities, is marked **"not
+estimable"** rather than guessed. An exchange rate is data and gets no gain
+estimate. The table says that its gains do not discount inflation. This is the
+point that separates this project from a plain encyclopedia, and everything in
+"Beyond finance" hangs off it.
 
 ---
 
@@ -209,12 +203,13 @@ and answers from an incomplete page while nobody notices it skipped the right on
 `cauciones`; the agent skims an endless index, grabs the first thing that sounds
 close, and answers from there — ignoring the page that actually had the answer.
 
-**How this project seals it.** A **real search engine** over the pages ships with
-it, along with a queryable record of **which page came from which source**.
-It matches **words, not meanings**. There are no embeddings anywhere.
-The alias machinery of point 10 exists to compensate, and the curated page layer
-exists so that an answer can come from a page written *about* a concept rather
-than from whichever raw paragraph repeated its name most often.
+**How this project seals it.** A **real search engine** over the pages ships
+with it, along with a queryable record of **which page came from which source**.
+By default it matches **words, not meanings**. A search by meaning, with a local
+embedding model, is optional and must be installed. The alias machinery of point
+10 exists to compensate, and the curated page layer exists so that an answer can
+come from a page written *about* a concept rather than from whichever raw
+paragraph repeated its name most often.
 
 ---
 
@@ -232,7 +227,8 @@ page comes out with a Spanish title and a body traced from the English original.
 **How this project seals it.** Language is fixed **per wiki**: everything — pages,
 headings, and chat answers — comes out in that language regardless of what the
 sources are written in. You can keep an English wiki and a Spanish one side by
-side, each internally consistent.
+side, each internally consistent. Two things stay in English: the ingestion log, and the
+notes that a repair writes into a page.
 
 ---
 
@@ -271,7 +267,9 @@ an optional step-by-step record of everything a load did, for auditing.
 **Example.** A 250-page market report, or a scanned PDF from a bank.
 
 **How this project seals it.** Documents are split into manageable pieces on the
-way in, so they fit however long they are. A scanned PDF has no text layer: the
+way in, and the search index holds all the pieces. The wiki pages have a limit. A source
+of more than 80,000 characters reaches the model as its first five and last two pages.
+The pages in the middle do not enter the wiki pages. A scanned PDF has no text layer: the
 ingestion detects it when at least a quarter of its pages carry fewer than 20 characters.
 The OCR engine of `OCR_ENGINE` then reads those pages: `tesseract` on the machine,
 or `vision`, a model with vision. With `OCR_ENGINE=none`, the default, the
@@ -294,9 +292,9 @@ does not connect it, because nobody updated that equivalence by hand.
 
 **How this project seals it.** The lists are **generated during loading**: the
 model is already reading each document, so it records the alternate names it
-finds there. A lint check then watches them for drift — an alias that is really
-another concept's name, aliases pointing at a page that no longer exists, one
-alias claimed by two concepts, a blacklisted term that now has a page. Alongside
+finds there. A lint check then watches them for drift: aliases of a page or dataset that
+no longer exists, one alias claimed by two names, a blacklisted term that the wiki now
+covers. It does not judge whether an alias is true. Alongside
 them you keep a short hand-written list for what no document contains: nothing in
 a table of exchange rates says the street calls the dollar *billete verde*. **The
 pipeline learns the names the documents use; you supply the names people use.**
@@ -351,9 +349,10 @@ questions, answers, cited evidence, and generated pages compared against the
 document they came from — which measures quality and can compare two models. It
 includes a one-command check of whether a given model is *good enough* before you
 trust it with your wiki. What is not closed: comparing every answer against the
-source it claims, at the moment it is produced. That check exists
-(`overlap.is_supported`) but runs only on the raw-document tier of the
-code-retrieves-first mode, which is off by default.
+source it claims, before you see it. A word count does that (`overlap.coverage`), only
+when the default mode answers from source documents. An optional sentence verifier
+compares each sentence with the text, after the answer appears. It marks sentences and
+removes none. Its threshold is not calibrated.
 
 ---
 
@@ -441,8 +440,9 @@ Your wiki is a hostage.
 self-contained program, no external editor required — and works with **any**
 model provider, including one running on your own machine. Your wiki, its history
 and its index live on your disk and are uploaded nowhere. The only thing that
-travels is the text sent to the model **you** chose — and if you choose a local
-one, nothing leaves at all.
+travels is what is sent to the models **you** chose. That is text. It is also images,
+if you turn on OCR by a model or image descriptions. If you choose local models, nothing
+leaves at all.
 
 ---
 

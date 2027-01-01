@@ -19,7 +19,7 @@
 
 🧩 **[Add your own guardrail with one request](skills/README.md)**: you describe the rule in plain language, and an agent adds it to the workflow by following a skill, until the tests pass. Example: refuse every question that carries a credit card number.
 
-![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with a citation after each sentence, and on the right a conversation that asks what calcium is for and which foods provide it, answered with a citation number after each sentence, which links to the wiki page](docs/assets/web_read_chat_en.png)
+![The reading screen of the web interface on the nutrition example wiki: the page index on the left, the page "Calcium" in the middle with citations of its source documents, and on the right a conversation that asks what calcium is for and which foods provide it, answered with citation numbers that link to the wiki pages and with a list of dairy foods](docs/assets/web_read_chat_en.png)
 
 [What it is](#what-it-is) · [Two ways to use it](#two-ways-to-use-it) · [Quick start](#quick-start) · [Usage](#basic-usage) · [How it works](#how-it-works) · [Limitations](#limitations--non-goals) · [Docs](#documentation) · [Contributing](#contributing) · [Author](#author)
 
@@ -155,7 +155,7 @@ The **Mode** selector under the question field chooses who searches the wiki:
 | **Agent with evidence check** | The model, with search tools | The answer carries a warning when no tool returned evidence |
 | **No verification** | The model, with search tools | The code does not check the answer |
 
-![The History tab of the web interface: a list of four wiki points, each with its date, message, short git identifier, number of changed pages and a button to return to that point; the newest point is marked as current](docs/assets/web_history_en.png)
+![The History tab of the web interface: a list of five wiki points, each with its date, message, short git identifier, number of changed pages and a button to return to that point; the newest point is marked as current](docs/assets/web_history_en.png)
 
 The **History** tab after four pages of the nutrition example were edited. Each point is one operation that changed the wiki, and **Go back to this point** returns the wiki to that point.
 
