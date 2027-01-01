@@ -3079,7 +3079,7 @@ msgid "Run Wiki Lint & Repair"
 msgstr ""
 
 #: web/templates/maintain.html
-msgid "Review and repair every page of the wiki? The repair can rewrite and delete pages."
+msgid "Review and repair every page of the wiki? The repair can rewrite pages."
 msgstr ""
 
 #: web/templates/maintain.html
@@ -5228,6 +5228,11 @@ msgstr ""
 msgid "🔍 data-gap scan: reviewing %(n)s concept title(s)"
 msgstr ""
 
+#: base/domain/repair/actions.py
+#, python-format
+msgid "Kept %(page)s: no other page links to it. Link it from another page, or delete it in the Read tab."
+msgstr ""
+
 #: base/domain/repair/runner.py
 msgid "✅ No issues to repair."
 msgstr ""
@@ -5235,6 +5240,11 @@ msgstr ""
 #: base/domain/repair/runner.py
 #, python-format
 msgid "🔧 Repairing %(n)s issue(s)..."
+msgstr ""
+
+#: base/domain/repair/runner.py
+#, python-format
+msgid "  %(icon)s [%(check)s] %(action)s: %(detail)s"
 msgstr ""
 
 #: base/domain/rollback/revert.py

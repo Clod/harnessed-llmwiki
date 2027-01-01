@@ -41,7 +41,7 @@ console «Progress» shows each step.
 |---|---|---|---|
 | Summary pages | **Regenerate summary pages** | writes again the summary page of each document, from the text already extracted. The changes made by hand to those pages are lost. The concept pages do not change | yes |
 | Verify pages | **Verify all pages** | checks each sentence of each page against the text of its documents. The text of the pages does not change | no: the local verifier only |
-| Lint and repair | **Run Wiki Lint & Repair** | reviews every page of the wiki and repairs the problems it finds, such as a link to a page that does not exist. The repair can rewrite and delete pages | yes |
+| Lint and repair | **Run Wiki Lint & Repair** | reviews every page of the wiki and repairs the problems it finds, such as a link to a page that does not exist. The repair can rewrite pages | yes |
 | Stale pages | **Keep the page**, one per page | removes the stale mark of that page. Its text does not change | no |
 | Stale pages | **Delete N stale pages** | deletes the pages marked stale | no |
 | Vectors of the fragments | **Compute the vectors** | computes the vector of each fragment that has none. The title of the panel counts the fragments with a vector and all of them | no: only the local model that computes the vectors |

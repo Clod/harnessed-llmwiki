@@ -214,7 +214,8 @@ def _lint_and_repair_after_save(
 ) -> str:
     """Deterministic lint+repair scoped to the just-saved page.
 
-    Excluded: orphan check (new page has no inbound links yet).
+    Excluded: orphan check (new page has no inbound links yet, so the line would
+    tell the user nothing).
     Returns a brief summary string, or "" if nothing to report.
     """
     try:

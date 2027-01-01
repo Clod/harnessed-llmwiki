@@ -31,7 +31,7 @@ Each of the ten files linked from the table below follows the same template:
 | #    | Workflow           | Status | Entry                                                                | Pending                                                |
 | ---- | ------------------ | ------ | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 6.1  | [Lint](workflows/6.1-lint.md)               | ✅      | `lint/runner.py:lint_wiki`                                                  | `data_gap` shallow; `gap_filled_check` runs always; `vocabulary`, `thin_page` + `unpaged_source` checks added; auto-tail done for ingest; scan/regenerate pending |
-| 6.2  | [Repair](workflows/6.2-repair.md)             | ✅      | `repair/runner.py:repair_wiki`                                                | All nine repairs implemented (seven need no model)     |
+| 6.2  | [Repair](workflows/6.2-repair.md)             | ✅      | `repair/runner.py:repair_wiki`                                                | Eight repairs (six need no model); `orphan` only reported |
 | 6.3  | [Single ingest](workflows/6.3-single-document-ingestion.md)      | ✅      | `ingestion/pipeline.py:ingest_file`                                           | Final review (lint+repair) at the end of every upload ✅ |
 | 6.4  | [Batch ingest](workflows/6.4-batch-ingestion.md)       | ✅      | `ingestion/batch.py:batch_ingest`                                   | `run_lint` opt-in; the web upload goes through the final review ✅ |
 | 6.5  | [Scan sources](workflows/6.5-scan-sources.md)       | ✅      | `ingestion/pipeline.py:scan_and_ingest`                                          | Ends with the final review ✅                  |

@@ -47,14 +47,12 @@ def _workspace_id(db_path: str) -> str:
 
 # ── repair_orphan ─────────────────────────────────────────────────────────────
 
-def test_repair_orphan_deletes_concept_page(tmp_workspace: WorkspaceFixture) -> None:
+def test_repair_orphan_keeps_the_page_and_names_it(tmp_workspace: WorkspaceFixture) -> None:
     create_page(
         tmp_workspace.db_path, tmp_workspace.workspace,
         "/wiki/concepts/", "lonely-concept",
         "Lonely Concept", f"# Lonely Concept\n\n{_LONG}", [],
     )
-    assert (tmp_workspace.workspace / "wiki" / "concepts" / "lonely-concept.md").exists()
-
     issue = LintIssue(
         check="orphan", severity="warning",
         page="/wiki/concepts/lonely-concept.md",
@@ -64,19 +62,12 @@ def test_repair_orphan_deletes_concept_page(tmp_workspace: WorkspaceFixture) -> 
     result = repair_orphan(issue, tmp_workspace.db_path, tmp_workspace.workspace)
 
     assert result.success
-    assert result.action == "deleted"
-    assert not (tmp_workspace.workspace / "wiki" / "concepts" / "lonely-concept.md").exists()
-
-
-def test_repair_orphan_missing_page_returns_failed(tmp_workspace: WorkspaceFixture) -> None:
-    issue = LintIssue(
-        check="orphan", severity="warning",
-        page="/wiki/concepts/ghost.md",
-        description="", suggestion="",
+    assert result.action == "skipped"
+    assert result.message == (
+        "Kept /wiki/concepts/lonely-concept.md: no other page links to it. "
+        "Link it from another page, or delete it in the Read tab."
     )
-    result = repair_orphan(issue, tmp_workspace.db_path, tmp_workspace.workspace)
-    assert not result.success
-    assert result.action == "failed"
+    assert (tmp_workspace.workspace / "wiki" / "concepts" / "lonely-concept.md").exists()
 
 
 # ── repair_stale ──────────────────────────────────────────────────────────────
@@ -354,12 +345,12 @@ def test_repair_wiki_dispatches_and_returns_report(tmp_workspace: WorkspaceFixtu
 
     assert len(report.results) == 3
     actions = {r.check: r.action for r in report.results}
-    assert actions["orphan"] == "deleted"
+    assert actions["orphan"] == "skipped"
     assert actions["missing_concept"] == "concept_created"
     # page "/wiki/concepts/a.md" doesn't exist → repair returns failed
     assert actions["contradiction"] == "failed"
-    assert len(report.fixed) == 2
-    assert len(report.skipped) == 0
+    assert len(report.fixed) == 1
+    assert len(report.skipped) == 1
     assert len(report.failed) == 1
 
 

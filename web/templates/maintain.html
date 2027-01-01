@@ -80,7 +80,7 @@
           <p class="task-text">{{ _("Reviews every page of the wiki and repairs the problems it finds. It calls the model.") }}</p>
           <button class="btn task-action" type="button" aria-controls="confirm-lint" title="{{ _('Review and repair the whole wiki; asks for confirmation') }}" onclick="toggle('confirm-lint', true)">{{ _("Run Wiki Lint & Repair") }}</button>
           <div class="confirm" id="confirm-lint" hidden>
-            <p>{{ _("Review and repair every page of the wiki? The repair can rewrite and delete pages.") }}</p>
+            <p>{{ _("Review and repair every page of the wiki? The repair can rewrite pages.") }}</p>
             <label class="check" {% if verifier_available %}title="{{ _('When done, checks each sentence of the pages the repairs wrote with the model against the text of their sources. The text of the pages does not change.') }}"{% else %}title="{{ _('The local verifier is not installed. Install it from Maintain, in the line “NLI verifier”.') }}"{% endif %}><input type="checkbox" name="verify" id="verify-lint" value="true"{% if not verifier_available %} disabled{% endif %}>{{ _("Verify the generated pages") }}</label>
             <div class="actions">
               <button class="btn btn-danger" title="{{ _('Start the review; progress appears in the console') }}" hx-post="/w/{{ wiki_id }}/lint" hx-include="#verify-lint" hx-target="#progress" hx-swap="innerHTML"

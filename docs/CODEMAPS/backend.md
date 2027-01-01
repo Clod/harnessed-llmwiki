@@ -73,8 +73,9 @@ lint/runner.py   lint_wiki: 16 checks; contradiction and data_gap run only with 
 lint/structure.py  not part of lint_wiki: the defects of form the code produces in a
                  generated wiki (front matter, links, section order, index entries);
                  scripts/check_wiki.py runs it
-repair/runner.py repair_wiki: 9 repairs (orphan, stale, missing_xref, missing_concept,
-                 contradiction, data_gap, gap_filled, missing_image, orphan_image)
+repair/runner.py repair_wiki: 8 repairs (stale, missing_xref, missing_concept,
+                 contradiction, data_gap, gap_filled, missing_image, orphan_image);
+                 orphan keeps the page and reports it
                  _NEEDS_LLM = {stale, missing_concept}: skipped with a message when no
                  model is supplied
 ```

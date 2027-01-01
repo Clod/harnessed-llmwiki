@@ -19,6 +19,7 @@ from domain.lint.markers import (
     fts_safe,
 )
 from domain.lint.report import LintIssue
+from domain.messages import M_
 from domain.tools.db import get_connection
 from domain.tools.references import update_references
 
@@ -65,21 +66,19 @@ def repair_orphan(
     db_path: str,
     workspace: Path,
 ) -> RepairResult:
-    """Delete a concept page that nothing links to."""
-    from domain.tools.wiki_fs import delete_page
+    """Keep a concept page that nothing links to, and say what the user can do.
 
-    dir_path, slug = _parse_page_path(issue.page)
-    deleted = delete_page(db_path, workspace, dir_path, slug)
-    if deleted:
-        return RepairResult(
-            check="orphan", page=issue.page,
-            action="deleted", success=True,
-            message=f"Deleted orphan page: {issue.page}",
-        )
+    The page can be a chat answer the user saved or a page the ingestion wrote.
+    A missing link is no reason to delete either one.
+    """
     return RepairResult(
         check="orphan", page=issue.page,
-        action="failed", success=False,
-        message=f"Page not found on disk or in DB: {issue.page}",
+        action="skipped", success=True,
+        message=M_(
+            "Kept %(page)s: no other page links to it. Link it from another page, "
+            "or delete it in the Read tab.",
+            page=issue.page,
+        ),
     )
 
 

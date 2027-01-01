@@ -24,11 +24,11 @@ from services.wiki import Wiki
 
 Progress = Callable[[str], None]
 
-# `orphan`: a concept page this ingestion created may have no inbound link yet, and
-# its repair would delete it. The advisory checks (`thin_page`, `unpaged_source`, the
-# vocabulary, verification and image checks) have no automatic repair: sent to the
-# repair, each one only wrote a "skipped" line in the log of every ingestion. The lint
-# pass already reports them.
+# `orphan`: a concept page this ingestion created may have no inbound link yet, so a
+# line about it after each ingestion would tell the user nothing. The advisory checks
+# (`thin_page`, `unpaged_source`, the vocabulary, verification and image checks) have no
+# automatic repair: sent to the repair, each one only wrote a "skipped" line in the log
+# of every ingestion. The lint pass already reports them.
 _NOT_REPAIRED_ON_INGEST = {"orphan"} | ADVISORY_CHECKS
 
 
@@ -123,10 +123,10 @@ def ingest_uploads(
     lint and repair only (no model calls); True also runs the model checks and
     repairs. The pass is scoped to the pages this ingestion touched, and the
     `orphan` check is excluded: a concept page this ingestion created may have
-    no inbound link yet, and its repair would delete it. With `verifier`, each
-    page the ingestion wrote is verified against its sources at the end, after
-    the cross-links, which rewrite pages and delete their verification. `vision` is the
-    vision model that describes the images of the sources when the wiki sets
+    no inbound link yet. With `verifier`, each page the ingestion wrote is
+    verified against its sources at the end, after the cross-links, which rewrite
+    pages and delete their verification. `vision` is the vision model that
+    describes the images of the sources when the wiki sets
     `[images] describe = true` (`domain.ingestion.describe.Vision`).
     """
     from domain.ingestion import ingest_file
@@ -164,9 +164,9 @@ def _final_review(wiki: Wiki, source_ids: list[str], client, model: str, *, full
     The upload, the scan and the regeneration of the summaries end with it, so the
     three leave the same wiki. `full_repair` picks the depth: False runs the
     deterministic checks and repairs only (no model calls). The `orphan` check is
-    excluded: a concept page this ingestion created may have no inbound link yet,
-    and its repair would delete it. `ingest_file` commits each file before this
-    review runs, so the review commits its own changes."""
+    excluded: a concept page this ingestion created may have no inbound link yet.
+    `ingest_file` commits each file before this review runs, so the review commits
+    its own changes."""
     from domain.ingestion import crosslink_wiki_pages
     from domain.lint.report import LintReport
     from domain.lint.runner import lint_wiki
