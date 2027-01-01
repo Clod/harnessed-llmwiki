@@ -244,11 +244,19 @@ must yield exactly the three default tools and an unchanged prompt.
 | `largo` missing `clave` or `metricas` | **Reject file**, log error. |
 | `clave` / declared metric column absent from table header | **Reject file**, log error. |
 | Non‑numeric cell where `valor` expected | **Skip that cell/row**, log warning; continue. |
+| Data row with fewer cells than the header | The missing cells are empty; log warning. |
 | Duplicate `(clave, dims, metrica)` within a file | Last wins, log warning. |
 | `categoria` ≠ filename slug | Log warning (filename is authoritative for the join). |
 
 Logging follows the project convention: never silently swallow — log via the
 `wiki` logger (see `logging-guidelines.md`).
+
+The Data screen shows the same reasons (`LocalMarkdownSource.problems`, filled
+through the `problems` argument of `parse_dataset_markdown`). It lists every
+`datasets/*.md` file: **not valid** when no row is read, including a file without
+`type: dataset`, and **incomplete** when a value or a row is left out or
+replaced. An empty cell and a `categoria` that differs from the slug are not
+reported.
 
 ---
 

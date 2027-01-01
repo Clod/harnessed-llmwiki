@@ -26,6 +26,7 @@ from services import wiki as wiki_service
 from web.deps import BUSY, get_state, get_templates, page_context
 from web.i18n import N_, _, ngettext, translate_message
 from web.notices import notice_query, notice_text
+from web.render import page_url
 from web.state import AppState, LLMNotConfigured
 
 router = APIRouter()
@@ -44,11 +45,15 @@ def accept(images: bool = True) -> str:
     return ",".join(sorted_extensions(supported_extensions(images)))
 
 
-def summary_line(label: str, results: list) -> str:
-    """The closing line of an operation that returns one result per file."""
-    return _("🏁 %(label)s: %(ingested)s ingested, %(skipped)s skipped, %(failed)s failed", label=label,
+def summary_line(label: str, results: list, refused: int = 0) -> str:
+    """The closing line of an operation that returns one result per file. `refused` is the
+    number of uploads refused before the ingestion; the line names it only when there is one."""
+    line = _("🏁 %(label)s: %(ingested)s ingested, %(skipped)s skipped, %(failed)s failed", label=label,
              ingested=sum(r.status == "ingested" for r in results), skipped=sum(r.status == "skipped" for r in results),
              failed=sum(r.status == "failed" for r in results))
+    if refused:
+        line += ngettext(", %(n)s refused", ", %(n)s refused", refused)
+    return line
 
 
 def _redirect(wiki_id: str, notice: str, screen: str = "ingest", **values) -> RedirectResponse:
@@ -171,7 +176,7 @@ async def ingest_post(request: Request, wiki_id: str, files: list[UploadFile], f
         entry.unprocessed = tuple(n for n in entry.unprocessed if n not in names)
         # The ingestion wrote new generated aliases: the next question reads them.
         state.reset_agents(wiki_id)
-        return summary_line(_("Ingestion"), results)
+        return summary_line(_("Ingestion"), results, len(refused))
 
     return _log(request, templates, wiki_id, state.start_operation(entry, work))
 
@@ -192,6 +197,7 @@ def scan_post(request: Request, wiki_id: str, verify: bool = Form(False), state:
                                               **verifier, **_vision(state))
         # Every file of the warning went through the ingestion: the warning ends.
         entry.unprocessed = ()
+        entry.nested = tuple(ingest_service.nested_sources(entry.wiki))
         state.reset_agents(wiki_id)
         return summary_line(_("Scan"), results)
 
@@ -267,7 +273,7 @@ def verify_all_post(request: Request, wiki_id: str, state: AppState = Depends(ge
     It needs no model of the ingestion, only the local verifier."""
     entry = state.get_wiki(wiki_id)
     if not state.verifier_available():
-        return HTMLResponse('<p class="warn">El verificador local no está instalado.</p>')
+        return HTMLResponse(f'<p class="warn">{html.escape(_("The local verifier is not installed."))}</p>')
     verifier = state.get_verifier()
     return _log(request, templates, wiki_id, state.start_operation(
         entry, lambda progress: verification_service.summary_line(
@@ -403,6 +409,27 @@ def stale_delete(wiki_id: str, state: AppState = Depends(get_state)):
     finally:
         entry.busy.release()
     return _redirect(wiki_id, "stale-deleted", "maintain", n=deleted)
+
+
+@router.post("/w/{wiki_id}/stale/keep/{page:path}")
+def stale_keep(wiki_id: str, page: str, screen: str = Form(""), state: AppState = Depends(get_state)):
+    """Remove the stale mark of one page and go back to the screen of the button: the
+    maintenance one (`screen=maintain`), else the page."""
+    def back(notice: str, **values) -> RedirectResponse:
+        if screen == "maintain":
+            return _redirect(wiki_id, notice, "maintain", **values)
+        return RedirectResponse(f"{page_url(wiki_id, page)}?{notice_query(notice, **values)}", status_code=303)
+
+    entry = state.get_wiki(wiki_id)
+    if not entry.busy.acquire(blocking=False):
+        return back("busy")
+    try:
+        title = ingest_service.keep_stale_page(entry.wiki, page)
+    finally:
+        entry.busy.release()
+    if title is None:
+        raise HTTPException(status_code=404, detail=_("The page does not exist."))
+    return back("stale-kept", title=title)
 
 
 def _page_id(path: str) -> str:

@@ -110,9 +110,13 @@ def resolve(workspace: Path, target: str) -> str:
 
 
 def dirty_files(workspace: Path) -> list[str]:
-    """The files of wiki/, .gitignore, wiki_config.toml and datasets/ that differ from HEAD, untracked ones included."""
-    result = _git(workspace, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
-                  "--", *_TRACKED, check=False)
+    """The files of wiki/, .gitignore, wiki_config.toml and datasets/ that differ from HEAD, untracked ones included.
+    Empty when there is no repository or git is not installed."""
+    try:
+        result = _git(workspace, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
+                      "--", *_TRACKED, check=False)
+    except FileNotFoundError:
+        return []
     if result.returncode != 0:
         return []
     return sorted(entry[3:] for entry in result.stdout.split("\0") if len(entry) > 3)

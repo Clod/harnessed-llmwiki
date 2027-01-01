@@ -110,10 +110,12 @@ def test_the_header_and_the_ingestion_screen_lead_to_the_history(client):
         assert f'href="{H}"' in client.get(url).text
 
 
-def test_a_wiki_without_history_says_so(client, wiki, tmp_path):
+def test_a_wiki_without_history_says_why(client, wiki, monkeypatch):
     import shutil
     shutil.rmtree(wiki.path / ".git")
-    assert "todavía no tiene historial" in client.get(H).text
+    assert "git no pudo registrar un punto" in client.get(H).text
+    monkeypatch.setenv("WIKI_AUTOCOMMIT", "0")
+    assert "<code>WIKI_AUTOCOMMIT</code> es 0" in client.get(H).text
 
 
 def test_there_is_no_force_option_in_the_interface(client, wiki, commits):

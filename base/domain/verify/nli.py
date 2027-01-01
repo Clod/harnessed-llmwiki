@@ -14,9 +14,10 @@ the verification.
 from __future__ import annotations
 
 import importlib.util
-import threading
 from collections.abc import Sequence
 from typing import Any
+
+from domain.local_models import load_lock
 
 MODEL_NAME = "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
 # The files of the model repository the verifier loads: the weights in the safetensors
@@ -78,10 +79,9 @@ class LocalNliVerifier:
         self._tokenizer: Any = None
         self._model: Any = None
         self._entailment_index = 0
-        self._lock = threading.Lock()
 
     def _load(self) -> None:
-        with self._lock:
+        with load_lock:
             self._load_once()
 
     def _load_once(self) -> None:

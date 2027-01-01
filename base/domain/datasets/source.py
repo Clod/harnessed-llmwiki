@@ -17,6 +17,7 @@ from pathlib import Path
 from domain.datasets.frontmatter import normalize_dataset_keys, parse_frontmatter, split_frontmatter
 from domain.datasets.models import DatasetRow
 from domain.datasets.parser import parse_dataset_markdown
+from domain.messages import M_, Message
 from domain.wiki_settings import load_wiki_language
 
 logger = logging.getLogger("wiki.domain.datasets.source")
@@ -40,13 +41,27 @@ class LocalMarkdownSource:
         """Return filename slugs of files that parse as valid datasets."""
         if not self._datasets_dir.is_dir():
             return []
-        slugs = []
+        return [path.stem for path in self._files() if self._rows_for_file(path)]
+
+    def problems(self) -> dict[str, list[Message]]:
+        """What is wrong with each file of `datasets/`, by filename slug; a file with
+        nothing wrong is absent. A file that is listed here and not in `categories()`
+        is not read at all; one listed in both is read in part."""
+        found = {}
+        for path in self._files():
+            reasons: list[Message] = []
+            if not self._rows_for_file(path, reasons) and not reasons:
+                reasons.append(M_("the table has no row with a number"))
+            if reasons:
+                found[path.stem] = reasons
+        return found
+
+    def _files(self) -> list[Path]:
+        if not self._datasets_dir.is_dir():
+            return []
         # A name that starts with a dot is not a dataset: macOS writes `._name.md`
         # (AppleDouble metadata, binary) next to each file copied to some disks.
-        for path in sorted(p for p in self._datasets_dir.glob("*.md") if not p.name.startswith(".")):
-            if self._rows_for_file(path):
-                slugs.append(path.stem)
-        return slugs
+        return sorted(p for p in self._datasets_dir.glob("*.md") if not p.name.startswith("."))
 
     def query(
         self,
@@ -130,15 +145,17 @@ class LocalMarkdownSource:
             return None
         return path
 
-    def _rows_for_file(self, path: Path) -> list[DatasetRow]:
+    def _rows_for_file(self, path: Path, problems: list[Message] | None = None) -> list[DatasetRow]:
         if not path.is_file():
             return []
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             logger.warning("Could not read dataset file %s: %s", path, exc)
+            if problems is not None:
+                problems.append(M_("the file cannot be read: %(error)s", error=str(exc)))
             return []
-        return parse_dataset_markdown(text, filename_slug=path.stem, language=self._language)
+        return parse_dataset_markdown(text, filename_slug=path.stem, language=self._language, problems=problems)
 
 
 def has_active_datasets(workspace: Path) -> bool:

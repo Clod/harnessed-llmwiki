@@ -11,7 +11,9 @@ fails an otherwise-successful ingest — the commit is a convenience, not core.
 
 import logging
 import os
+import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -30,10 +32,18 @@ GENERATED_ALIASES = ".llmwiki/aliases.generated.toml"
 # an ingest. Warn only once per process so a batch run doesn't spam the log.
 _git_warned = False
 
+# Serializes `ensure_history`: two requests can open the same wiki at once.
+_history_lock = threading.Lock()
+
 
 def autocommit_enabled() -> bool:
     """True unless WIKI_AUTOCOMMIT is explicitly set to a falsy value."""
     return os.environ.get("WIKI_AUTOCOMMIT", "1").strip().lower() not in _AUTOCOMMIT_OFF
+
+
+def git_installed() -> bool:
+    """True when the `git` command is on the PATH of this process."""
+    return shutil.which("git") is not None
 
 
 def _warn_git_unavailable(exc: Exception) -> None:
@@ -106,6 +116,27 @@ def auto_commit(workspace: Path, message: str) -> None:
             logger.debug("Nothing to commit: %s", message)
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         _warn_git_unavailable(exc)
+
+
+def ensure_history(workspace: Path) -> None:
+    """Give a wiki without history a commit of its current state, before anything changes it.
+
+    Every operation commits after it changes the files, so without this commit the first
+    change of a wiki cannot be undone. A wiki whose own repository already has a commit is
+    left as it is. The test is `.git` in the wiki folder: inside another repository, git
+    answers for the enclosing one. No-op when WIKI_AUTOCOMMIT is disabled; a git failure
+    never propagates.
+    """
+    if not autocommit_enabled():
+        return
+    with _history_lock:
+        own_repo = workspace / ".git"
+        if own_repo.exists() and head_sha(workspace) is not None:
+            return
+        init_wiki_repo(workspace)
+        # With no repository of its own, the commit would go to an enclosing one.
+        if own_repo.exists():
+            auto_commit(workspace, "start of history: the wiki before its first change")
 
 
 def commit_datasets(workspace: Path) -> None:

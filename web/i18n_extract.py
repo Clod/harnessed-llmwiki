@@ -74,7 +74,8 @@ def render() -> dict[Path, bytes]:
     """The catalogs as they should be written: messages.pot and every messages.po, each
     with its bytes. Nothing is written."""
     template = extract()
-    template.creation_date = FIXED_DATE
+    # The header comment takes its year from the revision date, or else from today.
+    template.creation_date = template.revision_date = FIXED_DATE
     out = io.BytesIO()
     pofile.write_po(out, template, width=120, sort_by_file=False, include_lineno=False)
     files = {LOCALE_DIR / "messages.pot": out.getvalue()}

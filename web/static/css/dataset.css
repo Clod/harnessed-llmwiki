@@ -17,9 +17,14 @@
 .data-panel { min-height: 0; display: flex; flex-direction: column; }
 .data-panel > .panel-head { flex: none; padding: 0 var(--space-3); }
 .data-files { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: var(--space-1) 0; list-style: none; }
-.data-files a { display: block; padding: 3px var(--space-3); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.data-files li { display: flex; align-items: center; }
+.data-files .tag { flex: none; margin-right: var(--space-3); }
+.data-problems p, .data-problems ul { margin: 0; }
+.data-files a { flex: 1; display: block; padding: 3px var(--space-3); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .data-files a:hover { background: var(--color-canvas); }
-.data-files a[aria-current="page"] { background: var(--color-selected); font-weight: var(--weight-semibold); }
+.data-files li:has(> a[aria-current="page"]) { background: var(--color-selected); }
+.data-files a[aria-current="page"] { font-weight: var(--weight-semibold); }
+.data-files a[aria-current="page"]:hover { background: none; }
 .data-file { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
 .data-attributes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-4); margin: 0; font-size: var(--text-xs); }
 .data-attributes dt { color: var(--color-text-muted); font-family: var(--font-mono); }

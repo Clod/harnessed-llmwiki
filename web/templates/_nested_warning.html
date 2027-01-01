@@ -1,0 +1,13 @@
+{# The files of the subfolders of sources/, which the wiki does not read (`OpenWiki.nested`).
+   «Dismiss» hides the warning until the user chooses the wiki again. #}
+{% set files = nested_sources(request, wiki_id) %}
+{% if files %}
+<p class="notice dismissible nested-warning" role="status">
+  <span>{{ ngettext("%(num)s file in a subfolder of sources/ is not read: %(files)s. Move it to sources/ to ingest it.",
+                    "%(num)s files in subfolders of sources/ are not read: %(files)s. Move them to sources/ to ingest them.",
+                    files | length, files=files | join(", ")) }}</span>
+  <button class="btn btn-sm" type="button" hx-post="/w/{{ wiki_id }}/nested/dismiss"
+          hx-target="closest .nested-warning" hx-swap="outerHTML"
+          title="{{ _('Hide this warning until you choose the wiki again') }}">{{ _("Dismiss") }}</button>
+</p>
+{% endif %}

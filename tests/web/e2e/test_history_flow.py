@@ -102,7 +102,7 @@ def test_the_history_of_a_page_and_the_comparison(page, live):
     page.goto(f"{base}/pages/concepts/byma")
     page.locator(".page-head").get_by_role("link", name="Historial").click()
     expect(page).to_have_url(f"{base}/history/page/concepts/byma")
-    expect(page.locator("li.commit")).to_have_count(2)
+    expect(page.locator("li.commit")).to_have_count(3)      # the two edits and the start of the history
     page.locator("li.commit").nth(1).get_by_role("link", name="Ver esta versión").click()
     expect(page.get_by_text("Solo lectura")).to_be_visible()
     expect(page.locator(".prose")).to_contain_text("Primera versión escrita a mano")

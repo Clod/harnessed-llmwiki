@@ -189,6 +189,7 @@ installed from this line.
 | Summary pages | **Regenerate summary pages** | `POST /w/{wiki_id}/regenerate` | Regenerates every summary page with the model, from the text already extracted (§6.6). Concept pages do not change. |
 | Verify pages | **Verify all pages** | `POST /w/{wiki_id}/verify-all` | Verifies every page that has sources, with the local verifier and no model of the ingestion. Disabled when the verifier is not installed. |
 | Lint and repair | **Run Wiki Lint & Repair** | `POST /w/{wiki_id}/lint` | The wiki-wide lint and repair, with model calls (§6.1, §6.2). |
+| Stale pages | **Keep the page** | `POST /w/{wiki_id}/stale/keep/{page}` | Removes the stale mark of one page (`services.ingest.keep_stale_page`). The text does not change and nothing is committed. The notice of a stale page in the tab Read has the same button. |
 | Stale pages | **Delete N stale pages** | `POST /w/{wiki_id}/stale/delete` | Deletes the stale pages after a confirmation. |
 | Index of the wiki | **Rebuild the index** | `POST /w/{wiki_id}/reindex` | Rebuilds the search database from `sources/` and `wiki/` with no model call (`services.wiki.reindex`). The previous index is kept as `.llmwiki/index.db.bak`. |
 
@@ -426,8 +427,10 @@ The Data screen (`/w/{wiki_id}/data`, `web/routes/datasets.py`) lists the data f
 the wiki, `datasets/*.md`, on the left. Beside the list it shows the chosen file, the
 first one when none is chosen (`?category=`): its front matter, one line per key, and
 its table. The screen reads the files through `services.vocabulary`
-(`dataset_categories`, `dataset_attributes`, `dataset_tables`) and writes nothing. An
-unknown category answers 404. The format of a data file is the contract
+(`dataset_categories`, `dataset_problems`, `dataset_attributes`, `dataset_tables`) and
+writes nothing. A file from which no row is read has the mark «not valid», and a file
+read only in part has the mark «incomplete»; the screen shows the reasons. An unknown
+category answers 404. The format of a data file is the contract
 [`docs/contracts/datasets-format.md`](../contracts/datasets-format.md); §15 describes
 the engine.
 

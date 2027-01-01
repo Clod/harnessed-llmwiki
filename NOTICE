@@ -43,3 +43,13 @@ Third-party code shipped in web/static/js/
       Knut Sveidqvist (https://github.com/mermaid-js/mermaid). Draws the
       diagrams of the audit page. The licence text is in
       web/static/js/mermaid.LICENSE.
+
+
+Fonts shipped in web/static/fonts/
+----------------------------------
+
+  * Geist-Variable.woff2 and GeistMono-Variable.woff2 — Geist and Geist Mono
+      1.10.0 (npm package `geist`), SIL Open Font License 1.1, Copyright (c)
+      2023 Vercel, in collaboration with basement.studio
+      (https://github.com/vercel/geist-font). The fonts of the web interface.
+      The licence text is in web/static/fonts/Geist.LICENSE.

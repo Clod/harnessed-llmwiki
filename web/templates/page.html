@@ -56,6 +56,14 @@ try {
       <div class="page-inner">
         {% if deleted %}<p class="notice dismissible" role="status"><span>{{ _("Deleted the page “%(title)s”.", title=deleted) }}</span><button class="notice-close" type="button" aria-label="{{ _('Close the notice') }}" title="{{ _('Close the notice') }}" onclick="this.parentElement.remove()">×</button></p>{% endif %}
         {% if notice %}<p class="notice dismissible" role="status"><span>{{ notice }}</span><button class="notice-close" type="button" aria-label="{{ _('Close the notice') }}" title="{{ _('Close the notice') }}" onclick="this.parentElement.remove()">×</button></p>{% endif %}
+        {% if stale_since %}
+        <div class="notice stale-page">
+          <span>{{ _("This page has been stale since %(date)s: a source it cites was deleted, and the page was not regenerated afterwards.", date=stale_since[:10]) }}</span>
+          <form class="inline-form" method="post" action="/w/{{ wiki_id }}/stale/keep/{{ page }}">
+            <button class="btn btn-sm" title="{{ _('Remove the stale mark; the text of the page does not change') }}">{{ _("Keep the page") }}</button>
+          </form>
+        </div>
+        {% endif %}
         {% if check.status == 'no_context' %}
         <p class="verify-note" id="verification-state" role="status">{{ _("No sources to verify") }}</p>
         {% elif check.status == 'none' %}
@@ -144,7 +152,7 @@ try {
         {{ _("Verify the sentences") }}
       </label>
       <fieldset class="relevance-choice" id="relevance-choice" data-mode="pre-retrieval"
-                title="{{ _('After an answer from the wiki pages, how the code checks that the pages answer the question. When the check fails, the code searches the source documents') }}"
+                title="{{ _('After an answer from the wiki pages, how the code checks that the pages answer the question. When the check fails, the answer stays, with a warning') }}"
                 data-tip-other="{{ _('Only the Pre-retrieval mode checks that the wiki pages answer the question') }}">
         <legend>{{ _("Check that the pages answer the question") }}</legend>
         <label title="{{ _('No check: the answer from the wiki pages is shown as it is') }}"><input type="radio" name="relevance" value="none" checked>{{ _("No check") }}</label>

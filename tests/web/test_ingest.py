@@ -497,3 +497,12 @@ def test_the_sources_panel_route_returns_the_panel_alone(client):
     html = client.get(f"/w/{WIKI_ID}/sources").text
     assert html.lstrip().startswith('<section class="panel sources-panel" id="sources-panel"')
     assert 'hx-trigger="operation-done from:body"' in html and "<html" not in html
+
+
+# ── Refused uploads ──────────────────────────────────────────────────────────
+
+def test_the_closing_line_counts_the_refused_uploads(client, monkeypatch):
+    monkeypatch.setattr(ingest, "ingest_uploads", lambda *a, **k: [])
+    response = client.post(f"/w/{WIKI_ID}/ingest", files=[("files", ("x.csv", b"a", "text/csv")),
+                                                          ("files", (".hidden.md", b"a", "text/markdown"))])
+    assert lines_of(client, response)[-1] == "🏁 Ingesta: 0 ingestados, 0 omitidos, 0 fallidos, 2 rechazados"

@@ -7,12 +7,11 @@
   <link rel="icon" href="/static/img/favicon.ico" sizes="any">
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/base.css">
   {% block head %}{% endblock %}
+  {# By default htmx shows a fragment 20 ms before its buttons work, and loses a click made in between. #}
+  <meta name="htmx-config" content='{"defaultSettleDelay": 0}'>
   <script src="/static/js/htmx.min.js"></script>
   <script src="/static/js/htmx-ext-sse.js"></script>
 </head>
@@ -42,7 +41,7 @@
       </form>
     </div>
   </header>
-  {% if wiki_id %}{% include "_removed_sources_notice.html" %}{% include "_unprocessed_warning.html" %}{% endif %}
+  {% if wiki_id %}{% include "_removed_sources_notice.html" %}{% include "_unprocessed_warning.html" %}{% include "_nested_warning.html" %}{% endif %}
   {% block body %}{% endblock %}
   <div class="tip" id="tip" role="tooltip"></div>
   <script src="/static/js/tooltip.js"></script>

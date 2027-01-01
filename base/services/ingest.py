@@ -117,6 +117,7 @@ def ingest_uploads(
     vision=None,
 ) -> list:
     """Ingest uploaded files, then reconcile and cross-link the pages they touched.
+    When no file is ingested, no review runs.
 
     `full_repair` picks the reconciliation depth: False runs the deterministic
     lint and repair only (no model calls); True also runs the model checks and
@@ -148,7 +149,8 @@ def ingest_uploads(
                                        **({"vision": vision} if vision is not None else {})))
 
         source_ids = [doc_id for r in results if r.status == "ingested" and (doc_id := getattr(r, "doc_id", None))]
-        _final_review(wiki, source_ids, client, model, full_repair=full_repair, progress=progress)
+        if source_ids:
+            _final_review(wiki, source_ids, client, model, full_repair=full_repair, progress=progress)
         if verifier is not None and source_ids:
             _verify_written(wiki, source_ids, verifier, progress)
     return results
@@ -375,6 +377,31 @@ def list_stale_pages(wiki: Wiki) -> list[dict]:
     return find_stale_pages(wiki.db_path)
 
 
+def stale_since(wiki: Wiki, page: str) -> str | None:
+    """When `page` (`concepts/prince`) was marked stale, or None when it is not marked."""
+    with get_connection(wiki.db_path) as conn:
+        row = conn.execute("SELECT stale_since FROM documents WHERE source_kind = 'wiki' AND relative_path = ?",
+                           (f"wiki/{page}.md",)).fetchone()
+    return row["stale_since"] if row else None
+
+
+def keep_stale_page(wiki: Wiki, page: str) -> str | None:
+    """Remove the stale mark of a page the user keeps as it is; return its title, or None
+    when the index has no such page.
+
+    Only the index changes: the text and the version of the page stay, and nothing is
+    committed. The caller holds the wiki's lock.
+    """
+    with get_connection(wiki.db_path) as conn:
+        row = conn.execute("SELECT id, title, filename FROM documents WHERE source_kind = 'wiki' AND relative_path = ?",
+                           (f"wiki/{page}.md",)).fetchone()
+        if row is None:
+            return None
+        with conn:
+            conn.execute("UPDATE documents SET stale_since = NULL WHERE id = ?", (row["id"],))
+    return row["title"] or row["filename"]
+
+
 def delete_source(wiki: Wiki, doc_id: str, *, also_delete_file: bool = False) -> tuple[bool, str]:
     """Delete a source document from the index; return (success, message).
 
@@ -477,6 +504,14 @@ def unprocessed_sources(wiki: Wiki) -> list[str]:
     with get_connection(wiki.db_path) as conn:
         return [p.relative_to(wiki.sources_dir).as_posix() for p in candidates
                 if needs_ingestion(p, conn)[0]]
+
+
+def nested_sources(wiki: Wiki) -> list[str]:
+    """The files of the subfolders of the sources folder, which the wiki does not read
+    (`ingestion.nested_sources`). Each name is relative to sources/."""
+    from domain.ingestion import nested_sources as _nested
+
+    return [p.relative_to(wiki.sources_dir).as_posix() for p in _nested(wiki.path)]
 
 
 def wiki_stats(wiki: Wiki) -> dict[str, int]:

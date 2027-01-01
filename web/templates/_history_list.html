@@ -28,6 +28,10 @@
   </li>
   {% endfor %}
 </ol>
+{% elif no_history == "git" %}
+<p class="warn" role="status">{{ _("Git is not installed, so the wiki keeps no history and its changes cannot be undone. Install git and restart the application.") }}</p>
+{% elif no_history == "autocommit" %}
+<p class="empty-row">{% trans %}The wiki keeps no history, because the variable <code>WIKI_AUTOCOMMIT</code> is 0. Its changes cannot be undone.{% endtrans %}</p>
 {% else %}
-<p class="empty-row">{% trans %}The wiki has no history yet. It appears with the first ingestion, or does not exist if the variable <code>WIKI_AUTOCOMMIT</code> is 0.{% endtrans %}</p>
+<p class="empty-row">{{ _("The wiki has no history: git could not record a point. The log of the server has the reason.") }}</p>
 {% endif %}

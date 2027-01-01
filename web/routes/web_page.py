@@ -1,10 +1,11 @@
 """The ingestion of a web page by its address: read it, edit its text, choose its images,
 ingest it.
 
-The routes of `router` answer only to htmx (`_from_the_application`): the application does not
-check the origin of a request, and `read` makes the server download an address. A form of
-another site cannot add the `HX-Request` header. The browser asks for a thumbnail without
-that header: its route, in `images_router`, only reads a folder named by a random token."""
+The routes of `router` answer only to htmx (`_from_the_application`), in addition to the check
+of the origin of every request that changes something (`web.app.SameOrigin`): `read` makes the
+server download an address. A form cannot add the `HX-Request` header. The browser asks for a
+thumbnail without that header: its route, in `images_router`, only reads a folder named by a
+random token."""
 
 from __future__ import annotations
 

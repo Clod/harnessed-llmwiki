@@ -9,12 +9,22 @@ See the NOTICE file at the project root for attribution.
 """
 
 import json
+import logging
 import shutil
+import subprocess
 import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from domain.messages import M_
+
 from .images import FIGURES_FILENAME, compact_images, image_link, replace_dir
+
+logger = logging.getLogger(__name__)
+
+# What the Java runtime writes to stderr when it does not start: the failure says nothing about the file.
+_JAVA_START_FAILURES = ("Unable to locate a Java Runtime", "UnsupportedClassVersionError",
+                        "Could not create the Java Virtual Machine")
 
 
 def _element_to_markdown(el: dict, doc_id: str | None = None) -> str:
@@ -193,5 +203,11 @@ def extract_pdf(pdf_path: str, images_dir: Path | None = None) -> list[tuple[int
         return _elements_to_pages(elements, total_pages, doc_id)
     except RuntimeError:
         raise
+    except subprocess.CalledProcessError as e:
+        logger.warning("opendataloader-pdf exited with %s: %s\n%s", e.returncode, e.cmd, e.stderr or "")
+        # A negative code is a process killed by a signal (out of memory, for instance).
+        if e.returncode < 0 or any(text in (e.stderr or "") for text in _JAVA_START_FAILURES):
+            raise RuntimeError(f"PDF extraction failed: {e}") from e
+        raise RuntimeError(M_("The PDF could not be read: the file may be damaged or protected by a password")) from e
     except Exception as e:
         raise RuntimeError(f"PDF extraction failed: {e}") from e

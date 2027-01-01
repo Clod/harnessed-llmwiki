@@ -110,6 +110,23 @@ def test_geist_for_the_interface_and_geist_mono_for_code_and_no_serif():
         assert not re.search(r"font:[^;}]*[\"']", path.read_text()), path.name
 
 
+def test_no_template_nor_stylesheet_names_an_external_host():
+    """The interface loads every file from the application: a browser without access to the
+    internet shows the same screens, and no third party receives the address of the user."""
+    for path in [*TEMPLATES.glob("*.html"), *STATIC.glob("*.css")]:
+        host = re.search(r"(?:https?:)?//[a-z0-9-]+(?:\.[a-z0-9-]+)+", path.read_text())
+        assert not host, (path.name, host.group(0))
+
+
+def test_the_font_files_of_the_tokens_exist_with_their_licence():
+    files = re.findall(r'url\("/static/fonts/([^"]+)"\)', TOKENS)
+    assert len(files) == 2
+    fonts = STATIC.parent / "fonts"
+    for name in files:
+        assert (fonts / name).read_bytes()[:4] == b"wOF2", name
+    assert "SIL OPEN FONT LICENSE" in (fonts / "Geist.LICENSE").read_text()
+
+
 def test_every_control_keeps_a_visible_keyboard_focus():
     base = (STATIC / "base.css").read_text()
     assert ":focus-visible" in base and "outline: 2px solid var(--color-accent)" in base

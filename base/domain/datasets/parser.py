@@ -4,7 +4,8 @@ Implements the file contract in docs/contracts/datasets-format.md
 exactly — §2 (signatures), §3 (front-matter contracts), §5 (Validation &
 Error Matrix). Reject-file vs skip-row vs warn-and-continue are all logged
 via the project's `wiki` logger (never silently swallowed) per
-logging-guidelines.md.
+logging-guidelines.md. A caller that passes `problems` also receives each reason
+as a translatable message, which the Data screen shows.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from datetime import date, datetime
 
 from domain.datasets.frontmatter import normalize_dataset_keys, parse_frontmatter, split_frontmatter
 from domain.datasets.models import DatasetRow
+from domain.messages import M_, Message
 
 logger = logging.getLogger("wiki.domain.datasets.parser")
 
@@ -22,7 +24,9 @@ _MATRIZ_KEYS = ("clave", "columnas_dim", "metrica", "unidad")
 _LARGO_REQUIRED_KEYS = ("clave", "metricas")
 
 
-def parse_dataset_markdown(text: str, *, filename_slug: str, language: str | None = None) -> list[DatasetRow]:
+def parse_dataset_markdown(
+    text: str, *, filename_slug: str, language: str | None = None, problems: list[Message] | None = None,
+) -> list[DatasetRow]:
     """Parse one dataset markdown file's text into normalized rows.
 
     Args:
@@ -32,6 +36,8 @@ def parse_dataset_markdown(text: str, *, filename_slug: str, language: str | Non
         language: The language of the wiki. When `claves_idioma` declares a name
             column for it, `clave` is the row's name in that column, or the name
             of the `clave` column when that cell is empty.
+        problems: When given, receives the reason why the file is not read and
+            one message per value or row that is left out or replaced.
 
     Returns:
         A list of DatasetRow. Returns [] when the file is not a dataset
@@ -39,27 +45,34 @@ def parse_dataset_markdown(text: str, *, filename_slug: str, language: str | Non
         (logged at ERROR). Individual bad cells/rows are skipped with a
         WARNING, never aborting the rest of the file.
     """
+    report = _Report(filename_slug, problems)
+    not_a_dataset = M_("there is no front matter with “type: dataset”")
     frontmatter_block, body = split_frontmatter(text)
     if frontmatter_block is None:
+        report.note(not_a_dataset)
         return []
 
     try:
         meta = normalize_dataset_keys(parse_frontmatter(frontmatter_block))
     except ValueError as exc:
-        logger.error("Dataset file %s: unparseable front-matter: %s — file rejected", filename_slug, exc)
+        # `normalize_dataset_keys` raises its own translatable message; a YAML error has none.
+        reason = exc.args[0] if isinstance(exc.args[0], Message) else M_(
+            "unparseable front matter: %(error)s", error=str(exc))
+        report.reject(reason)
         return []
 
     if meta.get("type") != "dataset":
+        report.note(not_a_dataset)
         return []  # not a dataset file — concept pages never match (§5)
 
     missing = [k for k in _REQUIRED_KEYS if k not in meta]
     if missing:
-        logger.error("Dataset file %s: missing required key(s) %s — file rejected", filename_slug, missing)
+        report.reject(M_("missing required key(s): %(keys)s", keys=", ".join(missing)))
         return []
 
     formato = meta["formato"]
     if formato not in ("matriz", "largo"):
-        logger.error("Dataset file %s: unknown formato %r (expected matriz/matrix or largo/long) — file rejected", filename_slug, formato)
+        report.reject(M_("unknown formato “%(formato)s” (expected matriz/matrix or largo/long)", formato=str(formato)))
         return []
 
     categoria = str(meta["categoria"])
@@ -70,26 +83,54 @@ def parse_dataset_markdown(text: str, *, filename_slug: str, language: str | Non
             categoria,
         )
 
-    as_of = _parse_date(meta["as_of"], filename_slug)
+    as_of = _parse_date(meta["as_of"])
     if as_of is None:
+        report.reject(M_("invalid date “%(date)s” (expected YYYY-MM-DD)", date=str(meta["as_of"]).strip()))
         return []
     fuente = str(meta["fuente"])
 
     header, data_rows = _parse_markdown_table(body)
     if header is None:
-        logger.error("Dataset file %s: no markdown table found — file rejected", filename_slug)
+        report.reject(M_("no markdown table found"))
         return []
 
-    names = _NameColumns.build(meta, header, filename_slug, language)
+    # A row with fewer cells than the header gets empty ones: its other values are read.
+    for row in data_rows:
+        if len(row) < len(header):
+            report.skip(M_("the row of “%(key)s” has fewer cells than the header", key=row[0]))
+            row.extend([""] * (len(header) - len(row)))
+
+    names = _NameColumns.build(meta, header, report, language)
     if names is None:
         return []
 
     if formato == "matriz":
-        rows = _parse_matriz(meta, header, data_rows, filename_slug, as_of, fuente, names)
+        rows = _parse_matriz(meta, header, data_rows, report, as_of, fuente, names)
     else:
-        rows = _parse_largo(meta, header, data_rows, filename_slug, as_of, fuente, names)
+        rows = _parse_largo(meta, header, data_rows, report, as_of, fuente, names)
 
-    return _dedupe_last_wins(rows, filename_slug)
+    return _dedupe_last_wins(rows, report)
+
+
+class _Report:
+    """Logs what is wrong with one file and, when the caller asked, keeps the reasons."""
+
+    def __init__(self, filename_slug: str, problems: list[Message] | None) -> None:
+        self.slug = filename_slug
+        self._problems = problems
+
+    def note(self, reason: Message) -> None:
+        """A reason that is not logged: a file that is not a dataset is not an error (§5)."""
+        if self._problems is not None:
+            self._problems.append(reason)
+
+    def reject(self, reason: Message) -> None:
+        logger.error("Dataset file %s: %s — file rejected", self.slug, reason)
+        self.note(reason)
+
+    def skip(self, reason: Message) -> None:
+        logger.warning("Dataset file %s: %s", self.slug, reason)
+        self.note(reason)
 
 
 # ── matriz ─────────────────────────────────────────────────────────────────────
@@ -99,14 +140,14 @@ def _parse_matriz(
     meta: dict[str, object],
     header: list[str],
     data_rows: list[list[str]],
-    filename_slug: str,
+    report: _Report,
     as_of: date,
     fuente: str,
     names: _NameColumns,
 ) -> list[DatasetRow]:
     missing = [k for k in _MATRIZ_KEYS if k not in meta]
     if missing:
-        logger.error("Dataset file %s: matriz missing key(s) %s — file rejected", filename_slug, missing)
+        report.reject(M_("matriz missing key(s): %(keys)s", keys=", ".join(missing)))
         return []
 
     clave_col = str(meta["clave"])
@@ -115,11 +156,7 @@ def _parse_matriz(
     unidad = str(meta["unidad"])
 
     if clave_col not in header:
-        logger.error(
-            "Dataset file %s: clave column %r absent from table header — file rejected",
-            filename_slug,
-            clave_col,
-        )
+        report.reject(M_("clave column “%(column)s” absent from table header", column=clave_col))
         return []
 
     clave_idx = header.index(clave_col)
@@ -131,12 +168,12 @@ def _parse_matriz(
         for col_name in dim_columns:
             col_idx = header.index(col_name)
             cell = raw_row[col_idx]
-            valor = _parse_numeric_cell(cell, filename_slug, clave_value, col_name)
+            valor = _parse_numeric_cell(cell, report, clave_value, col_name)
             if valor is None:
                 continue
             rows.append(
                 DatasetRow(
-                    categoria=filename_slug,
+                    categoria=report.slug,
                     clave=clave_value,
                     metrica=metrica,
                     valor=valor,
@@ -157,20 +194,20 @@ def _parse_largo(
     meta: dict[str, object],
     header: list[str],
     data_rows: list[list[str]],
-    filename_slug: str,
+    report: _Report,
     as_of: date,
     fuente: str,
     names: _NameColumns,
 ) -> list[DatasetRow]:
     missing = [k for k in _LARGO_REQUIRED_KEYS if k not in meta]
     if missing:
-        logger.error("Dataset file %s: largo missing key(s) %s — file rejected", filename_slug, missing)
+        report.reject(M_("largo missing key(s): %(keys)s", keys=", ".join(missing)))
         return []
 
     clave_col = str(meta["clave"])
     metricas = meta["metricas"]
     if not isinstance(metricas, dict) or not metricas:
-        logger.error("Dataset file %s: largo 'metricas' must be a non-empty mapping — file rejected", filename_slug)
+        report.reject(M_("largo “metricas” must be a non-empty mapping"))
         return []
 
     dimensiones = meta.get("dimensiones", [])
@@ -178,19 +215,11 @@ def _parse_largo(
         dimensiones = [dimensiones]
 
     if clave_col not in header:
-        logger.error(
-            "Dataset file %s: clave column %r absent from table header — file rejected",
-            filename_slug,
-            clave_col,
-        )
+        report.reject(M_("clave column “%(column)s” absent from table header", column=clave_col))
         return []
     for metric_col in metricas:
         if metric_col not in header:
-            logger.error(
-                "Dataset file %s: declared metric column %r absent from table header — file rejected",
-                filename_slug,
-                metric_col,
-            )
+            report.reject(M_("declared metric column “%(column)s” absent from table header", column=str(metric_col)))
             return []
 
     clave_idx = header.index(clave_col)
@@ -209,19 +238,23 @@ def _parse_largo(
 
         row_as_of = as_of
         if has_as_of_col:
-            parsed = _parse_date(raw_row[header.index("as_of")], filename_slug, warn_only=True)
+            cell = raw_row[header.index("as_of")]
+            parsed = _parse_date(cell)
             if parsed is not None:
                 row_as_of = parsed
+            elif cell.strip():  # an empty cell takes the date of the file
+                report.skip(M_("invalid date “%(date)s” in the row of “%(key)s”: the date of the file is used",
+                               date=cell, key=clave_value))
         row_fuente = raw_row[header.index(fuente_col)] if fuente_col else fuente
 
         for metric_col, unidad in metricas.items():
             cell = raw_row[header.index(metric_col)]
-            valor = _parse_numeric_cell(cell, filename_slug, clave_value, metric_col)
+            valor = _parse_numeric_cell(cell, report, clave_value, metric_col)
             if valor is None:
                 continue
             rows.append(
                 DatasetRow(
-                    categoria=filename_slug,
+                    categoria=report.slug,
                     clave=clave_value,
                     metrica=metric_col,
                     valor=valor,
@@ -251,7 +284,7 @@ class _NameColumns:
 
     @classmethod
     def build(
-        cls, meta: dict[str, object], header: list[str], filename_slug: str, language: str | None,
+        cls, meta: dict[str, object], header: list[str], report: _Report, language: str | None,
     ) -> _NameColumns | None:
         """The name columns the file declares; None (file rejected, logged) when
         `claves_idioma` is not a mapping or names a column the table lacks."""
@@ -259,18 +292,12 @@ class _NameColumns:
         if declared is None:
             return cls({}, None)
         if not isinstance(declared, dict) or not all(isinstance(c, str) for c in declared.values()):
-            logger.error(
-                "Dataset file %s: claves_idioma must map language codes to column names — file rejected",
-                filename_slug,
-            )
+            report.reject(M_("claves_idioma must map language codes to column names"))
             return None
         absent = [column for column in declared.values() if column not in header]
         if absent:
-            logger.error(
-                "Dataset file %s: claves_idioma column(s) %s absent from table header — file rejected",
-                filename_slug,
-                absent,
-            )
+            report.reject(M_("claves_idioma column(s) %(columns)s absent from table header",
+                             columns=", ".join(absent)))
             return None
         by_language = {str(code).lower(): column for code, column in declared.items()}
         shown = by_language.get((language or "").lower())
@@ -290,45 +317,36 @@ class _NameColumns:
         return clave, tuple(dict.fromkeys(n for n in (clave, mandatory, *others) if n))
 
 
-def _parse_numeric_cell(cell: str, filename_slug: str, clave_value: str, col_name: str) -> float | None:
+def _parse_numeric_cell(cell: str, report: _Report, clave_value: str, col_name: str) -> float | None:
     cell = cell.strip()
     try:
         return float(cell)
     except ValueError:
-        logger.warning(
-            "Dataset file %s: non-numeric cell %r for clave=%r column=%r — row/cell skipped",
-            filename_slug,
-            cell,
-            clave_value,
-            col_name,
-        )
+        reason = M_("non-numeric cell “%(value)s” in the row of “%(key)s”, column “%(column)s”",
+                    value=cell, key=clave_value, column=col_name)
+        if cell:
+            report.skip(reason)
+        else:  # an empty cell is a value the file does not have: logged, not reported
+            logger.warning("Dataset file %s: %s", report.slug, reason)
         return None
 
 
-def _parse_date(raw: object, filename_slug: str, *, warn_only: bool = False) -> date | None:
-    raw_str = str(raw).strip()
+def _parse_date(raw: object) -> date | None:
     try:
-        return datetime.strptime(raw_str, "%Y-%m-%d").date()
+        return datetime.strptime(str(raw).strip(), "%Y-%m-%d").date()
     except ValueError:
-        level = logger.warning if warn_only else logger.error
-        level("Dataset file %s: invalid date %r (expected YYYY-MM-DD)", filename_slug, raw_str)
         return None
 
 
-def _dedupe_last_wins(rows: list[DatasetRow], filename_slug: str) -> list[DatasetRow]:
+def _dedupe_last_wins(rows: list[DatasetRow], report: _Report) -> list[DatasetRow]:
     """Duplicate (clave, dims, metrica) within a file -> last wins, log warning (§5)."""
     seen: dict[tuple[str, tuple[tuple[str, str], ...], str], int] = {}
     deduped: list[DatasetRow] = []
     for row in rows:
         key = (row.clave, tuple(sorted(row.dims.items())), row.metrica)
         if key in seen:
-            logger.warning(
-                "Dataset file %s: duplicate (clave=%r, dims=%r, metrica=%r) — last wins",
-                filename_slug,
-                row.clave,
-                row.dims,
-                row.metrica,
-            )
+            report.skip(M_("two values of “%(column)s” for “%(key)s”: the last one is used",
+                           column=" · ".join((row.metrica, *row.dims.values())), key=row.clave))
             deduped[seen[key]] = row
         else:
             seen[key] = len(deduped)

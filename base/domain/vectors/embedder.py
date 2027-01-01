@@ -15,9 +15,10 @@ functions, as in `domain/verify/nli.py`.
 from __future__ import annotations
 
 import importlib.util
-import threading
 from collections.abc import Sequence
 from typing import Any, Protocol
+
+from domain.local_models import load_lock
 
 MODEL_NAME = "intfloat/multilingual-e5-small"
 # The files the embedder loads. The repository also holds the same weights in other formats.
@@ -78,10 +79,9 @@ class LocalEmbedder:
         # The tokenizer and the model of `transformers`, an optional package: `_load` sets them.
         self._tokenizer: Any = None
         self._model: Any = None
-        self._lock = threading.Lock()
 
     def _load(self) -> None:
-        with self._lock:
+        with load_lock:
             if self._model is not None:
                 return
             from transformers import (  # pyright: ignore[reportMissingImports]  # optional package (group verify)

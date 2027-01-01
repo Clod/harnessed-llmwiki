@@ -9,13 +9,17 @@ msgstr ""
 "Project-Id-Version: llmwiki VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-10-05 00:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: 2026-10-05 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
+
+#: web/app.py
+msgid "The request comes from another site and the application refused it."
+msgstr ""
 
 #: web/app.py
 #, python-format
@@ -156,7 +160,7 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-#: web/notices.py web/routes/chat.py
+#: web/notices.py web/routes/chat.py web/routes/ingest.py
 msgid "The local verifier is not installed."
 msgstr ""
 
@@ -168,6 +172,11 @@ msgstr ""
 #: base/services/wiki.py web/notices.py
 #, python-format
 msgid "%(page)s changed since it was opened (version %(version)s)"
+msgstr ""
+
+#: web/notices.py
+#, python-format
+msgid "Kept the page “%(title)s”. It is no longer marked as stale."
 msgstr ""
 
 #: web/notices.py
@@ -625,7 +634,7 @@ msgstr ""
 msgid "🏁 The wiki went back to point %(sha)s: %(pages)s pages; index %(index)s."
 msgstr ""
 
-#: web/routes/history.py web/routes/pages.py web/routes/relations.py web/templates/page.html
+#: web/routes/history.py web/routes/ingest.py web/routes/pages.py web/routes/relations.py web/templates/page.html
 msgid "The page does not exist."
 msgstr ""
 
@@ -638,6 +647,13 @@ msgstr ""
 #, python-format
 msgid "🏁 %(label)s: %(ingested)s ingested, %(skipped)s skipped, %(failed)s failed"
 msgstr ""
+
+#: web/routes/ingest.py
+#, python-format
+msgid ", %(n)s refused"
+msgid_plural ", %(n)s refused"
+msgstr[0] ""
+msgstr[1] ""
 
 #: web/routes/ingest.py
 #, python-format
@@ -1490,8 +1506,16 @@ msgstr ""
 
 #: web/templates/_history_list.html
 msgid ""
-"The wiki has no history yet. It appears with the first ingestion, or does not exist if the variable "
-"<code>WIKI_AUTOCOMMIT</code> is 0."
+"Git is not installed, so the wiki keeps no history and its changes cannot be undone. Install git and restart the "
+"application."
+msgstr ""
+
+#: web/templates/_history_list.html
+msgid "The wiki keeps no history, because the variable <code>WIKI_AUTOCOMMIT</code> is 0. Its changes cannot be undone."
+msgstr ""
+
+#: web/templates/_history_list.html
+msgid "The wiki has no history: git could not record a point. The log of the server has the reason."
 msgstr ""
 
 #: web/templates/_model_confirm.html web/templates/settings.html
@@ -1500,6 +1524,21 @@ msgstr ""
 
 #: web/templates/_model_confirm.html
 msgid "Save anyway"
+msgstr ""
+
+#: web/templates/_nested_warning.html
+#, python-format
+msgid "%(num)s file in a subfolder of sources/ is not read: %(files)s. Move it to sources/ to ingest it."
+msgid_plural "%(num)s files in subfolders of sources/ are not read: %(files)s. Move them to sources/ to ingest them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_nested_warning.html web/templates/_unprocessed_warning.html
+msgid "Hide this warning until you choose the wiki again"
+msgstr ""
+
+#: web/templates/_nested_warning.html web/templates/_removed_sources_notice.html web/templates/_unprocessed_warning.html
+msgid "Dismiss"
 msgstr ""
 
 #: web/templates/_removed_sources_notice.html
@@ -1532,10 +1571,6 @@ msgstr ""
 
 #: web/templates/_removed_sources_notice.html
 msgid "Hide this notice until you choose the wiki again"
-msgstr ""
-
-#: web/templates/_removed_sources_notice.html web/templates/_unprocessed_warning.html
-msgid "Dismiss"
 msgstr ""
 
 #: web/templates/_review_dialog.html
@@ -1732,10 +1767,6 @@ msgstr[1] ""
 msgid "Ingest them from the Ingest tab"
 msgstr ""
 
-#: web/templates/_unprocessed_warning.html
-msgid "Hide this warning until you choose the wiki again"
-msgstr ""
-
 #: web/templates/_vocabulary_body.html
 msgid "Findings of the vocabulary review"
 msgstr ""
@@ -1906,7 +1937,9 @@ msgid "Rejected aliases"
 msgstr ""
 
 #: web/templates/_vocabulary_body.html
-msgid "Accept the alias again: the next ingestion may propose it"
+msgid ""
+"Accept the alias again. A generated alias returns to the list at once. If an ingestion ran after the rejection, the "
+"alias returns only when an ingestion proposes it again"
 msgstr ""
 
 #: web/templates/_vocabulary_body.html
@@ -2343,6 +2376,14 @@ msgid "Show the content of this data file"
 msgstr ""
 
 #: web/templates/data.html
+msgid "incomplete"
+msgstr ""
+
+#: web/templates/data.html
+msgid "not valid"
+msgstr ""
+
+#: web/templates/data.html
 msgid ""
 "This wiki has no data files. A data file is a markdown table with its front-matter in the <code>datasets/</code> "
 "folder of the wiki."
@@ -2350,6 +2391,19 @@ msgstr ""
 
 #: web/templates/data.html
 msgid "No data file"
+msgstr ""
+
+#: web/templates/data.html
+msgid "Part of this file is not read as written:"
+msgstr ""
+
+#: web/templates/data.html
+msgid "This file is not valid, and the chat does not use it:"
+msgstr ""
+
+#: web/templates/data.html
+#, python-format
+msgid "and %(n)s more"
 msgstr ""
 
 #: web/templates/data.html
@@ -2872,6 +2926,14 @@ msgstr ""
 msgid "since %(date)s"
 msgstr ""
 
+#: web/templates/maintain.html web/templates/page.html
+msgid "Remove the stale mark; the text of the page does not change"
+msgstr ""
+
+#: web/templates/maintain.html web/templates/page.html
+msgid "Keep the page"
+msgstr ""
+
 #: web/templates/maintain.html
 msgid "Delete all the stale pages; asks for confirmation"
 msgstr ""
@@ -3155,6 +3217,11 @@ msgid "Deleted the page “%(title)s”."
 msgstr ""
 
 #: web/templates/page.html
+#, python-format
+msgid "This page has been stale since %(date)s: a source it cites was deleted, and the page was not regenerated afterwards."
+msgstr ""
+
+#: web/templates/page.html
 msgid "No sources to verify"
 msgstr ""
 
@@ -3297,7 +3364,7 @@ msgstr ""
 #: web/templates/page.html
 msgid ""
 "After an answer from the wiki pages, how the code checks that the pages answer the question. When the check fails, "
-"the code searches the source documents"
+"the answer stays, with a warning"
 msgstr ""
 
 #: web/templates/page.html
@@ -3729,7 +3796,7 @@ msgid "Suggested prompts"
 msgstr ""
 
 #: web/templates/settings.html
-msgid "The questions the chat offers as buttons. One per line."
+msgid "The questions the chat offers as buttons. One per line. The chat shows the first four."
 msgstr ""
 
 #: web/templates/settings.html
@@ -4625,6 +4692,101 @@ msgstr ""
 msgid "a tool returned evidence"
 msgstr ""
 
+#: base/domain/datasets/frontmatter.py
+#, python-format
+msgid "key written in English and in Spanish: %(keys)s"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+msgid "there is no front matter with “type: dataset”"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "unparseable front matter: %(error)s"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "missing required key(s): %(keys)s"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "unknown formato “%(formato)s” (expected matriz/matrix or largo/long)"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "invalid date “%(date)s” (expected YYYY-MM-DD)"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+msgid "no markdown table found"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "the row of “%(key)s” has fewer cells than the header"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "matriz missing key(s): %(keys)s"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "clave column “%(column)s” absent from table header"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "largo missing key(s): %(keys)s"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+msgid "largo “metricas” must be a non-empty mapping"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "declared metric column “%(column)s” absent from table header"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "invalid date “%(date)s” in the row of “%(key)s”: the date of the file is used"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+msgid "claves_idioma must map language codes to column names"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "claves_idioma column(s) %(columns)s absent from table header"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "non-numeric cell “%(value)s” in the row of “%(key)s”, column “%(column)s”"
+msgstr ""
+
+#: base/domain/datasets/parser.py
+#, python-format
+msgid "two values of “%(column)s” for “%(key)s”: the last one is used"
+msgstr ""
+
+#: base/domain/datasets/source.py
+msgid "the table has no row with a number"
+msgstr ""
+
+#: base/domain/datasets/source.py
+#, python-format
+msgid "the file cannot be read: %(error)s"
+msgstr ""
+
 #: base/domain/ingestion/batch.py
 #, python-format
 msgid "📦 Batch ingesting %(n)s file(s)..."
@@ -4662,6 +4824,10 @@ msgstr ""
 msgid "🔍 OCR (%(engine)s) on %(n)s pages of %(file)s"
 msgstr ""
 
+#: base/domain/ingestion/pdf_extract.py
+msgid "The PDF could not be read: the file may be damaged or protected by a password"
+msgstr ""
+
 #: base/domain/ingestion/pipeline.py
 #, python-format
 msgid "↩️ Rolled back %(n)s partial wiki page(s)"
@@ -4694,6 +4860,11 @@ msgstr ""
 #: base/domain/ingestion/pipeline.py
 #, python-format
 msgid "🔎 Found %(n)s candidate file(s)"
+msgstr ""
+
+#: base/domain/ingestion/pipeline.py
+#, python-format
+msgid "⚠️ %(n)s file(s) in subfolders of sources/ are not read: %(files)s. Move them to sources/ to ingest them."
 msgstr ""
 
 #: base/domain/ingestion/pipeline.py

@@ -46,3 +46,13 @@ def test_the_text_switch_searches_the_pages_and_keeps_the_search(page, live):
     page.locator("#index-search").fill("")
     expect(page.locator("#index-groups")).to_be_visible()
     expect(page.locator("#search-results")).to_be_hidden()
+
+
+def test_the_title_filter_ignores_accents(page, live):
+    page.goto(f"{live.url}/w/{WIKI_ID}/home")
+    if page.locator("#index-btn").get_attribute("aria-pressed") != "true":
+        page.locator("#index-btn").click()
+    link = page.locator("#index-groups a[href$='/pages/concepts/cauciones-bursatiles']")
+    for query in ("cauciones bursatiles", "Cauciones BURSÁTILES"):
+        page.locator("#index-search").fill(query)
+        expect(link).to_be_visible()

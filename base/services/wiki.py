@@ -495,6 +495,16 @@ def uncommitted(wiki: Wiki) -> list[str]:
     return dirty_files(wiki.path)
 
 
+def no_history_reason() -> str:
+    """Why a wiki has no point in its history: "git" when git is not installed, "autocommit"
+    when WIKI_AUTOCOMMIT turns the history off, "" for any other failure of git."""
+    from domain.tools.git_ops import autocommit_enabled, git_installed
+
+    if not autocommit_enabled():
+        return "autocommit"
+    return "" if git_installed() else "git"
+
+
 @dataclass(frozen=True)
 class RevertPlan:
     """What a revert to a commit would do, decided before anything changes."""

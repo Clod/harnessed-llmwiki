@@ -283,25 +283,31 @@ def scan(ws, monkeypatch) -> list[str]:
     return sorted(seen)
 
 
+def top_manual(ws, body: str) -> None:
+    """A Markdown source at the top of sources/: the scan does not read the subfolders."""
+    (ws.workspace / "sources").mkdir(parents=True, exist_ok=True)
+    (ws.workspace / "sources" / "instalacion.md").write_text(body, encoding="utf-8")
+
+
 @pytest.mark.parametrize("describe", [True, False])
 def test_the_scan_skips_an_image_a_markdown_source_references(ws, monkeypatch, describe):
     config(ws, describe=describe)
-    write_png(ws.workspace / "sources" / "manual" / "img" / "esquema.png", 100, 80, 3)
-    manual(ws, "# T\n\nTexto.\n\n![esquema](img/esquema.png)\n")
-    assert scan(ws, monkeypatch) == ["manual/instalacion.md"]
+    write_png(ws.workspace / "sources" / "img" / "esquema.png", 100, 80, 3)
+    top_manual(ws, "# T\n\nTexto.\n\n![esquema](img/esquema.png)\n")
+    assert scan(ws, monkeypatch) == ["instalacion.md"]
 
 
 def test_a_loose_image_is_still_an_image_source(ws, monkeypatch):
     keep_images(ws)
     write_png(ws.workspace / "sources" / "grafico.png", 100, 80, 3)
-    write_png(ws.workspace / "sources" / "manual" / "img" / "esquema.png", 100, 80, 4)
-    manual(ws, "# T\n\n![e](img/esquema.png)\n")
-    assert scan(ws, monkeypatch) == ["grafico.png", "manual/instalacion.md"]
+    write_png(ws.workspace / "sources" / "img" / "esquema.png", 100, 80, 4)
+    top_manual(ws, "# T\n\n![e](img/esquema.png)\n")
+    assert scan(ws, monkeypatch) == ["grafico.png", "instalacion.md"]
 
 
 def test_a_link_that_leaves_sources_does_not_make_the_scan_skip_a_file(ws, monkeypatch):
     keep_images(ws)
     write_png(ws.workspace / "outside" / "clave.png", 100, 80, 3)
     write_png(ws.workspace / "sources" / "clave.png", 100, 80, 4)
-    manual(ws, "# T\n\n![k](../../outside/clave.png)\n\n![k2](https://example.invalid/clave.png)\n")
-    assert scan(ws, monkeypatch) == ["clave.png", "manual/instalacion.md"]
+    top_manual(ws, "# T\n\n![k](../outside/clave.png)\n\n![k2](https://example.invalid/clave.png)\n")
+    assert scan(ws, monkeypatch) == ["clave.png", "instalacion.md"]

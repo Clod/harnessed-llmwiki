@@ -95,7 +95,11 @@
           <p class="task-text">{{ _("A page becomes stale when a source it cites is deleted and the page was not regenerated afterwards. The page may still rely on other sources.") }}</p>
           {% if stale %}
           <ul class="stale-list">
-            {% for p in stale %}<li><a href="/w/{{ wiki_id }}/pages/{{ (p.path ~ p.filename)|replace('/wiki/', '', 1)|replace('.md', '') }}" title="{{ _('Open the page to review it') }}">{{ p.title or p.filename }}</a> <small>{{ _("since %(date)s", date=(p.stale_since or '')[:10]) }}</small></li>{% endfor %}
+            {% for p in stale %}{% set id = (p.path ~ p.filename)|replace('/wiki/', '', 1)|replace('.md', '') %}<li><a href="/w/{{ wiki_id }}/pages/{{ id }}" title="{{ _('Open the page to review it') }}">{{ p.title or p.filename }}</a> <small>{{ _("since %(date)s", date=(p.stale_since or '')[:10]) }}</small>
+              <form class="inline-form" method="post" action="/w/{{ wiki_id }}/stale/keep/{{ id }}">
+                <input type="hidden" name="screen" value="maintain">
+                <button class="btn btn-sm" title="{{ _('Remove the stale mark; the text of the page does not change') }}">{{ _("Keep the page") }}</button>
+              </form></li>{% endfor %}
           </ul>
           <button class="btn btn-danger-quiet task-action" type="button" aria-controls="confirm-stale" title="{{ _('Delete all the stale pages; asks for confirmation') }}" onclick="toggle('confirm-stale', true)">{% trans count=stale|length %}Delete {{ count }} stale page{% pluralize %}Delete {{ count }} stale pages{% endtrans %}</button>
           <form class="confirm" id="confirm-stale" hidden method="post" action="/w/{{ wiki_id }}/stale/delete">

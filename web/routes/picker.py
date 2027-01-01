@@ -21,7 +21,7 @@ from domain.wiki_registry import (
     remove_recent,
 )
 from domain.wiki_settings import load_wiki_language
-from services.ingest import peek_stats, remove_missing_sources, unprocessed_sources
+from services.ingest import nested_sources, peek_stats, remove_missing_sources, unprocessed_sources
 from services.wiki import copy_example, list_pages, open_wiki
 from web.deps import get_state, get_templates
 from web.i18n import _
@@ -225,6 +225,14 @@ def dismiss_unprocessed(wiki_id: str, state: AppState = Depends(get_state)):
     return HTMLResponse("")
 
 
+@router.post("/w/{wiki_id}/nested/dismiss", response_class=HTMLResponse)
+def dismiss_nested(wiki_id: str, state: AppState = Depends(get_state)):
+    """Hide the warning about the files of the subfolders of sources/ until the user
+    chooses the wiki again. The empty answer replaces the warning."""
+    state.get_wiki(wiki_id).nested = ()
+    return HTMLResponse("")
+
+
 @router.post("/w/{wiki_id}/removed/dismiss", response_class=HTMLResponse)
 def dismiss_removed(wiki_id: str, state: AppState = Depends(get_state)):
     """Hide the notice of the sources removed by hand until the user chooses the wiki
@@ -250,9 +258,9 @@ def wiki_home(wiki_id: str, opened: bool = False, state: AppState = Depends(get_
 
     The tab Read goes through this route too. Only the ways of choosing the wiki send
     `opened`: then the sources removed from sources/ by hand are deleted from the wiki
-    with the pages only they supported, the files of sources/ without ingestion are
-    looked up once, and every screen of the wiki reports both until the user
-    dismisses the notice. The deletion is skipped while an operation holds the wiki."""
+    with the pages only they supported, the files of sources/ without ingestion and
+    the files of its subfolders are looked up once, and every screen of the wiki
+    reports them until the user dismisses the notice. The deletion is skipped while an operation holds the wiki."""
     entry = state.get_wiki(wiki_id)
     if opened:
         if entry.busy.acquire(blocking=False):
@@ -265,6 +273,7 @@ def wiki_home(wiki_id: str, opened: bool = False, state: AppState = Depends(get_
             if entry.removed:
                 state.reset_agents(wiki_id)
         entry.unprocessed = tuple(unprocessed_sources(entry.wiki))
+        entry.nested = tuple(nested_sources(entry.wiki))
     pages = list_pages(entry.wiki)
     recent_file = state.settings.recent_file
     push_recent(state.wiki_options()[wiki_id], load_recent(recent_file), recent_file=recent_file)

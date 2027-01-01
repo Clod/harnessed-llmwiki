@@ -240,4 +240,4 @@ def test_the_scan_of_sources_takes_every_supported_extension(tmp_workspace, monk
     monkeypatch.setattr(pipeline, "ingest_file", lambda fp, *a, **k: seen.append(fp.name) or
                         pipeline.IngestResult(fp, "skipped", "x"))
     pipeline.scan_and_ingest(tmp_workspace.workspace, tmp_workspace.db_path, None, "m")
-    assert sorted(seen) == sorted([*names, "nested.txt"])
+    assert sorted(seen) == names          # the subfolders are not read
