@@ -187,7 +187,8 @@ def test_a_question_of_the_maximum_length_is_accepted(client):
 def test_an_answer_with_its_cited_pages_and_tokens(client, agent):
     agent.tokens = (11, 7)
     body = ask(client).json()
-    assert set(body) == {"conversation_id", "answer", "refusal", "sources", "unsupported_figures", "tokens"}
+    assert set(body) == {"conversation_id", "answer", "refusal", "sources", "unsupported_figures", "tokens",
+                         "recorded"}
     assert len(body["conversation_id"]) == 32
     assert body["answer"] == "Cinderella lost a glass slipper."    # no reference line: `sources` has it
     assert body["refusal"] is None

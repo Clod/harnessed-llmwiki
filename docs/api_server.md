@@ -62,7 +62,8 @@ An example of the response:
   "refusal": null,
   "sources": {"determined": true, "pages": [{"id": "concepts/fixed-term-deposit", "title": "Fixed-term deposit"}]},
   "unsupported_figures": [],
-  "tokens": {"input": 2140, "output": 96}
+  "tokens": {"input": 2140, "output": 96},
+  "recorded": false
 }
 ```
 
@@ -91,6 +92,13 @@ does not call the model.
 | --- | --- | --- |
 | `question` | string | Required. Not blank, and at most 4,000 characters |
 | `conversation_id` | string or null | The conversation to continue. Without it, the server creates one |
+| `user` | string or null | Optional. A code of the user of the chatbot, such as `employee-4821`: not blank, and at most 200 characters. The company chooses it |
+
+A conversation belongs to the code it started with. A request with the `conversation_id` of a
+conversation and another code, or no code, receives the same 404 as an unknown id. So a
+mistake of the chatbot does not mix the context of two persons. The API does not check who the
+user is: it trusts the code that the chatbot sends. The code does not reach the model or the
+log.
 
 Any other field is rejected.
 
@@ -105,6 +113,7 @@ Any other field is rejected.
 | `sources.pages` | `id` and `title` of each page. A wiki page has its page id, such as `concepts/example`. A source document has its file name, and a dataset has `datasets/<name>.md`. A refusal has none |
 | `unsupported_figures` | The figures of the text of the model that the code found in no passage that the model read in the conversation and in no question of it. The answer is marked and not blocked |
 | `tokens` | `input` and `output`, summed over the model calls of the question |
+| `recorded` | `true`: the question and the answer are in the record of the wiki. `false`: they are not, because the record is disabled, because writing it failed, or because the conversation was deleted while the model answered. The chatbot decides what to do |
 
 | Cause of a refusal | When |
 | --- | --- |
@@ -126,22 +135,70 @@ Every error has this form:
 | Status | `code` | When |
 | --- | --- | --- |
 | 401 | `unauthorized` | The request has no key, or another key |
-| 404 | `conversation_not_found` | The server has no conversation with that id |
+| 404 | `conversation_not_found` | The server has no conversation with that id for that `user`, or its term ended |
 | 404 | `not_found` | The server has no such route |
 | 405 | `method_not_allowed` | The route does not accept that method |
 | 409 | `conversation_busy` | The conversation has a question in progress |
 | 422 | `invalid_request` | The body is not valid. The message does not repeat the question |
 | 429 | `rate_limited` | Over the limit of questions per minute. The header `Retry-After` says the seconds to wait |
-| 500 | `internal_error` | The server failed for a reason that is not the model |
+| 500 | `internal_error` | The server failed for a reason that is not the model, or it cannot read the record of the conversation |
 | 502 | `model_error` | The call to the model failed |
 | 503 | `model_not_configured` | The server has no model setting |
 
 A request with a body of invalid encoding receives 400 with `invalid_request`.
 
+## Record of the conversations
+
+An employee receives an answer about a leave, and complains a month later. Without a record,
+the company cannot know what the chatbot answered. The record is disabled by default, because
+the questions can hold personal data. To enable it, write in the `wiki_config.toml` of the
+wiki, or use the Settings screen of the web interface, and then restart this server:
+
+```toml
+[conversations]
+enabled = true
+keep_days = 90
+```
+
+| Key | What it does | Default |
+| --- | --- | --- |
+| `enabled` | Saves each answered question and its answer | `false` |
+| `keep_days` | Days that a conversation is kept after its last message, from 1 to 36500 | `90` |
+
+The server reads the section when it starts. With a value that is not valid, it does not start
+and says why.
+
+- **Where.** The file `<wiki>/.llmwiki/conversations.db`, apart from the search index. Going
+  back to a point of the wiki or rebuilding the index does not change it. A new wiki and the
+  example wikis keep it out of git.
+- **What.** The code of the user, the dates, the question, the answer that the chatbot received,
+  the cause of a refusal, the sources, the figures without support, the tokens, the model, the
+  version of llmwiki and the point of the wiki. Also the answer as the chat wrote it, with the
+  texts that the model received.
+- **When.** Before the response. A question that fails, or that the client cancels, is not
+  saved.
+- **After a restart.** A conversation continues with its history.
+- **A failed write.** The response carries `"recorded": false`, and the log has the type of the
+  error. A new conversation that could not be written does not exist: the next question with
+  its id receives 404. An existing one continues without that question in its history.
+- **Expiry.** The server deletes the expired conversations when it starts and once a day. An
+  expired conversation receives 404. While the server does not run, or while the record is
+  disabled, nothing is deleted.
+- **Reading and deleting.** The tab History of the web interface lists the conversations, shows
+  their audit, downloads them and deletes them. This server has no route that reads them:
+  whoever has the key cannot read the saved conversations.
+
+What the record does not give:
+
+- It does not prove who asked: it holds the code that the chatbot sent.
+- The file is not encrypted, and whoever can reach it can change it without a trace.
+- A deletion does not reach the backups or the downloaded files.
+
 ## Limits
 
-- **The conversations are in memory.** A restart loses them. The server keeps 1,000, and drops
-  the one unused for the longest time, never one with a question in progress.
+- **Without the record, the conversations are in memory.** A restart loses them. The server
+  keeps 1,000, and drops the one unused for the longest time, never one with a question in
+  progress. The limit does not apply with the record enabled.
 - **A question that fails is not kept** in its conversation. When the client disconnects
   before the answer, the server cancels the question and does not keep it.
 - **One key, and one limit for all.** The server has no users and no permissions per page.
@@ -159,8 +216,8 @@ A request with a body of invalid encoding receives 400 with `invalid_request`.
 ## The log
 
 The server writes the log to its error output: the route, the status and the time of each
-request, and the tokens of each answer. The log at `INFO` has no question, no answer and no
-key, with one exception: when a search of the wiki fails, the warning of that search quotes
+request, and the tokens of each answer. The log at `INFO` has no question, no answer, no user
+code and no key, with one exception: when a search of the wiki fails, the warning of that search quotes
 the question. For a failed question it has the type of the error, and for an
 error that is not of the model also the place in the code. `--log-level DEBUG` adds the whole traceback.
 

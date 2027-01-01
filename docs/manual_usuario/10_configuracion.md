@@ -80,6 +80,8 @@ por defecto y una línea de ayuda.
 | `[images]` | Ignorar las imágenes | si la ingesta deja afuera las imágenes de los documentos | sí |
 | `[images]` | Describir las imágenes | si el modelo de visión describe las imágenes conservadas | no |
 | `[images]` | Tres límites | el lado menor en píxeles, el tamaño mínimo en bytes, y cuántas imágenes de un documento describe el modelo | 64, 5.000 y 40 |
+| `[conversations]` | Registrar las conversaciones de la API de respuestas | si la API de respuestas guarda cada pregunta y su respuesta ([capítulo 9](09_historial.md#conversaciones-de-la-api)). La API de respuestas lo lee al arrancar: hay que reiniciarla después de un cambio | no |
+| `[conversations]` | Días que se conserva una conversación | los días después de su último mensaje que se conserva una conversación registrada. También se lee al arrancar la API de respuestas | 90 |
 
 Un ajuste no está en la pantalla: los números de cita de las respuestas
 ([capítulo 2](02_hacer_preguntas.md#leer-la-respuesta)). Están encendidos por

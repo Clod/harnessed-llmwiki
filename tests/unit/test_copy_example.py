@@ -38,3 +38,14 @@ def test_the_example_is_not_written(tmp_path):
     (dest / "wiki" / "index.md").write_text("# Edited\n", encoding="utf-8")
     after = sorted((p.relative_to(example), p.stat().st_mtime_ns) for p in example.rglob("*") if p.is_file())
     assert before == after
+
+
+def test_the_copy_leaves_out_the_record_of_the_conversations(tmp_path):
+    example = _example(tmp_path)
+    record = [f"conversations.db{end}" for end in ("", "-wal", "-shm")]
+    for name in record:
+        (example / ".llmwiki" / name).write_bytes(b"the questions of real people")
+    dest = copy_example(example, tmp_path / "home")
+    assert not [name for name in record if (dest / ".llmwiki" / name).exists()]
+    assert (dest / ".llmwiki" / "index.db").is_file()
+    assert all((example / ".llmwiki" / name).is_file() for name in record)

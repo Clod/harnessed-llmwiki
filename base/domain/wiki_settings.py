@@ -179,6 +179,68 @@ def load_vectors_config(wiki_path: Path) -> VectorsConfig:
     return vectors_config_from(data.get("vectors"))
 
 
+# ── [conversations]: the record of the conversations of the answers API ──────
+
+DEFAULT_KEEP_DAYS = 90
+MAX_KEEP_DAYS = 36500   # a hundred years: a larger number overflows the date arithmetic
+
+
+@dataclass(frozen=True)
+class ConversationsConfig:
+    """The `[conversations]` section of `wiki_config.toml`.
+
+    `enabled`: the answers API writes each answered question to
+    `.llmwiki/conversations.db`. `keep_days`: a conversation whose last message is older
+    than this is deleted.
+    """
+
+    enabled: bool = False
+    keep_days: int = DEFAULT_KEEP_DAYS
+
+
+def _valid_days(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_KEEP_DAYS
+
+
+def conversations_config_from(section: dict | None) -> ConversationsConfig:
+    """The `[conversations]` table as a `ConversationsConfig`; an absent or invalid key
+    takes its default. The web screens read it this way; the answers API reads it with
+    `read_conversations_config`, which refuses an invalid value."""
+    section = section if isinstance(section, dict) else {}
+    days = section.get("keep_days")
+    return ConversationsConfig(enabled=section.get("enabled") is True,
+                               keep_days=int(days) if days is not None and _valid_days(days) else DEFAULT_KEEP_DAYS)
+
+
+def read_conversations_config(wiki_path: Path) -> ConversationsConfig:
+    """Read `[conversations]` from WIKI_PATH/wiki_config.toml, refusing what is not valid.
+
+    An absent file, section or key takes its default.
+
+    Raises:
+        ValueError: the file is not valid TOML, or a value is not valid. The text says which.
+    """
+    config_file = Path(wiki_path) / "wiki_config.toml"
+    if not config_file.exists():
+        return ConversationsConfig()
+    try:
+        with open(config_file, "rb") as f:
+            data = tomllib.load(f)
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        raise ValueError(f"could not read {config_file}: {exc}") from exc
+    section = data.get("conversations", {})
+    if not isinstance(section, dict):
+        raise ValueError("wiki_config.toml: [conversations] must be a section")
+    enabled = section.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"wiki_config.toml: [conversations] enabled must be true or false, and not {enabled!r}")
+    days = section.get("keep_days", DEFAULT_KEEP_DAYS)
+    if not _valid_days(days):
+        raise ValueError("wiki_config.toml: [conversations] keep_days must be a whole number "
+                         f"from 1 to {MAX_KEEP_DAYS}, and not {days!r}")
+    return ConversationsConfig(enabled=enabled, keep_days=days)
+
+
 def enabled_domains_from(section: dict | None) -> tuple[str, ...]:
     """The `[domains] enabled` list as domain names; an absent or invalid value enables none."""
     section = section if isinstance(section, dict) else {}

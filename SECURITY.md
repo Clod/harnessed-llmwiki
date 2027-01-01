@@ -84,6 +84,13 @@ LLM Wiki is **local-first** and designed to keep your data on your machine:
   proxy with HTTPS in front of it or use a private network. Do not publish the port of the web
   interface instead: the web interface has no sign-in. See
   [Answers API](docs/api_server.md).
+- **The record of the conversations.** With `[conversations] enabled = true`, the answers API
+  saves the questions, the answers and the user codes in `<wiki>/.llmwiki/conversations.db`.
+  They can hold personal data. The file is disabled by default, it is not encrypted, and on
+  macOS and Linux only its owner reads it. Anyone who reaches the web interface can read,
+  download and delete it. Whoever can write the file can change it without a trace. A new wiki
+  keeps it out of git; check the `.gitignore` of a wiki that you put in a repository yourself.
+  A copy of the wiki folder copies the conversations too.
 
 ## Reporting a vulnerability
 

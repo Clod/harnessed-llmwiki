@@ -212,6 +212,23 @@
       </div>
     </section>
 
+    <section class="panel settings-block" aria-labelledby="h-conversations">
+      <div class="panel-head"><h2 id="h-conversations"><code>[conversations]</code></h2></div>
+      <div class="setting">
+        <div class="setting-head"><label for="f-conversations_enabled">{{ _("Record the conversations of the answers API") }}</label><code>enabled</code></div>
+        <label class="check"><input type="checkbox" id="f-conversations_enabled" name="conversations_enabled"{% if values.conversations_enabled %} checked{% endif %}> {{ _("Enabled") }}</label>
+        <p class="setting-help muted">{{ _("The answers API saves each question and its answer in the folder of the wiki, and History shows them. The questions can hold personal data. The conversations of this web interface are not recorded. The answers API reads this setting when it starts: restart it after a change.") }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ _("no") if not defaults.conversations_enabled else _("yes") }}</code></p>
+      </div>
+      <div class="setting{% if errors.keep_days %} invalid{% endif %}">
+        <div class="setting-head"><label for="f-keep_days">{{ _("Days to keep a conversation") }}</label><code>keep_days</code></div>
+        <input class="field num" id="f-keep_days" name="keep_days" type="number" step="1" min="1" max="{{ max_keep_days }}" value="{{ values.keep_days }}">
+        <p class="setting-help muted">{{ _("The answers API deletes a conversation this number of days after its last message, while the record is enabled. It does so when it starts and once a day. A whole number, from 1 to %(max)s.", max=max_keep_days) }}</p>
+        <p class="setting-default">{{ _("Default value") }}: <code>{{ defaults.keep_days }}</code></p>
+        {% if errors.keep_days %}<p class="field-error" role="alert">{{ errors.keep_days }}</p>{% endif %}
+      </div>
+    </section>
+
     <p class="notice">{% trans link="/w/" ~ wiki_id ~ "/vocabulary" %}The vocabulary lists (<code>[fuera_de_alcance]</code>, <code>[alias_datos]</code>, <code>[falsos_sinonimos]</code>) are edited in <a href="{{ link }}">Vocabulary</a>.{% endtrans %}</p>
     <div class="settings-actions"><button class="btn btn-primary" title="{{ _('Write the settings to wiki_config.toml. They apply from the next question') }}">{{ _("Save") }}</button></div>
   </form>

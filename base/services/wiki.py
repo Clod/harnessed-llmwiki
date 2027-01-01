@@ -47,14 +47,15 @@ def copy_example(example: Path, home: Path) -> Path:
     """The folder of the copy of the example wiki `example` in `home`, made if needed.
 
     The copy keeps the index, the pages and the sources of the example, so the wiki
-    opens with no ingestion; a `.git` folder is not copied. The example itself is
-    never written. A wiki already at the destination is returned as it is
+    opens with no ingestion; a `.git` folder is not copied, nor the record of the
+    conversations of the answers API (`.llmwiki/conversations.db` and its side files),
+    which holds the questions of real people. The example itself is never written. A wiki already at the destination is returned as it is
     (`copy_destination`).
     """
     dest, exists = copy_destination(example, home)
     if not exists:
         home.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(example, dest, ignore=shutil.ignore_patterns(".git"))
+        shutil.copytree(example, dest, ignore=shutil.ignore_patterns(".git", "conversations.db*"))
     return dest
 
 
@@ -517,7 +518,7 @@ class RevertPlan:
     problem_code: str          # "dirty", "index", "unavailable" or ""
     files: tuple[str, ...] = ()
     index_code: str = ""       # with problem_code "index": why (IndexUnavailable.code)
-    config_changes: bool = False   # going back also changes wiki_config.toml (the vocabulary lists)
+    config_changes: bool = False   # going back also changes wiki_config.toml, apart from [conversations]
     # The sources the pages of the point cite that are not in sources/ today: going back
     # does not bring a file back, and the next opening of the wiki would delete them again.
     missing_sources: tuple[str, ...] = ()

@@ -75,6 +75,8 @@ help.
 | `[images]` | Ignore the images | whether the ingestion leaves out the images of the documents | yes |
 | `[images]` | Describe the images | whether the vision model describes the images kept | no |
 | `[images]` | Three limits | the smallest side in pixels, the smallest size in bytes, and how many images of one document the model describes | 64, 5,000 and 40 |
+| `[conversations]` | Record the conversations of the answers API | whether the answers API saves each question and its answer ([chapter 9](09_history.md#api-conversations)). The answers API reads it when it starts: restart it after a change | no |
+| `[conversations]` | Days to keep a conversation | the days after its last message that a recorded conversation is kept. Also read at the start of the answers API | 90 |
 
 One setting is not on the screen: the citation numbers of the answers ([chapter
 2](02_asking_questions.md#read-the-answer)). They are on by default. To turn

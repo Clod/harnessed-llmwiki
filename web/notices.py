@@ -24,6 +24,9 @@ NOTICES: dict[str, str | Callable[..., str]] = {
     "stale-kept": N_("Kept the page “%(title)s”. It is no longer marked as stale."),
     "stale-deleted": lambda n, **values: ngettext("Deleted %(n)s stale page.", "Deleted %(n)s stale pages.", n,
                                                   **values),
+    "conversations-deleted": lambda n, **values: ngettext("Deleted %(n)s conversation.",
+                                                          "Deleted %(n)s conversations.", n, **values),
+    "conversations-unusable": N_("The conversations could not be read. The log of the server has the reason."),
 }
 
 

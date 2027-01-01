@@ -46,3 +46,16 @@
   .commit-actions { width: 100%; justify-content: flex-start; }
   .commit-actions .btn { width: auto; }
 }
+
+/* The conversations of the answers API. */
+.conversations { margin-top: var(--space-4); }
+.conversation-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.conversation-filters label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
+.conversation-filters .field { width: 180px; }
+.conversation-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.conversation-scroll { overflow-x: auto; }
+.conversation-list { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.conversation-list th, .conversation-list td { padding: var(--space-2); border-bottom: var(--border); text-align: left; vertical-align: top; }
+.conversation-list th { font-size: var(--text-xs); color: var(--color-text-muted); }
+.conversation-list .code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.conversation-pages { display: flex; align-items: center; gap: var(--space-3); }

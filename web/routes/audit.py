@@ -48,7 +48,8 @@ def criterion_nodes(path, topics) -> list[dict]:
         attributes = step["attributes"]
         entry = {"id": step["node"], "text": audit_nodes.text(step["node"]),
                  # The branch a decision chose is a label of the diagram, translated as the diagram translates it.
-                 "attributes": [(k, _(v) if k == "branch" else _display(v)) for k, v in attributes.items()],
+                 "attributes": [(k, _(v) if k == "branch" and isinstance(v, str) else _display(v))
+                                for k, v in attributes.items()],
                  "stemmed": None, "topics": None}
         if step["node"] == "Q_IN_ROSTER":
             entry["stemmed"] = stemmed
@@ -58,14 +59,16 @@ def criterion_nodes(path, topics) -> list[dict]:
     return nodes
 
 
-def passages_view(wiki_id: str, context) -> list[dict]:
+def passages_view(wiki_id: str, context, pages: set[str] | None = None) -> list[dict]:
     """The passages the model received: page (with its wiki link when it is a wiki page),
-    the first characters in one line, and the full text."""
+    the first characters in one line, and the full text. With `pages`, the ids of the pages
+    of the wiki, a page that is no longer one of them has no link."""
     passages = []
     for p in context:
         page = p.page.lstrip("/")
-        link = page_url(wiki_id, page.removeprefix("wiki/").removesuffix(".md")) \
-            if page.startswith("wiki/") and page.endswith(".md") else None
+        name = page.removeprefix("wiki/").removesuffix(".md")
+        link = page_url(wiki_id, name) if page.startswith("wiki/") and page.endswith(".md") \
+            and (pages is None or name in pages) else None
         summary = re.sub(r"\s+", " ", p.text).strip()
         if len(summary) > SUMMARY_CHARS:
             summary = summary[:SUMMARY_CHARS].rstrip() + "…"
@@ -73,21 +76,29 @@ def passages_view(wiki_id: str, context) -> list[dict]:
     return passages
 
 
+def turn_view(wiki, wiki_id: str, n: int, question: str, message, *, topics=None,
+              pages: set[str] | None = None) -> dict:
+    """One answer as the page shows it: its number (from 1), its question, the answer shown
+    and the three sections of the audit. `topics` gives the roster that the criterion shows;
+    the roster of the wiki now by default. `pages` is the one of `passages_view`."""
+    return {
+        "n": n, "question": question, "answer": message.content,
+        "tokens": {"input": format_number(message.input_tokens), "output": format_number(message.output_tokens),
+                   "total": format_number(message.tokens)},
+        "path": " → ".join(step["node"] for step in message.path),
+        "nodes": criterion_nodes(message.path, topics or (lambda: roster_topics(wiki))),
+        "passages": passages_view(wiki_id, message.context, pages), "raw_answer": message.raw_answer}
+
+
 def conversation_turns(state: AppState, wiki, wiki_id: str, messages) -> list[dict]:
-    """One entry per answer of the conversation, in order: its number (from 1), the question
-    that precedes it, the answer shown and the three sections of the audit."""
+    """The `turn_view` of each answer of the conversation, in order, with the question that
+    precedes it."""
     turns = []
     for index, message in enumerate(messages):
         if message.role != "assistant":
             continue
         question = messages[index - 1].content if index > 0 and messages[index - 1].role == "user" else ""
-        turns.append({
-            "n": len(turns) + 1, "question": question, "answer": message.content,
-            "tokens": {"input": format_number(message.input_tokens), "output": format_number(message.output_tokens),
-                       "total": format_number(message.tokens)},
-            "path": " → ".join(step["node"] for step in message.path),
-            "nodes": criterion_nodes(message.path, lambda: roster_topics(wiki)),
-            "passages": passages_view(wiki_id, message.context), "raw_answer": message.raw_answer})
+        turns.append(turn_view(wiki, wiki_id, len(turns) + 1, question, message))
     return turns
 
 
@@ -136,5 +147,6 @@ def audit(request: Request, wiki_id: str, conversation_id: str,
     context = page_context(state, wiki_id, "", section="audit")
     last = [m for m in messages if m.role == "assistant"][-1]   # the turn the buttons of the chat point to
     context.update(turns=turns, mode_labels=modes, conversation_id=conversation_id, selected=len(turns),
-                   n=len(turns), diagrams=turn_diagrams(last))
+                   n=len(turns), diagrams=turn_diagrams(last), recorded=None,
+                   audit_base=f"/w/{wiki_id}/audit/{conversation_id}")
     return templates.TemplateResponse(request, "audit.html", context)

@@ -49,8 +49,8 @@ def main(argv: list[str] | None = None) -> int:
 
     Returns:
         The exit code: 0 when the server ends, and 2 when the key is missing, the rate is not
-        valid or the path is not a wiki. In that case the reason goes to stderr, and nothing
-        is created in the folder.
+        valid, the path is not a wiki or its `[conversations]` cannot be used. In that case the
+        reason goes to stderr.
     """
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--wiki", required=True, type=Path, help="the wiki folder")
@@ -76,7 +76,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"✗ {path} is not a wiki: it needs the folder wiki/ and the index .llmwiki/index.db",
               file=sys.stderr)
         return 2
-    app = create_api(open_wiki(path), key=key, rate=rate)
+    try:
+        app = create_api(open_wiki(path), key=key, rate=rate)
+    except ValueError as exc:     # `[conversations]`, or the file of the record
+        print(f"✗ {exc}", file=sys.stderr)
+        return 2
     logging.getLogger("web.api").info("serving %s on http://%s:%d/v1/answers, %d question(s) per minute",
                                       path, f"[{args.host}]" if ":" in args.host else args.host, args.port, rate)
     with contextlib.suppress(KeyboardInterrupt):        # Ctrl+C, after uvicorn closed the connections

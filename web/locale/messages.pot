@@ -186,6 +186,17 @@ msgid_plural "Deleted %(n)s stale pages."
 msgstr[0] ""
 msgstr[1] ""
 
+#: web/notices.py
+#, python-format
+msgid "Deleted %(n)s conversation."
+msgid_plural "Deleted %(n)s conversations."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/notices.py web/routes/conversations.py web/templates/_conversations.html
+msgid "The conversations could not be read. The log of the server has the reason."
+msgstr ""
+
 #: web/render.py web/templates/_sources_panel.html
 msgid "Open the source document in a new tab"
 msgstr ""
@@ -302,7 +313,7 @@ msgstr ""
 msgid "Detail"
 msgstr ""
 
-#: web/render.py
+#: web/render.py web/templates/audit.html
 msgid "Date"
 msgstr ""
 
@@ -416,7 +427,7 @@ msgstr[1] ""
 msgid "The model is not configured: define %(names)s in the .env file (for ingestion the WIKI_LLM_* variables also work)."
 msgstr ""
 
-#: web/routes/audit.py
+#: web/routes/audit.py web/routes/conversations.py
 msgid "That answer does not exist."
 msgstr ""
 
@@ -547,6 +558,22 @@ msgstr ""
 
 #: web/routes/chat.py web/templates/_vocabulary_body.html
 msgid "Open the page"
+msgstr ""
+
+#: web/routes/conversations.py
+msgid "This answer was recorded in a format that this version does not know. It is not shown, and it is not deleted."
+msgstr ""
+
+#: web/routes/conversations.py
+msgid "The recorded data of this answer cannot be read. It is not shown, and it is not deleted."
+msgstr ""
+
+#: web/routes/conversations.py
+msgid "The recorded data of this answer holds HTML that llmwiki does not write. It is not shown, and it is not deleted."
+msgstr ""
+
+#: web/routes/conversations.py
+msgid "That conversation does not exist."
 msgstr ""
 
 #: web/routes/datasets.py
@@ -1244,9 +1271,9 @@ msgstr ""
 msgid "Close without creating anything"
 msgstr ""
 
-#: web/templates/_browse_panel.html web/templates/_history_confirm.html web/templates/_model_confirm.html
-#: web/templates/_review_dialog.html web/templates/_sources_panel.html web/templates/_web_page_dialog.html
-#: web/templates/edit.html web/templates/maintain.html web/templates/page.html
+#: web/templates/_browse_panel.html web/templates/_conversations_confirm.html web/templates/_history_confirm.html
+#: web/templates/_model_confirm.html web/templates/_review_dialog.html web/templates/_sources_panel.html
+#: web/templates/_web_page_dialog.html web/templates/edit.html web/templates/maintain.html web/templates/page.html
 msgid "Cancel"
 msgstr ""
 
@@ -1293,6 +1320,143 @@ msgstr ""
 
 #: web/templates/_chat_running.html
 msgid "Typing"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/history.html
+msgid "API conversations"
+msgstr ""
+
+#: web/templates/_conversations.html
+#, python-format
+msgid "The answers API will not start with this configuration: %(error)s"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "No conversation has been recorded yet."
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "The record is disabled. What it holds is kept until it is deleted here."
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/audit.html
+msgid "User code"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "The exact code that the chatbot sent"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/page.html
+msgid "Text"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "A text of a question or of an answer"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "From"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "To"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Filter"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Remove the filters"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "One row per answer, for a spreadsheet"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Download CSV"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "One line per answer, with the whole record"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Download JSON Lines"
+msgstr ""
+
+#: web/templates/_conversations.html
+#, python-format
+msgid "%(count)s conversation"
+msgid_plural "%(count)s conversations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_conversations.html
+msgid "Delete all the conversations of this code"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Last message"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "First question"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Answers"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Refusals"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/audit.html
+msgid "Figures without support"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/_sources_panel.html
+msgid "Actions"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/audit.html
+msgid "no code"
+msgstr ""
+
+#: web/templates/_conversations.html web/templates/_conversations_confirm.html web/templates/_sources_panel.html
+#: web/templates/maintain.html web/templates/page.html
+msgid "Delete"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Previous"
+msgstr ""
+
+#: web/templates/_conversations.html
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "Next"
+msgstr ""
+
+#: web/templates/_conversations.html
+msgid "No conversation matches the filters."
+msgstr ""
+
+#: web/templates/_conversations_confirm.html
+#, python-format
+msgid "This deletes %(count)s conversation, and it cannot be undone."
+msgid_plural "This deletes %(count)s conversations, and it cannot be undone."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/_conversations_confirm.html
+msgid "No conversation has that code."
 msgstr ""
 
 #: web/templates/_dataset_dialog.html
@@ -1365,7 +1529,7 @@ msgstr ""
 #: web/templates/_history_confirm.html
 msgid ""
 "The configuration of the wiki (<code>wiki_config.toml</code>, with its vocabulary lists) goes back to the one of this"
-" point."
+" point. The settings of the record of the conversations do not change."
 msgstr ""
 
 #: web/templates/_history_confirm.html
@@ -1666,10 +1830,6 @@ msgid "Updated"
 msgstr ""
 
 #: web/templates/_sources_panel.html
-msgid "Actions"
-msgstr ""
-
-#: web/templates/_sources_panel.html
 msgid "edited"
 msgstr ""
 
@@ -1679,10 +1839,6 @@ msgstr ""
 
 #: web/templates/_sources_panel.html
 msgid "Delete this source from the wiki; asks for confirmation"
-msgstr ""
-
-#: web/templates/_sources_panel.html web/templates/maintain.html web/templates/page.html
-msgid "Delete"
 msgstr ""
 
 #: web/templates/_sources_panel.html
@@ -2198,6 +2354,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: web/templates/audit.html
+#, python-format
+msgid "Started %(date)s"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Back to History"
+msgstr ""
+
+#: web/templates/audit.html
 msgid "Sections of this page"
 msgstr ""
 
@@ -2224,7 +2389,39 @@ msgid "Question"
 msgstr ""
 
 #: web/templates/audit.html
+msgid "Answer the chatbot received"
+msgstr ""
+
+#: web/templates/audit.html
 msgid "Answer shown"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Record"
+msgstr ""
+
+#: web/templates/audit.html web/templates/maintain.html web/templates/settings.html
+msgid "Model"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "llmwiki version"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Point of the wiki"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Cause of the refusal"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Sources sent"
+msgstr ""
+
+#: web/templates/audit.html
+msgid "Answer of the chat, before it was adapted for the chatbot"
 msgstr ""
 
 #: web/templates/audit.html
@@ -2646,10 +2843,6 @@ msgstr ""
 
 #: web/templates/maintain.html
 msgid "Configuration"
-msgstr ""
-
-#: web/templates/maintain.html web/templates/settings.html
-msgid "Model"
 msgstr ""
 
 #: web/templates/maintain.html
@@ -3173,10 +3366,6 @@ msgstr ""
 
 #: web/templates/page.html
 msgid "Search the text of the pages instead of their titles"
-msgstr ""
-
-#: web/templates/page.html
-msgid "Text"
 msgstr ""
 
 #: web/templates/page.html
@@ -3931,6 +4120,28 @@ msgstr ""
 
 #: web/templates/settings.html
 msgid "At most this many images are described for each source; the others are not. A whole number, 1 or more."
+msgstr ""
+
+#: web/templates/settings.html
+msgid "Record the conversations of the answers API"
+msgstr ""
+
+#: web/templates/settings.html
+msgid ""
+"The answers API saves each question and its answer in the folder of the wiki, and History shows them. The questions "
+"can hold personal data. The conversations of this web interface are not recorded. The answers API reads this setting "
+"when it starts: restart it after a change."
+msgstr ""
+
+#: web/templates/settings.html
+msgid "Days to keep a conversation"
+msgstr ""
+
+#: web/templates/settings.html
+#, python-format
+msgid ""
+"The answers API deletes a conversation this number of days after its last message, while the record is enabled. It "
+"does so when it starts and once a day. A whole number, from 1 to %(max)s."
 msgstr ""
 
 #: web/templates/settings.html
