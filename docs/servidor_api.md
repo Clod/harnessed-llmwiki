@@ -61,7 +61,8 @@ Un ejemplo de la respuesta:
   "refusal": null,
   "sources": {"determined": true, "pages": [{"id": "concepts/plazo-fijo", "title": "Plazo fijo"}]},
   "unsupported_figures": [],
-  "tokens": {"input": 2140, "output": 96}
+  "tokens": {"input": 2140, "output": 96},
+  "recorded": false
 }
 ```
 
@@ -90,6 +91,13 @@ No llama al modelo.
 | --- | --- | --- |
 | `question` | texto | Obligatorio. No puede estar en blanco, y admite hasta 4.000 caracteres |
 | `conversation_id` | texto o null | La conversación que continúa. Sin él, el servidor crea una |
+| `user` | texto o null | Opcional. Un código del usuario del chatbot, como `legajo-4821`: no puede estar en blanco, y admite hasta 200 caracteres. Lo elige la empresa |
+
+Una conversación pertenece al código con el que empezó. Un pedido con el `conversation_id` de
+una conversación y otro código, o sin código, recibe el mismo 404 que un id desconocido. Así,
+un error del chatbot no mezcla el contexto de dos personas. La API no comprueba quién es el
+usuario: confía en el código que envía el chatbot. El código no llega al modelo ni al registro
+del servidor.
 
 Cualquier otro campo se rechaza.
 
@@ -104,6 +112,7 @@ Cualquier otro campo se rechaza.
 | `sources.pages` | `id` y `title` de cada página. Una página de la wiki tiene su id de página, como `concepts/ejemplo`. Un documento original tiene su nombre de archivo, y un dataset tiene `datasets/<nombre>.md`. Una negativa no tiene páginas |
 | `unsupported_figures` | Las cifras del texto del modelo que el código no encontró en ningún pasaje que el modelo leyó en la conversación ni en ninguna pregunta de ella. La respuesta se marca y no se bloquea |
 | `tokens` | `input` y `output`, sumados sobre las llamadas al modelo de la pregunta |
+| `recorded` | `true`: la pregunta y la respuesta quedaron guardadas en la wiki. `false`: no quedaron, porque el registro de conversaciones está apagado, porque la escritura falló o porque la conversación se borró mientras el modelo respondía. El chatbot decide qué hacer |
 
 | Causa de una negativa | Cuándo |
 | --- | --- |
@@ -127,22 +136,70 @@ Los mensajes están en inglés. El programa que consulta decide por `code`.
 | Estado | `code` | Cuándo |
 | --- | --- | --- |
 | 401 | `unauthorized` | El pedido no lleva clave, o lleva otra |
-| 404 | `conversation_not_found` | El servidor no tiene una conversación con ese id |
+| 404 | `conversation_not_found` | El servidor no tiene una conversación con ese id para ese `user`, o su plazo terminó |
 | 404 | `not_found` | El servidor no tiene esa ruta |
 | 405 | `method_not_allowed` | La ruta no acepta ese método |
 | 409 | `conversation_busy` | La conversación tiene una pregunta en curso |
 | 422 | `invalid_request` | El cuerpo no es válido. El mensaje no repite la pregunta |
 | 429 | `rate_limited` | Se superó el límite de preguntas por minuto. El encabezado `Retry-After` dice cuántos segundos esperar |
-| 500 | `internal_error` | El servidor falló por una causa que no es el modelo |
+| 500 | `internal_error` | El servidor falló por una causa que no es el modelo, o no puede leer la conversación guardada |
 | 502 | `model_error` | La llamada al modelo falló |
 | 503 | `model_not_configured` | El servidor no tiene la configuración del modelo |
 
 Un pedido cuyo cuerpo tiene una codificación inválida recibe 400 con `invalid_request`.
 
+## Registro de conversaciones
+
+Un empleado recibe una respuesta sobre su licencia y un mes después reclama. Sin un registro,
+la empresa no puede saber qué respondió el chatbot. El registro viene apagado, porque las
+preguntas pueden tener datos personales. Para activarlo, escribí en el `wiki_config.toml` de
+la wiki, o usá la pantalla Configuración de la interfaz web, y después reiniciá este servidor:
+
+```toml
+[conversations]
+enabled = true
+keep_days = 90
+```
+
+| Clave | Qué hace | Valor por defecto |
+| --- | --- | --- |
+| `enabled` | Guarda cada pregunta respondida y su respuesta | `false` |
+| `keep_days` | Días que se conserva una conversación después de su último mensaje, de 1 a 36500 | `90` |
+
+El servidor lee la sección al arrancar. Con un valor no válido, no arranca y dice por qué.
+
+- **Dónde.** El archivo `<wiki>/.llmwiki/conversations.db`, aparte del índice de búsqueda.
+  Volver a un punto de la wiki o reconstruir el índice no lo cambia. Una wiki nueva y las
+  wikis de ejemplo lo dejan fuera de git.
+- **Qué.** El código de usuario, las fechas, la pregunta, la respuesta que recibió el chatbot,
+  la causa de una negativa, las fuentes, las cifras sin respaldo, los tokens, el modelo, la
+  versión de llmwiki y el punto de la wiki. También la respuesta como la escribió el chat, con
+  los textos que recibió el modelo.
+- **Cuándo.** Antes de responder. Una pregunta que falla, o que el cliente cancela, no se
+  guarda.
+- **Después de un reinicio.** La conversación continúa con su historial.
+- **Una escritura que falla.** La respuesta lleva `"recorded": false`, y el registro del
+  servidor tiene el tipo del error. Una conversación nueva que no se pudo escribir no existe: la
+  pregunta siguiente con su id recibe 404. Una que ya existía sigue sin esa pregunta en su
+  historial.
+- **Plazo.** El servidor borra las conversaciones vencidas al arrancar y una vez por día. Una
+  conversación vencida recibe 404. Mientras el servidor no corre, o mientras el registro está
+  apagado, no se borra nada.
+- **Leer y borrar.** La pestaña Historial de la interfaz web lista las conversaciones, muestra
+  su auditoría, las descarga y las borra. Este servidor no tiene ninguna ruta que las lea: quien
+  tiene la clave no puede leer las conversaciones guardadas.
+
+Lo que el registro no da:
+
+- No prueba quién preguntó: guarda el código que envió el chatbot.
+- El archivo no está cifrado, y quien llega a él puede cambiarlo sin dejar rastro.
+- Un borrado no alcanza las copias de seguridad ni los archivos descargados.
+
 ## Límites
 
-- **Las conversaciones están en memoria.** Un reinicio las pierde. El servidor guarda 1.000, y
-  descarta la que lleva más tiempo sin uso, nunca una con una pregunta en curso.
+- **Sin el registro de conversaciones, las conversaciones están en memoria.** Un reinicio las
+  pierde. El servidor guarda 1.000, y descarta la que lleva más tiempo sin uso, nunca una con
+  una pregunta en curso. Con el registro de conversaciones activo, ese límite no se aplica.
 - **Una pregunta que falla no queda** en su conversación. Cuando el cliente se desconecta antes
   de la respuesta, el servidor cancela la pregunta y no la guarda.
 - **Una clave y un límite para todos.** El servidor no tiene usuarios ni permisos por página.
@@ -160,8 +217,8 @@ Un pedido cuyo cuerpo tiene una codificación inválida recibe 400 con `invalid_
 ## El registro
 
 El servidor escribe el registro en su salida de error: la ruta, el estado y el tiempo de cada
-pedido, y los tokens de cada respuesta. El registro en `INFO` no tiene preguntas, respuestas
-ni la clave, con una excepción: cuando una búsqueda en la wiki falla, el aviso de esa búsqueda
+pedido, y los tokens de cada respuesta. El registro en `INFO` no tiene preguntas, respuestas,
+códigos de usuario ni la clave, con una excepción: cuando una búsqueda en la wiki falla, el aviso de esa búsqueda
 cita la pregunta. De una pregunta que falla tiene el tipo del error, y si el error no es del
 modelo, también el lugar del código.
 `--log-level DEBUG` agrega la traza completa.

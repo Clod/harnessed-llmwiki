@@ -1,0 +1,11 @@
+{# The confirmation of a deletion of recorded conversations, shown where it was asked. #}
+<div class="confirm" role="alert">
+  {% if count %}
+  <p>{% trans count=count %}This deletes {{ count }} conversation, and it cannot be undone.{% pluralize %}This deletes {{ count }} conversations, and it cannot be undone.{% endtrans %}</p>
+  <form class="actions" method="post" action="/w/{{ wiki_id }}/conversations/{% if conversation_id %}{{ conversation_id | urlencode }}{% else %}by-code{% endif %}/delete">
+    {% if not conversation_id %}<input type="hidden" name="user" value="{{ user }}">{% endif %}
+    <button class="btn btn-danger btn-sm">{{ _("Delete") }}</button>
+    <button class="btn btn-sm" type="button" onclick="this.closest('.confirm').remove()">{{ _("Cancel") }}</button>
+  </form>
+  {% else %}<p>{{ _("No conversation has that code.") }}</p>{% endif %}
+</div>

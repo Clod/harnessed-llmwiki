@@ -20,6 +20,13 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   key (`LLMWIKI_API_KEY`), limits the questions per minute (`LLMWIKI_API_RATE`) and keeps the
   conversations in memory. The answer is written for the user of the chatbot: it does not name
   the wiki, its files or its tools. Guide: [Answers API](docs/api_server.md).
+- **A record of the conversations of the answers API.** A user complains about an answer a
+  month later, and nothing said what the chatbot had answered. A wiki can now record each
+  question and its answer (`[conversations] enabled`, disabled by default), and deletes a
+  conversation after `keep_days`. A request carries an optional `user` code, and the response
+  says whether it was `recorded`. The tab History lists the conversations, filters them, shows
+  their audit, downloads them as CSV or JSON Lines and deletes them. Going back to a point of
+  the wiki does not change `[conversations]`, and a copy of an example wiki leaves the record out.
 
 ## [0.9.3] - 2027-01-01
 

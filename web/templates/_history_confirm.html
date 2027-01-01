@@ -19,7 +19,7 @@
   {% for label, pages in ((_('Will be deleted'), plan.changes.added), (_('Will come back'), plan.changes.removed), (_('Will recover their text'), plan.changes.changed)) %}
   {% if pages %}<details class="pages"><summary title="{{ _('See the list of pages') }}">{{ label }} · {{ pages|length }}</summary><ul>{% for p in pages %}<li><code>{{ p }}</code></li>{% endfor %}</ul></details>{% endif %}
   {% endfor %}
-  {% if plan.config_changes %}<p>{% trans %}The configuration of the wiki (<code>wiki_config.toml</code>, with its vocabulary lists) goes back to the one of this point.{% endtrans %}</p>{% endif %}
+  {% if plan.config_changes %}<p>{% trans %}The configuration of the wiki (<code>wiki_config.toml</code>, with its vocabulary lists) goes back to the one of this point. The settings of the record of the conversations do not change.{% endtrans %}</p>{% endif %}
   <p>{% trans %}<code>sources/</code> does not change: the documents you added after this point stay in the folder.{% endtrans %}</p>
   {% if plan.missing_sources %}
   <p class="warn">{{ ngettext("This point includes %(files)s, which is no longer in sources/. Copy it back to sources/ before opening the wiki again, or it will be deleted again with its pages.",

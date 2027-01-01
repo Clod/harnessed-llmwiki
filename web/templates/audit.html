@@ -4,13 +4,18 @@
 <script src="/static/js/mermaid.min.js" defer></script>
 <script src="/static/js/audit-diagram.js" defer></script>
 <script src="/static/js/audit-columns.js" defer></script>
-<script src="/static/js/audit-conversation.js" defer></script>{% endblock %}
+{# A recorded conversation is not one of the reading screen: opening it does not change that one. #}
+{% if not recorded %}<script src="/static/js/audit-conversation.js" defer></script>{% endif %}{% endblock %}
 {% block body %}
 <main class="container audit audit-columns" data-selected="{{ selected }}" data-wiki="{{ wiki_id }}" data-conversation="{{ conversation_id }}">
   <div class="audit-left" id="audit-left">
   <header>
     <h1>{{ _("Audit of the conversation") }}</h1>
     <p class="lede"><span class="mono">{{ wiki_id }}</span>{% for label in mode_labels %} · {{ _(label) }}{% endfor %}</p>
+    {% if recorded %}
+    <p>{{ _("User code") }}: <span class="mono">{% if recorded.user is none %}{{ _("no code") }}{% else %}{{ recorded.user }}{% endif %}</span> · {{ _("Started %(date)s", date=recorded.started) }}</p>
+    <p><a href="/w/{{ wiki_id }}/history#conversations">{{ _("Back to History") }}</a></p>
+    {% endif %}
   </header>
 
   <nav class="audit-index" aria-label="{{ _('Sections of this page') }}">
@@ -19,11 +24,11 @@
       {% for t in turns %}
       <li>
         <a href="#t{{ t.n }}">{{ _("Turn %(n)s", n=t.n) }} · {{ t.question }}</a>
-        <ul>
+        {% if not t.problem %}<ul>
           <li><a href="#t{{ t.n }}-criterio">{{ _("Criterion") }}</a></li>
           <li><a href="#t{{ t.n }}-wiki">{{ _("What the wiki found (%(n)s)", n=t.passages|length) }}</a></li>
           <li><a href="#t{{ t.n }}-modelo">{{ _("Unverified answer of the model") }}</a></li>
-        </ul>
+        </ul>{% endif %}
       </li>
       {% endfor %}
     </ul>
@@ -36,8 +41,9 @@
         {% for t in turns %}
         <li>
           <dl class="audit-head">
-            <dt>{{ _("Question") }}</dt><dd><a href="#t{{ t.n }}-criterio">{{ t.question }}</a></dd>
-            <dt>{{ _("Answer shown") }}</dt><dd class="audit-text">{{ t.answer }}</dd>
+            <dt>{{ _("Question") }}</dt><dd><a href="#t{{ t.n }}{% if not t.problem %}-criterio{% endif %}">{{ t.question }}</a></dd>
+            {% if recorded %}<dt>{{ _("Answer the chatbot received") }}</dt><dd class="audit-text">{{ t.record.sent }}</dd>
+            {% else %}<dt>{{ _("Answer shown") }}</dt><dd class="audit-text">{{ t.answer }}</dd>{% endif %}
           </dl>
         </li>
         {% endfor %}
@@ -48,7 +54,26 @@
   {% for t in turns %}
   <section class="audit-turn" id="t{{ t.n }}" aria-labelledby="h-t{{ t.n }}">
     <h2 id="h-t{{ t.n }}">{{ _("Turn %(n)s", n=t.n) }} · {{ t.question }}</h2>
-    <button type="button" class="btn btn-sm audit-select" data-turn="{{ t.n }}" hx-get="/w/{{ wiki_id }}/audit/{{ conversation_id }}/diagram/{{ t.n }}" hx-target="#audit-diagrams" hx-swap="innerHTML" title="{{ _('Highlight the path of this turn in the diagrams') }}">{{ _("Show in the diagram") }}</button>
+    {% if t.record %}
+    <section class="panel audit-section" aria-labelledby="h-t{{ t.n }}-record">
+      <div class="panel-head"><h3 id="h-t{{ t.n }}-record">{{ _("Record") }}</h3></div>
+      <div class="panel-body">
+        <dl class="audit-head">
+          <dt>{{ _("Date") }}</dt><dd>{{ t.record.date }}</dd>
+          <dt>{{ _("Model") }}</dt><dd class="mono">{{ t.record.model }}</dd>
+          <dt>{{ _("llmwiki version") }}</dt><dd class="mono">{{ t.record.version }}</dd>
+          <dt>{{ _("Point of the wiki") }}</dt><dd class="mono">{{ t.record.commit or "—" }}</dd>
+          {% if t.record.refusal %}<dt>{{ _("Cause of the refusal") }}</dt><dd class="mono">{{ t.record.refusal }}</dd>{% endif %}
+          {% if t.record.sources %}<dt>{{ _("Sources sent") }}</dt><dd class="mono">{{ t.record.sources|join(", ") }}</dd>{% endif %}
+          {% if t.record.figures %}<dt>{{ _("Figures without support") }}</dt><dd>{{ t.record.figures|join(", ") }}</dd>{% endif %}
+          <dt>{{ _("Answer the chatbot received") }}</dt><dd class="audit-text">{{ t.record.sent }}</dd>
+          {% if not t.problem and t.answer != t.record.sent %}<dt>{{ _("Answer of the chat, before it was adapted for the chatbot") }}</dt><dd class="audit-text">{{ t.answer }}</dd>{% endif %}
+        </dl>
+      </div>
+    </section>
+    {% endif %}
+    {% if t.problem %}<p class="warn" role="alert">{{ t.problem }}</p>{% else %}
+    <button type="button" class="btn btn-sm audit-select" data-turn="{{ t.n }}" hx-get="{{ audit_base }}/diagram/{{ t.n }}" hx-target="#audit-diagrams" hx-swap="innerHTML" title="{{ _('Highlight the path of this turn in the diagrams') }}">{{ _("Show in the diagram") }}</button>
 
     <section class="panel audit-section" id="t{{ t.n }}-criterio" aria-labelledby="h-t{{ t.n }}-criterio">
       <div class="panel-head"><h3 id="h-t{{ t.n }}-criterio">{{ _("Criterion") }}</h3></div>
@@ -102,6 +127,7 @@
         {% else %}<p class="empty-row">{{ _("The code did not change the answer of the model.") }}</p>{% endif %}
       </div>
     </section>
+    {% endif %}
   </section>
   {% endfor %}
   </div>
@@ -109,7 +135,7 @@
        aria-label="{{ _('Change the width of the diagrams') }}" aria-valuemin="320"
        title="{{ _('Drag, or use the arrow keys, to change the width; double click restores it') }}"></div>
   <aside class="audit-right" id="audit-diagrams" aria-label="{{ _('Diagrams of the query') }}">
-    {% include "_audit_diagrams.html" %}
+    {% if n %}{% include "_audit_diagrams.html" %}{% endif %}
   </aside>
 </main>
 {% endblock %}

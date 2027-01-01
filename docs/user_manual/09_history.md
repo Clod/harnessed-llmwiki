@@ -52,7 +52,9 @@ The confirmation refuses the return when a page of `wiki/` or the file
 
 A point restores the pages of `wiki/`, the file `wiki_config.toml` (the
 vocabulary lists and the settings), the data tables of `datasets/`, and the
-generated aliases. Going back never changes `sources/`. The confirmation names
+generated aliases. One section of `wiki_config.toml` does not go back:
+`[conversations]`, the settings of the record of the conversations of the
+answers API, stays as it is. Going back never changes `sources/`. The confirmation names
 each document that the pages of the point cite and that is no longer in
 `sources/`. The next opening of the wiki deletes those documents from the wiki
 again, with the pages only they supported ([chapter 3](03_adding_documents.md)).
@@ -71,6 +73,36 @@ were edited: Calcium, then Iron. The copy had no history, so its first point,
 «edit: concepts/calcium» would undo the edit of the page Iron and keep the edit
 of the page Calcium. The same button on the row «start of history» would undo
 both edits.
+
+## API conversations
+
+An employee receives an answer about a leave from the chatbot of the company, and complains a
+month later. The section **API conversations**, at the bottom of the tab, shows what the
+chatbot answered and with which texts. It holds only the questions of the [answers
+API](../api_server.md): the conversations of the tab **Read** are not recorded.
+
+The section appears when the record is enabled ([chapter 10](10_settings.md)) or holds
+conversations.
+
+- **The list.** One row per conversation, the most recent first: the date of the last message,
+  the user code, the first question, and the counts of answers, refusals and figures without
+  support.
+- **Filters.** The exact user code, a text of a question or of an answer, and a range of dates.
+  Click **Filter**.
+- **The audit.** Click a question. The page shows the audit of the conversation, as for a
+  conversation of the chat, and also the user code, the date, the model, the version of
+  llmwiki, the point of the wiki and the answer that the chatbot received. The roster of topics
+  is the one of the day of the answer. The diagrams are the ones of the installed version.
+- **Delete.** **Delete** in a row deletes one conversation. With a user code filtered, **Delete
+  all the conversations of this code** deletes every conversation of that code. Both ask for a
+  confirmation, and neither can be undone.
+- **Download.** **Download CSV** gives one row per answer, for a spreadsheet. A cell that a
+  spreadsheet would run as a formula starts with an apostrophe. **Download JSON Lines** gives
+  the whole record. Both follow the filters.
+
+Anyone who reaches the web interface can read and delete the record: the interface has no
+sign-in. Going back to a point of the wiki changes neither the conversations nor the settings of the
+record.
 
 ## What the history does not do
 

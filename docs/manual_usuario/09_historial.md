@@ -55,7 +55,9 @@ La confirmación rechaza la vuelta cuando una página de `wiki/` o el archivo
 
 Un punto restaura las páginas de `wiki/`, el archivo `wiki_config.toml` (las
 listas del vocabulario y la configuración), las tablas de datos de `datasets/`,
-y los alias generados. Volver nunca cambia `sources/`. La confirmación nombra
+y los alias generados. Una sección de `wiki_config.toml` no vuelve atrás:
+`[conversations]`, la configuración del registro de conversaciones de la API de
+respuestas, queda como está. Volver nunca cambia `sources/`. La confirmación nombra
 cada documento que citan las páginas del punto y que ya no está en `sources/`.
 La próxima apertura de la wiki vuelve a borrar esos documentos de la wiki, con
 las páginas que solo ellos respaldaban
@@ -76,6 +78,36 @@ primer punto, «start of history», tiene sus 38 páginas: las 35 de la wiki má
 concepts/calcio» desharía la edición de la página Hierro y conservaría la
 edición de la página Calcio. El mismo botón en la fila «start of history»
 desharía las dos ediciones.
+
+## Conversaciones de la API
+
+Un empleado recibe del chatbot de su empresa una respuesta sobre su licencia, y un mes después
+reclama. La sección **Conversaciones de la API**, al final de la pestaña, muestra qué respondió
+el chatbot y con qué textos. Tiene solo las preguntas de la [API de
+respuestas](../servidor_api.md): las conversaciones de la pestaña **Leer** no se registran.
+
+La sección aparece cuando el registro está activo ([capítulo 10](10_configuracion.md)) o tiene
+conversaciones.
+
+- **La lista.** Una fila por conversación, la más reciente primero: la fecha del último mensaje,
+  el código de usuario, la primera pregunta, y las cantidades de respuestas, de negativas y de
+  cifras sin respaldo.
+- **Filtros.** El código de usuario exacto, un texto de una pregunta o de una respuesta, y un
+  rango de fechas. Pulsar **Filtrar**.
+- **La auditoría.** Pulsar una pregunta. La página muestra la auditoría de la conversación,
+  como la de una conversación del chat, y además el código de usuario, la fecha, el modelo, la
+  versión de llmwiki, el punto de la wiki y la respuesta que recibió el chatbot. La lista de
+  temas es la del día de la respuesta. Los diagramas son los de la versión instalada.
+- **Borrar.** **Borrar** en una fila borra una conversación. Con un código de usuario filtrado,
+  **Borrar todas las conversaciones de este código** borra todas las de ese código. Las dos
+  acciones piden una confirmación, y ninguna se puede deshacer.
+- **Descargar.** **Descargar CSV** entrega una fila por respuesta, para una planilla. Una celda
+  que la planilla ejecutaría como fórmula empieza con un apóstrofo. **Descargar JSON Lines**
+  entrega el registro completo. Las dos descargas respetan los filtros.
+
+Quien llega a la interfaz web puede leer y borrar el registro: la interfaz no tiene inicio de
+sesión. Volver a un punto de la wiki no cambia las conversaciones ni la
+configuración del registro.
 
 ## Lo que el historial no hace
 

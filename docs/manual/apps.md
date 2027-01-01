@@ -251,7 +251,8 @@ files, and either "● index copy" or "no copy". The newest point is "current". 
   the generated aliases (`.llmwiki/aliases.generated.toml`, added with `git add -f`
   because the wiki ignores `.llmwiki/`): going back restores the vocabulary lists and
   the aliases of the pages that come back, and the confirmation says so when the
-  configuration changes. A point from before `wiki_config.toml` or the alias file was
+  configuration changes. The `[conversations]` section of `wiki_config.toml` does not go
+  back: it keeps its current value, or its absence. A point from before `wiki_config.toml` or the alias file was
   tracked keeps the current file. `sources/` never changes: the confirmation names the
   documents the pages of the point cite that are no longer in `sources/`
   (`revert.missing_sources`), because the next opening of the wiki would delete them
@@ -260,6 +261,21 @@ files, and either "● index copy" or "no copy". The newest point is "current". 
   return is a new commit; the history is not rewritten (`base/domain/rollback/`).
 - `GET …/history/page/{page}` lists the commits of one page; `…/at/{sha}` shows the page
   at that commit and `…/diff/{sha}` compares it with the current text.
+
+**API conversations.** The same tab has a section with the conversations that the answers API
+recorded (`web/routes/conversations.py`, `web/conversation_log.py`, file
+`<wiki>/.llmwiki/conversations.db`). The section appears when `[conversations] enabled` is true
+or the file holds conversations. The web application never creates the file.
+
+- The filters, the pages and the downloads are `POST` requests, so that no user code and no
+  searched text appears in a URL: `POST /w/{wiki_id}/conversations`, `…/conversations.csv`,
+  `…/conversations.jsonl`.
+- `GET …/conversations/{id}` is the audit of a recorded conversation. It does not change the
+  conversation of the Read screen.
+- `…/conversations/{id}/delete` deletes one conversation, and `…/conversations/by-code/delete`
+  every conversation of a user code, both after a confirmation.
+
+Contract of the record: [Answers API](../api_server.md#record-of-the-conversations).
 
 ### 7.8 State and operations
 

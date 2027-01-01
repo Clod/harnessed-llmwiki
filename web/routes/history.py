@@ -6,7 +6,8 @@ import html
 import posixpath
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from domain.rollback.revert import DirtyWiki, IndexUnavailable, RevertError
@@ -14,7 +15,9 @@ from services import wiki as wiki_service
 from services.wiki import Commit, Wiki
 from web.deps import BUSY, get_state, get_templates, page_context
 from web.i18n import N_, _, ngettext
+from web.notices import notice_text
 from web.render import _EXTERNAL, _MD_LINK, line_diff, page_title, render_markdown
+from web.routes import conversations
 from web.state import AppState
 
 router = APIRouter()
@@ -61,12 +64,35 @@ def _list_context(wiki: Wiki, wiki_id: str) -> dict:
             "no_history": "" if commits else wiki_service.no_history_reason()}
 
 
+def _screen(request: Request, templates: Jinja2Templates, state: AppState, wiki_id: str,
+            filters=None, page: int = 1):
+    context = page_context(state, wiki_id, "", section="history")
+    context.update(_list_context(_wiki(state, wiki_id), wiki_id))
+    context["conversations"] = conversations.section(state, wiki_id, filters, page)
+    context["notice"] = notice_text(request.query_params.get("notice", ""), request.query_params)
+    return templates.TemplateResponse(request, "history.html", context)
+
+
 @router.get("/w/{wiki_id}/history", response_class=HTMLResponse)
 def history_page(request: Request, wiki_id: str, state: AppState = Depends(get_state),
                  templates: Jinja2Templates = Depends(get_templates)):
-    context = page_context(state, wiki_id, "", section="history")
-    context.update(_list_context(_wiki(state, wiki_id), wiki_id))
-    return templates.TemplateResponse(request, "history.html", context)
+    return _screen(request, templates, state, wiki_id)
+
+
+@router.get("/w/{wiki_id}/conversations")
+def conversations_page(wiki_id: str):
+    """The address of a filtered list, asked for again (the language switch returns to it)."""
+    return RedirectResponse(f"/w/{wiki_id}/history#conversations", status_code=303)
+
+
+@router.post("/w/{wiki_id}/conversations", response_class=HTMLResponse)
+async def conversations_filtered(request: Request, wiki_id: str, state: AppState = Depends(get_state),
+                                 templates: Jinja2Templates = Depends(get_templates)):
+    """The History screen with the conversations filtered."""
+    form = {key: str(value) for key, value in (await request.form()).items()}
+    page = form.get("page", "")
+    return await run_in_threadpool(_screen, request, templates, state, wiki_id,
+                                   conversations.filters_from(form), int(page) if page.isdecimal() else 1)
 
 
 @router.get("/w/{wiki_id}/history/list", response_class=HTMLResponse)

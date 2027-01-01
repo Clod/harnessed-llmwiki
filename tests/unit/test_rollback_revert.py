@@ -400,3 +400,149 @@ def test_the_sources_of_a_point_missing_from_sources_are_named(history):
     (ws.workspace / "sources" / "Tale One.pdf").unlink()
     assert revert_mod.missing_sources(ws.workspace, shas["B"]) == ["Tale One.pdf"]
     assert revert_mod.missing_sources(ws.workspace, shas["A"]) == ["Tale One.pdf"]
+
+
+# ── [conversations] stays as it is when the wiki goes back ──────────────────
+
+_TERMS = '# the words of the wiki\n[fuera_de_alcance]\nterminos = [{}]\n'
+_RECORD = '# The record, {0}.\n[conversations]\nenabled = true\nkeep_days = {0}\n'
+_LAST = '\n# the last section\n[verify]\nthreshold = {}\n'
+
+
+def _commit_config(ws, text: str | None) -> str:
+    """Write (or delete) wiki_config.toml, commit it, and return the commit."""
+    if text is None:
+        _config(ws).unlink()
+    else:
+        _config(ws).write_text(text, encoding="utf-8")
+    git(ws.workspace, "add", "-A", "--", "wiki_config.toml")
+    git(ws.workspace, "commit", "-q", "-m", "settings")
+    return git(ws.workspace, "rev-parse", "HEAD").strip()
+
+
+def _file(terms: str, days: int | None, threshold: float) -> str:
+    record = "" if days is None else "\n" + _RECORD.format(days)
+    return _TERMS.format(terms) + record + _LAST.format(threshold)
+
+
+def _committed(ws) -> str:
+    return git(ws.workspace, "show", "HEAD:wiki_config.toml")
+
+
+@pytest.mark.parametrize("then, now", [(30, 365), (None, 365), (30, None), (30, 30), (None, None)])
+def test_going_back_keeps_the_current_record_settings(history, then, now):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', then, 0.5))
+    _commit_config(ws, _file('"b"', now, 0.9))
+
+    assert revert_mod.config_changes(ws.workspace, point)
+    revert_wiki(ws.workspace, point)
+
+    text = _config(ws).read_text(encoding="utf-8")
+    data = tomllib.loads(text)
+    assert data.get("conversations") == (None if now is None else {"enabled": True, "keep_days": now})
+    assert data["fuera_de_alcance"] == {"terminos": ["a"]} and data["verify"] == {"threshold": 0.5}
+    assert "# the words of the wiki" in text and "# the last section" in text
+    assert ("# The record, " in text) == (now is not None)
+    assert _committed(ws).strip() == text.strip() and dirty_files(ws.workspace) == []
+
+
+@pytest.mark.parametrize("then, now", [(30, 365), (None, 365), (30, None)])
+def test_when_only_the_record_settings_differ_the_configuration_does_not_go_back(history, then, now):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', then, 0.5))
+    current = _file('"a"', now, 0.5)
+    _commit_config(ws, current)
+
+    assert not revert_mod.config_changes(ws.workspace, point)
+    revert_wiki(ws.workspace, point)
+    text = _config(ws).read_text(encoding="utf-8")
+    # A section the point did not have goes to the end of the file; with one, its place is the point's.
+    assert tomllib.loads(text) == tomllib.loads(current) and dirty_files(ws.workspace) == []
+    assert then is None or text == current
+
+
+@pytest.mark.parametrize("current", [
+    "conversations = { enabled = true, keep_days = 365 }\n",
+    "conversations.enabled = true\nconversations.keep_days = 365\n",
+])
+def test_the_record_settings_written_in_another_form_are_kept(history, current):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', 30, 0.5))
+    _commit_config(ws, current)
+    revert_wiki(ws.workspace, point)
+    data = tomllib.loads(_config(ws).read_text(encoding="utf-8"))
+    assert data["conversations"] == {"enabled": True, "keep_days": 365} and data["verify"] == {"threshold": 0.5}
+
+
+def test_with_no_current_config_the_record_stays_off(history):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', 30, 0.5))
+    _commit_config(ws, None)
+    assert revert_mod.config_changes(ws.workspace, point)
+    revert_wiki(ws.workspace, point)
+    assert "conversations" not in tomllib.loads(_config(ws).read_text(encoding="utf-8"))
+    assert dirty_files(ws.workspace) == []
+
+
+def test_a_current_config_that_is_not_toml_is_replaced_without_the_record(history):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', 30, 0.5))
+    _commit_config(ws, "[conversations\nkeep_days = 365\n")
+    assert revert_mod.config_changes(ws.workspace, point)
+    revert_wiki(ws.workspace, point)
+    data = tomllib.loads(_config(ws).read_text(encoding="utf-8"))
+    assert "conversations" not in data and data["verify"] == {"threshold": 0.5}
+    assert dirty_files(ws.workspace) == []
+
+
+@pytest.mark.parametrize("current", [_file('"b"', 365, 0.9), None])
+def test_a_config_of_the_point_that_is_not_toml_is_not_restored(history, current):
+    ws, _ = history
+    point = _commit_config(ws, "[conversations\nkeep_days = 30\n")
+    _commit_config(ws, current or "")
+    if current is None:
+        _commit_config(ws, None)
+    assert not revert_mod.config_changes(ws.workspace, point)
+    revert_wiki(ws.workspace, point)
+    assert (_config(ws).read_text(encoding="utf-8") if _config(ws).exists() else None) == current
+    assert dirty_files(ws.workspace) == []
+
+
+@pytest.mark.parametrize("current", [_file('"b"', 365, 0.9), None])
+def test_a_failed_revert_leaves_the_config_as_it_was(history, monkeypatch, current):
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', 30, 0.5))
+    _commit_config(ws, current)
+
+    def fail(*args):
+        raise RuntimeError("no commit")
+
+    monkeypatch.setattr(revert_mod, "_commit", fail)
+    with pytest.raises(IndexUnavailable):
+        revert_wiki(ws.workspace, point)
+    assert (_config(ws).read_text(encoding="utf-8") if _config(ws).exists() else None) == current
+    assert dirty_files(ws.workspace) == []
+
+
+def test_going_back_again_after_undoing_a_revert_keeps_the_record_settings(history):
+    import tomllib
+
+    ws, _ = history
+    point = _commit_config(ws, _file('"a"', 30, 0.5))
+    latest = _commit_config(ws, _file('"b"', 365, 0.9))
+    for target, term in ((point, "a"), (latest, "b"), (point, "a")):
+        revert_wiki(ws.workspace, target)
+        data = tomllib.loads(_config(ws).read_text(encoding="utf-8"))
+        assert data["conversations"]["keep_days"] == 365 and data["fuera_de_alcance"]["terminos"] == [term]
+        assert dirty_files(ws.workspace) == []

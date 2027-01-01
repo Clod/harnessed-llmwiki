@@ -13,6 +13,7 @@ from config import key_for
 from domain.chat.config import MAX_FRAGMENTS
 from domain.ingestion.ocr import ENGINE_NAMES, ENGINE_NONE
 from domain.modeltest import Check, Report
+from domain.wiki_settings import MAX_KEEP_DAYS
 from services import model_test
 from services import settings as wiki_settings
 from web.deps import BUSY, SEARCHES, get_state, get_templates, page_context
@@ -36,8 +37,9 @@ FIELDS = {
     "min_side_px": "images.min_side_px", "min_bytes": "images.min_bytes",
     "max_per_document": "images.max_per_document",
     "number_tolerance": "verify.number_tolerance",
+    "conversations_enabled": "conversations.enabled", "keep_days": "conversations.keep_days",
 }
-CHECKBOXES = ("condense_question", "vectors_enabled", "ignore", "describe")
+CHECKBOXES = ("condense_question", "vectors_enabled", "ignore", "describe", "conversations_enabled")
 
 MODELS_SAVED = N_("Saved in .env. The models apply from the next question and the next ingestion.")
 # Form field → key of `.env`: the reading model (chat), the ingestion model, the vision
@@ -61,6 +63,7 @@ def error_text(code: str) -> str:
         "not_positive": _("Write a whole number, 1 or more."),
         "not_fragments": _("Write a whole number, from 1 to %(max)s.", max=MAX_FRAGMENTS),
         "negative": _("Write a whole number, 0 or more."),
+        "not_days": _("Write a whole number, from 1 to %(max)s.", max=MAX_KEEP_DAYS),
     }.get(code, _("The value is not valid."))
 
 
@@ -93,7 +96,7 @@ def _context(state: AppState, wiki_id: str, **extra) -> dict:
     context = page_context(state, wiki_id, "", section="settings")
     context.update({"language": language, "defaults": display(defaults), "values": display(current),
                     "errors": {}, "message": None, "models": models_context(state), "searches": SEARCHES,
-                    "max_fragments": MAX_FRAGMENTS, **extra})
+                    "max_fragments": MAX_FRAGMENTS, "max_keep_days": MAX_KEEP_DAYS, **extra})
     return context
 
 

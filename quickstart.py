@@ -194,7 +194,8 @@ def install_demo(demo: str, wiki_home: Path, *, assume_yes: bool) -> Path:
             say("  Keeping the existing demo wiki.")
             return dest
         shutil.rmtree(dest)
-    shutil.copytree(EXAMPLES_DIR / demo, dest)
+    # Not the record of the conversations of the answers API: it holds the questions of real people.
+    shutil.copytree(EXAMPLES_DIR / demo, dest, ignore=shutil.ignore_patterns("conversations.db*"))
     say(f"  Demo wiki ready at {dest}")
     return dest
 

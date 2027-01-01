@@ -157,3 +157,20 @@ def test_the_number_tolerance_is_written_read_and_parsed(wiki):
     assert sw.defaults("en")["verify.number_tolerance"] == 0.05
     values, errors = sw.parse_form({"verify.number_tolerance": "0,02"})
     assert errors == {} and values == {"verify.number_tolerance": 0.02}
+
+
+def test_the_record_of_the_conversations_is_written_read_and_parsed(wiki):
+    values, errors = sw.parse_form({sw.CONVERSATIONS: True, sw.KEEP_DAYS: " 30 "})
+    assert not errors and values == {sw.CONVERSATIONS: True, sw.KEEP_DAYS: 30}
+    assert sw.write_settings(wiki, values) == [sw.CONVERSATIONS, sw.KEEP_DAYS]
+    assert data(wiki)["conversations"] == {"enabled": True, "keep_days": 30}
+    assert sw.current(load_config(wiki))[sw.KEEP_DAYS] == 30
+
+
+def test_the_defaults_of_the_record_stay_absent(wiki):
+    assert sw.write_settings(wiki, {sw.CONVERSATIONS: False, sw.KEEP_DAYS: 90}) == []
+
+
+@pytest.mark.parametrize("value", ["0", "36501", "-2", "1.5", "x"])
+def test_a_term_that_is_not_valid_is_refused(value):
+    assert sw.parse_form({sw.KEEP_DAYS: value})[1] == {sw.KEEP_DAYS: "not_days"}

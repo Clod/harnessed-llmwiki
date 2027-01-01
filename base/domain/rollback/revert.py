@@ -7,6 +7,10 @@ edge cases). The index follows the pages: the snapshot taken at the target
 commit when there is one (byte-exact, instant), else `reindex_from_disk` (the
 floor; it extracts `sources/` again, which needs Java, and LibreOffice for a DOCX).
 
+One part of `wiki_config.toml` does not go back: `[conversations]`, the record of the
+conversations of the answers API, stays as it is now (`_with_current_record`). An old
+`keep_days` would delete conversations, and an old `enabled` would start or stop the record.
+
 Whatever fails, the wiki ends as it began. The reindex route is checked before
 anything changes (`index_route`), and a failure after the checkout puts the
 pages and the index back from a backup taken first.
@@ -19,10 +23,13 @@ import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+
+import tomlkit
 
 from domain.ingestion import extractor
 from domain.ingestion.formats import IMAGE_EXTENSIONS, OFFICE_EXTENSIONS, TEXT_EXTENSIONS
@@ -49,6 +56,8 @@ _TRACKED = ("wiki", ".gitignore", CONFIG, DATASETS, ALIASES)
 # restores, except the ignore rules, which the application writes and no user edits.
 LISTED = ("wiki", CONFIG, DATASETS, ALIASES)
 _KEPT_WHEN_ABSENT = {CONFIG, ALIASES}
+RECORD_SECTION = "conversations"   # the section of CONFIG that does not go back
+_RECORD_HEADER = re.compile(r"\s*\[\s*conversations\s*\]\s*(#.*)?$")
 
 
 class RevertError(RuntimeError):
@@ -122,13 +131,114 @@ def dirty_files(workspace: Path) -> list[str]:
     return sorted(entry[3:] for entry in result.stdout.split("\0") if len(entry) > 3)
 
 
-def config_changes(workspace: Path, target_sha: str) -> bool:
-    """True when going back to `target_sha` changes `wiki_config.toml`.
+def _toml(content: bytes | str | None) -> dict | None:
+    """The data of a configuration file; None when there is none or it is not valid TOML."""
+    if content is None:
+        return None
+    try:
+        return tomllib.loads(content.decode("utf-8") if isinstance(content, bytes) else content)
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return None
 
-    A point that does not hold the file (it predates its tracking) changes nothing.
+
+def _read(path: Path) -> bytes | None:
+    return path.read_bytes() if path.is_file() else None
+
+
+def _split_record(text: str) -> tuple[str, str]:
+    """`text` without the `[conversations]` table, and the table as written: the comments
+    directly above its header, the header and its keys. ("text", "") when no header names it."""
+    lines = text.splitlines(keepends=True)
+
+    def is_header(i: int) -> bool:   # not a line inside a multi-line string or array
+        return lines[i].lstrip().startswith("[") and _toml("".join(lines[:i])) is not None
+
+    start = next((i for i, line in enumerate(lines) if _RECORD_HEADER.match(line) and is_header(i)), None)
+    if start is None:
+        return text, ""
+    end = next((i for i in range(start + 1, len(lines)) if is_header(i)), len(lines))
+    # The blank lines and comments at the end belong to what follows.
+    while end > start + 1 and lines[end - 1].strip()[:1] in ("", "#"):
+        end -= 1
+    while start > 0 and lines[start - 1].lstrip().startswith("#"):
+        start -= 1
+    before, after = lines[:start], lines[end:]
+    if before and not before[-1].strip() and (not after or not after[0].strip()):
+        before = before[:-1]
+    return "".join(before + after), "".join(lines[start:end])
+
+
+def _with_current_record(point: bytes, current: bytes | None) -> bytes | None:
+    """The configuration of a point with the `[conversations]` of the current file: the
+    current one when it has it, none when it has not, or when there is no current file or
+    it is not valid TOML. None when the file of the point is not valid TOML."""
+    wanted, now = _toml(point), _toml(current) or {}
+    if wanted is None:
+        return None
+    wanted.pop(RECORD_SECTION, None)
+    if RECORD_SECTION in now:
+        wanted[RECORD_SECTION] = now[RECORD_SECTION]
+    text = point.decode("utf-8")
+    current_text = current.decode("utf-8") if current is not None and now else ""
+    old, new = _split_record(text)[1], _split_record(current_text)[1]
+    if new and not new.endswith("\n"):
+        new += "\n"
+    if old and new:
+        merged = text.replace(old, new, 1)
+    elif old:
+        merged = _split_record(text)[0]
+    elif new:
+        merged = text.rstrip() + "\n\n" + new if text.strip() else new
+    else:
+        merged = text
+    if _toml(merged) != wanted:   # written as dotted keys, an inline table or subtables
+        doc = tomlkit.parse(text)
+        doc.pop(RECORD_SECTION, None)
+        if RECORD_SECTION in now:
+            doc[RECORD_SECTION] = tomlkit.parse(current_text)[RECORD_SECTION]
+        merged = doc.as_string()
+    return merged.encode("utf-8")
+
+
+def _keep_current_record(workspace: Path, current: bytes | None) -> None:
+    """After the checkout of the configuration of a point, put back the `[conversations]`
+    of `current`, the file before it. A file of the point that is not valid TOML cannot be
+    edited: the current file stays, or its absence."""
+    path = workspace / CONFIG
+    point = path.read_bytes()
+    merged = _with_current_record(point, current)
+    if merged is None:
+        if current is None:
+            _git(workspace, "rm", "-q", "-f", "--", CONFIG)
+            return
+        merged = current
+    if merged != point:
+        path.write_bytes(merged)   # `_commit` stages it
+
+
+def config_changes(workspace: Path, target_sha: str) -> bool:
+    """True when going back to `target_sha` changes `wiki_config.toml` in something other
+    than `[conversations]`.
+
+    A point that does not hold the file (it predates its tracking), or holds one that is
+    not valid TOML, changes nothing.
     """
-    held = _git(workspace, "cat-file", "-e", f"{target_sha}:{CONFIG}", check=False).returncode == 0
-    return held and _git(workspace, "diff", "--quiet", target_sha, "--", CONFIG, check=False).returncode != 0
+    held = subprocess.run(["git", "show", f"{target_sha}:{CONFIG}"], cwd=workspace, capture_output=True)
+    if held.returncode != 0:
+        return False
+    current = _read(Path(workspace) / CONFIG)
+    merged = _with_current_record(held.stdout, current)
+    if merged is None:
+        return False
+    if current is None:
+        return bool(merged.strip())
+    if _toml(current) is None:
+        return True
+
+    def others(content: bytes) -> list[str]:
+        return [line for line in _split_record(content.decode("utf-8"))[0].splitlines() if line.strip()]
+
+    return others(merged) != others(current)
 
 
 _RESOURCE_RE = re.compile(r"""resource:\s*['"]?sources/(.+?)['"]?\s*$""")
@@ -225,6 +335,8 @@ def _undo(workspace: Path, directory: Path, db_replaced: bool) -> None:
         if (directory / name).is_file():
             shutil.copy2(directory / name, workspace / name)
     _git(workspace, "reset", "-q", "--", *_TRACKED, check=False)
+    if not (directory / CONFIG).is_file():
+        (workspace / CONFIG).unlink(missing_ok=True)   # there was none: the checkout made it
     if db_replaced and (directory / "index.db").is_file():
         snapshots.install_db(workspace, directory / "index.db")
 
@@ -237,6 +349,7 @@ def _restore_files(workspace: Path, target_sha: str) -> None:
     `git rm`, the untracked ones (a forced revert) with `git clean`. A point that
     predates the tracking of `datasets/` (it holds no data file) keeps the current
     data files, as a point without `wiki_config.toml` keeps the current one.
+    `[conversations]` keeps its current value (`_keep_current_record`).
     """
     in_target = set(_git(workspace, "ls-tree", "-r", "--name-only", "-z", target_sha, "--",
                          *_TRACKED).stdout.split("\0")) - {""}
@@ -247,10 +360,13 @@ def _restore_files(workspace: Path, target_sha: str) -> None:
     for i in range(0, len(extra), 200):
         _git(workspace, "rm", "-q", "-f", "--", *extra[i:i + 200])
     _git(workspace, "clean", "-fdq", "--", "wiki", *([] if keeps_datasets else [DATASETS]))
+    config = _read(workspace / CONFIG)
     present = [name for name in _TRACKED
                if any(f == name or f.startswith(f"{name}/") for f in in_target)]
     if present:
         _git(workspace, "checkout", target_sha, "--", *present)
+    if CONFIG in in_target:
+        _keep_current_record(workspace, config)
 
 
 def _count_pages(workspace: Path) -> int:

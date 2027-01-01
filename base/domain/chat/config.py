@@ -32,8 +32,10 @@ from domain.prompts import load_prompt
 
 # Single source of truth for reading [wiki].language from wiki_config.toml.
 from domain.wiki_settings import (
+    ConversationsConfig,
     ImagesConfig,
     VectorsConfig,
+    conversations_config_from,
     images_config_from,
     load_wiki_language,
     vectors_config_from,
@@ -138,6 +140,8 @@ class WikiAssistantConfig:
     number_tolerance: float = DEFAULT_NUMBER_TOLERANCE
     # The vectors of the fragments and the search the chat starts with (`[vectors]`).
     vectors: VectorsConfig = field(default_factory=VectorsConfig)
+    # The record of the conversations of the answers API (`[conversations]`).
+    conversations: ConversationsConfig = field(default_factory=ConversationsConfig)
 
 
 # ── CONFIG LOADER ─────────────────────────────────────────────────────────────
@@ -278,4 +282,5 @@ def load_config(wiki_path: Path) -> WikiAssistantConfig:
         images=images_config_from(data.get("images")),
         number_tolerance=number_tolerance,
         vectors=vectors_config_from(data.get("vectors")),
+        conversations=conversations_config_from(data.get("conversations")),
     )

@@ -180,3 +180,12 @@ suggested_prompts = [
 # threshold = 0.5
 # candidates = 5
 # number_tolerance = 0.05
+
+# ── Conversations of the answers API ─────────────────────────────────────────
+# When enabled, the answers API (scripts/api_server.py) saves each question and its
+# answer in .llmwiki/conversations.db, and History shows them. The conversations of
+# the web interface are not saved. The questions can hold personal data.
+# The answers API reads this section when it starts.
+# [conversations]
+# enabled = false     # true saves the conversations
+# keep_days = 90      # a conversation is deleted this many days after its last message

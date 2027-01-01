@@ -7,7 +7,8 @@ The keys the Configuración screen edits, named `section.key`:
     `source_fragments`;
   - `[vectors] enabled`, `search`;
   - `[verify] threshold`, `candidates`, `number_tolerance`;
-  - `[images] ignore`, `describe`, `min_side_px`, `min_bytes`, `max_per_document`.
+  - `[images] ignore`, `describe`, `min_side_px`, `min_bytes`, `max_per_document`;
+  - `[conversations] enabled`, `keep_days`.
 
 `[wiki] language` is never written here: changing it needs a reindex. The vocabulary
 lists are edited by `config_writer`.
@@ -40,10 +41,12 @@ from domain.chat.config import (
 from domain.i18n import get_locale
 from domain.prompts import load_prompt
 from domain.wiki_settings import (
+    DEFAULT_KEEP_DAYS,
     DEFAULT_MAX_PER_DOCUMENT,
     DEFAULT_MIN_BYTES,
     DEFAULT_MIN_SIDE_PX,
     LEXICAL,
+    MAX_KEEP_DAYS,
     SEARCH_MODES,
     load_wiki_language,
 )
@@ -64,11 +67,14 @@ MIN_SIDE_PX = "images.min_side_px"
 MIN_BYTES = "images.min_bytes"
 MAX_PER_DOCUMENT = "images.max_per_document"
 NUMBER_TOLERANCE = "verify.number_tolerance"
+CONVERSATIONS = "conversations.enabled"
+KEEP_DAYS = "conversations.keep_days"
 
 KEYS = (SYSTEM_PROMPT, SUGGESTED_PROMPTS, MIN_COVERAGE, CONDENSE, WIKI_FRAGMENTS,
         SOURCE_FRAGMENTS, VECTORS, SEARCH, THRESHOLD, CANDIDATES,
-        NUMBER_TOLERANCE, IGNORE, DESCRIBE, MIN_SIDE_PX, MIN_BYTES, MAX_PER_DOCUMENT)
-_BOOLEANS = (CONDENSE, VECTORS, IGNORE, DESCRIBE)
+        NUMBER_TOLERANCE, IGNORE, DESCRIBE, MIN_SIDE_PX, MIN_BYTES, MAX_PER_DOCUMENT,
+        CONVERSATIONS, KEEP_DAYS)
+_BOOLEANS = (CONDENSE, VECTORS, IGNORE, DESCRIBE, CONVERSATIONS)
 _FRACTIONS = (MIN_COVERAGE, THRESHOLD, NUMBER_TOLERANCE)
 _COUNTS = (MIN_SIDE_PX, MIN_BYTES)   # whole numbers, 0 or more
 _FRAGMENTS = (WIKI_FRAGMENTS, SOURCE_FRAGMENTS)   # whole numbers, 1 to MAX_FRAGMENTS
@@ -78,7 +84,7 @@ class SettingsError(Exception):
     """Values refused before the file is written.
 
     `errors` maps each refused key to a code: "empty", "not_a_number", "out_of_range",
-    "not_positive", "negative", "not_fragments" or "unknown". The web layer turns the code into a message.
+    "not_positive", "negative", "not_fragments", "not_days" or "unknown". The web layer turns the code into a message.
     """
 
     def __init__(self, errors: dict[str, str]) -> None:
@@ -98,6 +104,7 @@ def defaults(language: str) -> dict:
         IGNORE: True, DESCRIBE: False, MIN_SIDE_PX: DEFAULT_MIN_SIDE_PX, MIN_BYTES: DEFAULT_MIN_BYTES,
         MAX_PER_DOCUMENT: DEFAULT_MAX_PER_DOCUMENT,
         NUMBER_TOLERANCE: DEFAULT_NUMBER_TOLERANCE,
+        CONVERSATIONS: False, KEEP_DAYS: DEFAULT_KEEP_DAYS,
     }
 
 
@@ -112,6 +119,7 @@ def current(config: WikiAssistantConfig) -> dict:
         IGNORE: config.images.ignore, DESCRIBE: config.images.describe, MIN_SIDE_PX: config.images.min_side_px,
         MIN_BYTES: config.images.min_bytes, MAX_PER_DOCUMENT: config.images.max_per_document,
         NUMBER_TOLERANCE: config.number_tolerance,
+        CONVERSATIONS: config.conversations.enabled, KEEP_DAYS: config.conversations.keep_days,
     }
 
 
@@ -135,6 +143,9 @@ def _error(key: str, value) -> str | None:
         return None if valid else "not_fragments"
     if key == SEARCH:
         return None if value in SEARCH_MODES else "unknown"
+    if key == KEEP_DAYS:
+        valid = isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_KEEP_DAYS
+        return None if valid else "not_days"
     if key in _COUNTS:
         return None if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else "negative"
     return "unknown"
@@ -163,12 +174,13 @@ def parse_form(raw: dict) -> tuple[dict, dict[str, str]]:
                 values[key] = float(str(value).strip().replace(",", "."))
             except ValueError:
                 errors[key] = "not_a_number"
-        elif key in (CANDIDATES, MAX_PER_DOCUMENT, *_COUNTS, *_FRAGMENTS):
+        elif key in (CANDIDATES, MAX_PER_DOCUMENT, KEEP_DAYS, *_COUNTS, *_FRAGMENTS):
             try:
                 values[key] = int(str(value).strip())
             except ValueError:
                 errors[key] = ("negative" if key in _COUNTS else
-                               "not_fragments" if key in _FRAGMENTS else "not_positive")
+                               "not_fragments" if key in _FRAGMENTS else
+                               "not_days" if key == KEEP_DAYS else "not_positive")
         else:
             values[key] = value
     return values, {**validate(values), **errors}

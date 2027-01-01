@@ -9,10 +9,14 @@ sign-in, and publishing its port would expose the editing of the wiki. `create_a
 it, and `scripts/api_server.py` serves it. Guide: docs/api_server.md.
 
 Two routes: `POST /v1/answers` and `GET /v1/health`. Every request except `health` carries
-the key. The conversations live in memory and are lost on restart. An error is
-`{"error": {"code", "message"}}`.
+the key. An error is `{"error": {"code", "message"}}`.
 
-The INFO log has routes, statuses, times and token counts, and no question, answer or key.
+The conversations live in memory and are lost on restart, unless the wiki has the record
+enabled (`[conversations] enabled`): then `web/conversation_log.py` writes each answered
+question to disk before the answer goes out, and a conversation continues after a restart.
+
+The INFO log has routes, statuses, times and token counts, and no question, answer, user
+code or key.
 DEBUG adds the traceback of a failed turn, which can quote the text of the request. The
 warnings of `base/` for a failed search quote the question at any level.
 """
@@ -20,16 +24,21 @@ warnings of `base/` for a failed search quote the question at any level.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hmac
 import logging
 import math
 import re
+import sqlite3
 import time
+import tomllib
 import traceback
 import uuid
 from collections import OrderedDict, deque
-from collections.abc import Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Coroutine
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -48,13 +57,15 @@ from domain.chat.postprocess import without_wiki_references
 from domain.chat.refusal import RefusalCause, for_client
 from domain.datasets.source import LocalMarkdownSource
 from domain.prompts import load_prompt
-from domain.tools import retrieval
+from domain.tools import git_ops, retrieval
 from domain.vectors.embedder import Embedder
 from domain.verify.models import ContextPassage
-from domain.wiki_settings import LEXICAL, search_mode
+from domain.wiki_settings import LEXICAL, read_conversations_config, search_mode
 from services import chat as chat_service
 from services.wiki import Wiki, read_page
+from web.conversation_log import ConversationLog, LogError, TurnRecord
 from web.render import page_title
+from web.routes.audit import roster_topics
 from web.settings import WebSettings
 from web.state import AgentsFactory, AppState, LLMNotConfigured, Message, OpenWiki
 
@@ -66,6 +77,8 @@ DEFAULT_RATE = 60              # questions per window
 RATE_WINDOW = 60.0             # seconds
 MAX_QUESTION_CHARS = 4000
 MAX_CONVERSATIONS = 1000
+MAX_USER_CHARS = 200
+PURGE_INTERVAL = 86400.0       # seconds between two deletions of the expired conversations
 ANSWERS_PATH = "/v1/answers"
 HEALTH_PATH = "/v1/health"
 
@@ -170,10 +183,12 @@ class Guard:
 
 @dataclass
 class Conversation:
-    """The messages of one conversation; `busy` while a question of it is being answered."""
+    """The messages of one conversation; `busy` while a question of it is being answered.
+    `user` is the user code it started with."""
 
     messages: list[Message] = field(default_factory=list)
     busy: bool = False
+    user: str | None = None
 
 
 class Conversations:
@@ -206,6 +221,151 @@ class Conversations:
             del self._all[oldest]
 
 
+class ConversationNotFound(Exception):
+    """No conversation has that id for that user code: the two cases are not told apart."""
+
+
+class ConversationBusy(Exception):
+    """The conversation has a question in progress."""
+
+
+@dataclass
+class OpenTurn:
+    """A question accepted for a conversation, until `close` of its store."""
+
+    conversation_id: str
+    user: str | None
+    new: bool
+    history: list[Message]                     # the earlier messages of the conversation
+    conversation: Conversation | None = None   # in memory
+    commit: str | None = None                  # of the wiki, when the question came
+
+
+class MemoryStore:
+    """The conversations of an API whose record is disabled."""
+
+    def __init__(self, conversations: Conversations) -> None:
+        self.conversations = conversations
+
+    async def open(self, conversation_id: str | None, user: str | None) -> OpenTurn:
+        # No `await` here: a second request finds the conversation busy.
+        if conversation_id is None:
+            new, conversation_id, conversation = True, uuid.uuid4().hex, Conversation(user=user)
+        else:
+            new, found = False, self.conversations.get(conversation_id)
+            if found is None or found.user != user:
+                raise ConversationNotFound
+            conversation = found
+        if conversation.busy:
+            raise ConversationBusy
+        conversation.busy = True
+        return OpenTurn(conversation_id, user, new, list(conversation.messages), conversation)
+
+    async def keep(self, turn: OpenTurn, question: Message, answer: Message, payload: dict[str, Any],
+                   state: AppState) -> bool:
+        conversation = turn.conversation
+        assert conversation is not None   # `open` of this store sets it
+        # The question enters the conversation only with its answer.
+        conversation.messages += [question, answer]
+        self.conversations.keep(turn.conversation_id, conversation)
+        return False
+
+    def close(self, turn: OpenTurn) -> None:
+        assert turn.conversation is not None
+        turn.conversation.busy = False
+
+
+class RecordedStore:
+    """The conversations of an API whose record is enabled: the file is the only copy.
+    Memory holds the ids with a question in progress."""
+
+    def __init__(self, wiki: Wiki, log: ConversationLog, keep_days: int, now: Callable[[], datetime]) -> None:
+        self.wiki = wiki
+        self.log = log
+        self.keep_days = keep_days
+        self.now = now
+        self.busy: set[str] = set()
+
+    def _cutoff(self) -> datetime:
+        return self.now() - timedelta(days=self.keep_days)
+
+    def _commit(self) -> str | None:
+        # Only the repository of the wiki itself: git would also find one that holds its folder.
+        return git_ops.head_sha(self.wiki.path) if (self.wiki.path / ".git").exists() else None
+
+    async def open(self, conversation_id: str | None, user: str | None) -> OpenTurn:
+        new = conversation_id is None
+        if conversation_id is None:
+            conversation_id = uuid.uuid4().hex
+        # The user code of a conversation never changes, so it is read before the test of
+        # `busy`: another code must not learn that the conversation is busy, nor mark it so.
+        elif await asyncio.to_thread(self.log.owner, conversation_id, self._cutoff()) != (user,):
+            raise ConversationNotFound
+        if conversation_id in self.busy:
+            raise ConversationBusy
+        # No `await` between the test above and this line: a second request finds it busy.
+        self.busy.add(conversation_id)
+        try:
+            history: list[Message] | None = []
+            if not new:
+                history = await asyncio.to_thread(self.log.history, conversation_id)
+                if history is None:
+                    raise ConversationNotFound   # deleted since the owner was read
+            commit = await asyncio.to_thread(self._commit)
+        except BaseException:
+            self.busy.discard(conversation_id)
+            raise
+        return OpenTurn(conversation_id, user, new, history, commit=commit)
+
+    def _write(self, turn: OpenTurn, question: Message, answer: Message, payload: dict[str, Any],
+               model: str) -> bool:
+        # The roster as it is now: the audit of a question that named no topic shows it, and
+        # a later roster can hold topics that did not exist.
+        unnamed = any(step["node"] == "Q_IN_ROSTER" and not step["attributes"].get("matched")
+                      for step in answer.path)
+        record = TurnRecord(
+            question=question.content, answer=payload["answer"], message=answer,
+            refusal_cause=payload["refusal"]["cause"] if payload["refusal"] else None,
+            sources=payload["sources"], unsupported_figures=payload["unsupported_figures"],
+            model=model, version=_version(), wiki_commit=turn.commit,
+            topics=roster_topics(self.wiki) if unnamed else None)
+        return self.log.add_turn(turn.conversation_id, turn.user, record, new=turn.new, now=self.now())
+
+    async def keep(self, turn: OpenTurn, question: Message, answer: Message, payload: dict[str, Any],
+                   state: AppState) -> bool:
+        """Write the question and its answer; False when they are not in the record."""
+        try:
+            return await asyncio.to_thread(self._write, turn, question, answer, payload,
+                                           state.settings.llm_model)
+        except Exception as exc:  # noqa: BLE001 — the answer goes out all the same
+            # The message of an error of another type can quote the question or the code.
+            detail = f": {exc}" if isinstance(exc, (sqlite3.OperationalError, OSError, LogError)) else ""
+            logger.error("the turn was not recorded: %s%s", type(exc).__name__, detail)
+            return False
+
+    def close(self, turn: OpenTurn) -> None:
+        self.busy.discard(turn.conversation_id)
+
+    def purge(self) -> None:
+        count = self.log.purge(self._cutoff(), keep=tuple(self.busy))
+        if count:
+            logger.info("deleted %d expired conversation(s)", count)
+
+    async def purge_daily(self) -> None:
+        while True:
+            await asyncio.sleep(PURGE_INTERVAL)
+            try:
+                await asyncio.to_thread(self.purge)
+            except Exception as exc:  # noqa: BLE001 — tried again the next day
+                logger.error("the expired conversations could not be deleted: %s: %s", type(exc).__name__, exc)
+
+
+def _version() -> str:
+    """The version of LLM Wiki, read from `pyproject.toml`."""
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+
+
 # ── The request and the answer ───────────────────────────────────────────────
 
 class Question(BaseModel):
@@ -215,12 +375,22 @@ class Question(BaseModel):
 
     question: str = Field(max_length=MAX_QUESTION_CHARS)
     conversation_id: str | None = None
+    # The code of the user of the chatbot, chosen by the company. It does not reach the
+    # model or the log.
+    user: str | None = Field(default=None, min_length=1, max_length=MAX_USER_CHARS)
 
     @field_validator("question")
     @classmethod
     def _not_blank(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("the question is blank")
+        return value
+
+    @field_validator("user")
+    @classmethod
+    def _code_not_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("the user code is blank")
         return value
 
 
@@ -379,8 +549,11 @@ def _log_failure(exc: Exception) -> None:
 
 def create_api(wiki: Wiki, *, key: str, settings: WebSettings | None = None, rate: int = DEFAULT_RATE,
                agents_factory: AgentsFactory | None = None, embedder: Embedder | None = None,
-               clock: Callable[[], float] = time.monotonic) -> FastAPI:
-    """Build the API of one wiki, with its own empty conversations.
+               clock: Callable[[], float] = time.monotonic,
+               now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> FastAPI:
+    """Build the API of one wiki, with its own empty conversations, or with the recorded
+    ones when the wiki has the record enabled. The expired ones are deleted here and then
+    once a day.
 
     Args:
         wiki: The open wiki.
@@ -390,16 +563,39 @@ def create_api(wiki: Wiki, *, key: str, settings: WebSettings | None = None, rat
         agents_factory: Builds the chat agents; a test passes simulated ones.
         embedder: The embedding model of the vector search; the local one by default.
         clock: The seconds that the rate limit reads; a test passes its own.
+        now: The date and time of the record; a test passes its own.
 
     Raises:
-        ValueError: `key` is blank.
+        ValueError: `key` is blank, a value of `[conversations]` is not valid, or the record
+            is enabled and its file cannot be used.
     """
     if not key.strip():
         raise ValueError(f"the API needs a key: set {KEY_VARIABLE}")
-    app = FastAPI(title="llmwiki-api", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+    recording = read_conversations_config(wiki.path)
+    conversations = Conversations()
+    store: MemoryStore | RecordedStore = MemoryStore(conversations)
+    if recording.enabled:
+        store = RecordedStore(wiki, ConversationLog(wiki.path), recording.keep_days, now)
+        try:
+            store.log.check()
+            store.purge()
+        except (LogError, sqlite3.Error, OSError) as exc:
+            raise ValueError(f"the record of the conversations cannot be used: {exc}") from exc
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        purging = asyncio.create_task(store.purge_daily()) if isinstance(store, RecordedStore) else None
+        try:
+            yield
+        finally:
+            if purging is not None:
+                purging.cancel()
+                await asyncio.gather(purging, return_exceptions=True)
+
+    app = FastAPI(title="llmwiki-api", docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False,
+                  lifespan=lifespan)
     state = AppState(settings or WebSettings.from_env(), agents_factory, None, embedder)
     entry = OpenWiki(wiki=wiki)
-    conversations = Conversations()
     app.state.web = state
     app.state.conversations = conversations
     app.add_middleware(Guard, key=key.strip(), limit=RateLimit(rate, clock))
@@ -419,29 +615,27 @@ def create_api(wiki: Wiki, *, key: str, settings: WebSettings | None = None, rat
 
     @app.post(ANSWERS_PATH)
     async def answers(body: Question, request: Request) -> JSONResponse:
-        if body.conversation_id is None:
-            conversation_id, conversation = uuid.uuid4().hex, Conversation()
-        else:
-            conversation_id = body.conversation_id
-            found = conversations.get(conversation_id)
-            if found is None:
-                return _error(404, "conversation_not_found", "That conversation does not exist.")
-            conversation = found
-        if conversation.busy:
+        try:
+            turn = await store.open(body.conversation_id, body.user)
+        except ConversationNotFound:
+            return _error(404, "conversation_not_found", "That conversation does not exist.")
+        except ConversationBusy:
             return _error(409, "conversation_busy", "That conversation has a question in progress.")
-        # No `await` between the test above and this line: a second request finds it busy.
-        conversation.busy = True
+        except Exception as exc:  # noqa: BLE001 — a conversation is not continued without its history
+            if isinstance(exc, LogError):
+                logger.error("the record of the conversations cannot be read: %s", exc)
+            else:
+                _log_failure(exc)
+            return _error(500, "internal_error", "The server could not answer. Its log has the detail.")
         try:
             question = Message("user", body.question)
-            history = [*conversation.messages, question]
-            result = await _unless_gone(request, _turn(state, entry, history, conversation_id))
-            payload = _payload(wiki, conversation_id, result)
+            history = [*turn.history, question]
+            result = await _unless_gone(request, _turn(state, entry, history, turn.conversation_id))
+            payload = _payload(wiki, turn.conversation_id, result)
             answer = Message("assistant", result.answer, chat_service.PRE_RETRIEVAL, result.context,
                              result.raw_answer, result.path, result.input_tokens, result.output_tokens,
                              result.figures, retrieved=result.retrieved, citations=result.citations)
-            # The question enters the conversation only with its answer.
-            conversation.messages += [question, answer]
-            conversations.keep(conversation_id, conversation)
+            payload["recorded"] = await store.keep(turn, question, answer, payload, state)
         except ClientGone:
             logger.info("the client disconnected: the turn was cancelled")
             return _error(499, "client_closed", "The client closed the connection.")   # nobody reads it
@@ -455,7 +649,7 @@ def create_api(wiki: Wiki, *, key: str, settings: WebSettings | None = None, rat
             _log_failure(exc)
             return _error(500, "internal_error", "The server could not answer. Its log has the detail.")
         finally:
-            conversation.busy = False
+            store.close(turn)
         logger.info("answered: %s, %d input and %d output tokens",
                     "refusal " + payload["refusal"]["cause"] if payload["refusal"] else "answer",
                     result.input_tokens, result.output_tokens)

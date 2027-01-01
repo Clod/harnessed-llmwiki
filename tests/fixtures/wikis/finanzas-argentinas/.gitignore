@@ -8,6 +8,8 @@
 .llmwiki/traces/
 .llmwiki/*.db-wal
 .llmwiki/*.db-shm
+# The conversations of the answers API hold the questions of real people.
+.llmwiki/conversations.db*
 
 .DS_Store
 *.pyc

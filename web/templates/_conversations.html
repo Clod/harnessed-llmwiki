@@ -1,0 +1,65 @@
+{# The section of History with the conversations of the answers API (`web/routes/conversations.py`). #}
+<section class="panel conversations" id="conversations" aria-labelledby="h-conversations">
+  <div class="panel-head"><h2 id="h-conversations">{{ _("API conversations") }}</h2></div>
+  <div class="panel-body">
+    {% if conversations.config_error %}<p class="warn" role="alert">{{ _("The answers API will not start with this configuration: %(error)s", error=conversations.config_error) }}</p>{% endif %}
+    {% if conversations.error %}
+    <p class="warn" role="alert">{{ _("The conversations could not be read. The log of the server has the reason.") }}</p>
+    {% elif not conversations.stored %}
+    <p class="empty-row">{{ _("No conversation has been recorded yet.") }}</p>
+    {% else %}
+    {% if not conversations.enabled %}<p class="notice">{{ _("The record is disabled. What it holds is kept until it is deleted here.") }}</p>{% endif %}
+    {% set f = conversations.filters %}
+    <form method="post" action="/w/{{ wiki_id }}/conversations#conversations" class="conversation-filters">
+      <label>{{ _("User code") }} <input class="field" type="text" name="user" value="{{ f.user }}" title="{{ _('The exact code that the chatbot sent') }}"></label>
+      <label>{{ _("Text") }} <input class="field" type="text" name="text" value="{{ f.text }}" title="{{ _('A text of a question or of an answer') }}"></label>
+      <label>{{ _("From") }} <input class="field" type="date" name="from" value="{{ f.date_from or '' }}"></label>
+      <label>{{ _("To") }} <input class="field" type="date" name="to" value="{{ f.date_to or '' }}"></label>
+      <div class="conversation-actions">
+        <button class="btn btn-primary">{{ _("Filter") }}</button>
+        <a class="btn" href="/w/{{ wiki_id }}/history#conversations">{{ _("Remove the filters") }}</a>
+        <button class="btn" formaction="/w/{{ wiki_id }}/conversations.csv" title="{{ _('One row per answer, for a spreadsheet') }}">{{ _("Download CSV") }}</button>
+        <button class="btn" formaction="/w/{{ wiki_id }}/conversations.jsonl" title="{{ _('One line per answer, with the whole record') }}">{{ _("Download JSON Lines") }}</button>
+      </div>
+    </form>
+    <p class="muted">{% trans count=conversations.total %}{{ count }} conversation{% pluralize %}{{ count }} conversations{% endtrans %}</p>
+    {% if conversations.code_total %}
+    <form class="conversation-code" hx-post="/w/{{ wiki_id }}/conversations/by-code/confirm" hx-target="#confirm-code" hx-swap="innerHTML">
+      <input type="hidden" name="user" value="{{ f.user }}">
+      <button class="btn btn-danger-quiet">{{ _("Delete all the conversations of this code") }}</button>
+    </form>
+    <div id="confirm-code"></div>
+    {% endif %}
+    {% if conversations.rows %}
+    <div class="conversation-scroll">
+    <table class="conversation-list">
+      <thead><tr><th>{{ _("Last message") }}</th><th>{{ _("User code") }}</th><th>{{ _("First question") }}</th><th>{{ _("Answers") }}</th><th>{{ _("Refusals") }}</th><th>{{ _("Figures without support") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% for c in conversations.rows %}
+        <tr>
+          <td class="when">{{ conversations.local_time(c.last_at) }}</td>
+          <td class="code">{% if c.user is none %}<span class="muted">{{ _("no code") }}</span>{% else %}{{ c.user }}{% endif %}</td>
+          <td><a href="/w/{{ wiki_id }}/conversations/{{ c.id | urlencode }}">{{ c.question }}</a></td>
+          <td>{{ c.answers }}</td>
+          <td>{{ c.refusals }}</td>
+          <td>{{ c.unsupported_figures }}</td>
+          <td><button class="btn btn-sm" type="button" hx-get="/w/{{ wiki_id }}/conversations/{{ c.id | urlencode }}/confirm" hx-target="#confirm-row-{{ loop.index }}" hx-swap="innerHTML">{{ _("Delete") }}</button>
+            <div id="confirm-row-{{ loop.index }}"></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if conversations.pages > 1 %}
+    <form method="post" action="/w/{{ wiki_id }}/conversations#conversations" class="conversation-pages">
+      <input type="hidden" name="user" value="{{ f.user }}"><input type="hidden" name="text" value="{{ f.text }}">
+      <input type="hidden" name="from" value="{{ f.date_from or '' }}"><input type="hidden" name="to" value="{{ f.date_to or '' }}">
+      <button class="btn btn-sm" name="page" value="{{ conversations.page - 1 }}"{% if conversations.page == 1 %} disabled{% endif %}>{{ _("Previous") }}</button>
+      <span>{{ _("Page %(page)s of %(pages)s", page=conversations.page, pages=conversations.pages) }}</span>
+      <button class="btn btn-sm" name="page" value="{{ conversations.page + 1 }}"{% if conversations.page == conversations.pages %} disabled{% endif %}>{{ _("Next") }}</button>
+    </form>
+    {% endif %}
+    {% else %}<p class="empty-row">{{ _("No conversation matches the filters.") }}</p>{% endif %}
+    {% endif %}
+  </div>
+</section>
