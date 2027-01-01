@@ -22,7 +22,7 @@ that holds the answer. The answer can cite a page that does not support it.
 harnessed-llmwiki is a proof of concept of the LLM-Wiki pattern (Karpathy, 2026). A model
 compiles the documents once into a wiki: a set of linked pages, each page with its sources. A
 chat then answers from the wiki pages and from the documents. The checks around the model run as
-the steps of two workflows, one before the call to the model and one after it. Each step is a
+the steps of workflows, before and after the calls to the model. Each step is a
 Python function, so a project that adopts the code rewrites a step, removes it or adds its own.
 
 The report measures the search. On 44 questions over three example wikis, it counts how often a
@@ -121,16 +121,21 @@ SQLite stores the fragments of the pages and of the original documents.
 ### 4.2 The chat turn as workflows
 
 The chat runs five workflows, written with pydantic-graph ([workflow nodes](workflow_nodes.md)).
-Each mode of the chat has an input workflow, which checks the question before any model call,
-and an output workflow, which checks the answer. The pre-retrieval mode has a third workflow,
-the model workflow, which calls the model. Each step is a node with an identifier, and the
-catalog of nodes is one Python file (`base/domain/chat/workflow/catalog.py`).
+The pre-retrieval mode and the agent mode each have an input workflow and an output workflow. The
+input workflow checks the question before the call that writes the answer. The output workflow
+checks the answer. The pre-retrieval mode has a third workflow, the model workflow, which calls
+the model. A third mode of the chat, *No verification*, runs no workflow and no check. Each step
+is a node with an identifier, and the catalog of nodes is one Python file
+(`base/domain/chat/workflow/catalog.py`).
 
 | Workflow | Nodes, pre-retrieval mode | Nodes, agent mode |
 | --- | ---: | ---: |
 | Input | 39 | 9 |
 | Model | 2 checks around the calls to the model | the agent, outside the workflows |
-| Output | 14 | 7 |
+| Output | 17 | 7 |
+
+The table counts the nodes of the catalog that each workflow declares, as [workflow
+nodes](workflow_nodes.md) lists them. The calls to the model are not counted.
 
 The diagrams of [`workflow_diagrams.md`](workflow_diagrams.md) are generated from the same
 graphs. A test fails when a diagram and its graph differ
@@ -139,26 +144,31 @@ record with its identifier, so the trace of a turn is its path through the workf
 
 ### 4.3 The two modes
 
-The two modes differ in who searches. In the pre-retrieval mode, the code searches before it
-calls the model. In the agent mode, the model searches with four tools: `search_wiki_fts`,
-`read_wiki_page`, `search_source_chunks` and `query_dataset`.
+The two modes with workflows differ in who searches. In the pre-retrieval mode, the code searches
+before it calls the model. In the agent mode, the model searches with tools: `search_wiki_fts`,
+`read_wiki_page`, `search_source_chunks` and, for the data tables, `query_dataset`. A tool domain
+that a wiki enables can add tools or replace `query_dataset`.
 
 **Pre-retrieval.** The input workflow checks that the question names a topic of the wiki: the
 title of a concept page, a topic of a page, an alias or a dataset. The demo of the fairy-tale
-wiki asks «What is the capital of France?». The question names no topic of the wiki, so the
-input workflow ends in the refusal R_NOT_IN_ROSTER and calls no model.
+wiki asks «What is the capital of France?». The question names no topic of the wiki. With the
+search by keywords, which is the default, the input workflow ends in the refusal R_NOT_IN_ROSTER
+and calls no model. With the vector search or the hybrid search, the code searches anyway, and
+the model decides whether the fragments answer.
 
-When the question names a topic, the code searches 6 fragments of the wiki pages and 4 fragments
-of the original documents. The model workflow gives the model the wiki pages first. It calls the
-model a second time with the fragments of the original documents when the answer is not in the
-pages.
+When the question names a topic, the code searches the wiki pages. The model workflow gives the
+model 6 fragments of the pages by default. When the answer holds the fixed refusal sentence, the
+code searches the original documents. With fragments, it calls the model a second time, with 4 of
+them by default. When the first search finds no wiki page, the code searches the original
+documents before the first call.
 
 **Agent with evidence check.** The input workflow checks only the history and the blacklist of
 the wiki. The model then calls the tools as it decides. When no tool returned evidence, the
 output workflow adds a warning to the answer (T_NO_EVIDENCE_WARNING).
 
-The pre-retrieval mode refuses more questions than the agent mode: a question that names no
-topic of the wiki is refused even when a search would find a fragment. The
+The pre-retrieval mode refuses more questions than the agent mode. With the search by keywords,
+a question that names no topic of the wiki can be refused even when a search would find a
+fragment. A question about the whole wiki, or asked with a page open, needs no topic. The
 [reference](reference.md#who-goes-looking-the-mode-selector) describes that trade.
 
 ### 4.4 Adapting the checks
@@ -237,7 +247,7 @@ of the checks have thresholds that nobody measured:
 - **`[pre_retrieval] min_coverage`**, default 0.2 (`base/domain/chat/config.py`). When the
   pre-retrieval mode answers from the original documents, the code counts the fraction of the
   content words of the answer that the fragments contain. An answer below the threshold becomes a
-  refusal.
+  refusal. The sentence verifier, when installed and enabled, replaces this check.
 - **`[verify] threshold`**, default 0.5 (`DEFAULT_VERIFY_THRESHOLD`,
   `base/domain/chat/config.py`). The interface marks a sentence as unsupported when the NLI
   probability is below the threshold. No one has compared the marks of the verifier with the
@@ -271,8 +281,9 @@ The limits below concern the system. Section 5 gives the limits of the measureme
   `base/domain/lint/checks.py`).
 - **The vector search compares the question with every vector.** The comparison takes 18 ms with
   20,000 fragments and 105 ms with 100,000, measured on one Mac. No model reorders the results.
-- **One user on one machine.** A workspace is a folder on one machine, and the chat never
-  searches the web.
+- **One machine and no user accounts.** A workspace is a folder on one machine. The web interface
+  has no sign-in. The [answers API](api_server.md) serves the users of a chatbot with one key,
+  without permissions per page. The chat never searches the web.
 
 **Future work.** The roadmap and the
 [reference](reference.md#how-it-differs-from-classic-rag) record three directions, none of them
@@ -280,7 +291,8 @@ built:
 
 - **A citation per sentence in the agent mode.** In the pre-retrieval mode, the model writes the
   number of the fragment of each sentence (`base/domain/chat/citations.py`). In the agent mode,
-  the verifier compares each sentence with the passages after the answer is written.
+  the sentence verifier, when installed and enabled, compares each sentence with the passages
+  after the answer is written.
 - **Marks of stale pages along the links between pages.** The table of links between pages
   already exists in the database (`document_references`).
 - **A search for a larger wiki.** The search would need three parts that this project does not
