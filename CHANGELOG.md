@@ -67,6 +67,11 @@ contract. See [`RELEASING.md`](RELEASING.md) for the process.
   check, of "Accept again" and of the suggested prompts. Two errors that appeared in Spanish in
   the English interface are now translated.
 
+### Removed
+
+- **The script that records the demo videos** (`scripts/record_demo.py`). Only the maintainer of
+  the project used it. The READMEs keep the links to the videos and the screenshots.
+
 ## [0.9.2] - 2026-12-30
 
 ### Fixed

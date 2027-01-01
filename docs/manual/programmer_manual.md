@@ -373,8 +373,7 @@ llmwiki/
 │   ├── wiki_revert.py                  # Go back to an earlier point of a wiki (command line)
 │   ├── capture_ingestion_walkthrough.py
 │   │                                   #   regenerate the figures of the two walkthroughs
-│   ├── capture_user_manual.py          # the screenshots of the user manual, in English or Spanish (--lang)
-│   └── record_demo.py                  # the two README demo videos and the README screenshots (web)
+│   └── capture_user_manual.py          # the screenshots of the user manual, in English or Spanish (--lang)
 ├── tests/
 │   ├── conftest.py                     # fixture registration
 │   ├── helpers/{fake_llm.py,workspace.py,golden.py}

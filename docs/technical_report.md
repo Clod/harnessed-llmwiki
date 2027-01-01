@@ -146,8 +146,7 @@ calls the model. In the agent mode, the model searches with four tools: `search_
 **Pre-retrieval.** The input workflow checks that the question names a topic of the wiki: the
 title of a concept page, a topic of a page, an alias or a dataset. The demo of the fairy-tale
 wiki asks «What is the capital of France?». The question names no topic of the wiki, so the
-input workflow ends in the refusal R_NOT_IN_ROSTER and calls no model. The script that records
-the demo stops when that refusal spends a token (`ask_refused`, `scripts/record_demo.py`).
+input workflow ends in the refusal R_NOT_IN_ROSTER and calls no model.
 
 When the question names a topic, the code searches 6 fragments of the wiki pages and 4 fragments
 of the original documents. The model workflow gives the model the wiki pages first. It calls the
